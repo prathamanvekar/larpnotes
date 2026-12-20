@@ -8,6 +8,7 @@ import Icon from '../components/Icon.astro';
 import RenderHints from '../components/RenderHints.astro';
 import Metadata from '../components/Metadata.astro';
 import ReportIssue from '../components/ReportIssue.astro';
+import DirectionLink from '../components/DirectionLink.astro';
 import ThemeInit from '../components/ThemeInit.astro';
 import ReadingActions from '../components/ReadingActions.astro';
 import Contents from '../components/Contents.astro';
@@ -50,7 +51,10 @@ const headings = content.flatMap(chapter => chapter.headings.map(h => ({ chapter
           <h2 id={chapter.id}><a href={`#${chapter.id}`}>{chapter.title}</a></h2>
           <div class="prose">{chapter.parts.map((part,j) => j % 2 === 0 ? <Fragment set:html={part}/> : <Diagram kind={part}/>)}</div>
         </section>)}
-        <footer class="page-footer"><p>Technical references appear with each chapter. Examples state their simplifying assumptions.</p><ReportIssue subject="Operating Systems"/><br/><a class="nav-action nav-action--up" href="#notes"><span class="nav-action-label">Back to top</span><span class="nav-action-icon" aria-hidden="true"><Icon name="arrow-up" /><Icon name="arrow-up" /></span></a></footer>
+        <footer class="page-footer">
+          <ReportIssue subject="Operating Systems"/>
+          <DirectionLink direction="up" href="#notes">Back to top</DirectionLink>
+        </footer>
       </main>
     </div>
     <dialog class="search-dialog" aria-labelledby="search-title"><h2 id="search-title" class="sr-only">Find a concept</h2><div class="search-bar"><Icon name="search"/><label class="sr-only" for="search-input">Search the Operating Systems notes</label><input id="search-input" type="search" placeholder="Search Operating Systems… (e.g. deadlock, paging)" autocomplete="off"/><button class="icon-button search-close" data-search-close aria-label="Close search"><Icon name="close"/></button></div><p class="search-hint" data-search-status aria-live="polite"></p><ul data-search-results></ul></dialog>
