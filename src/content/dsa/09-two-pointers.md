@@ -1,6 +1,6 @@
 
 ### Opposite-direction pointers
-**Two pointers** maintains two positions whose movement follows a useful invariant. On a sorted array, comparing the sum at opposite ends can discard one endpoint safely. If the sum is below the target, moving the right endpoint left cannot increase it enough. Move the left endpoint right instead. This takes O(n) time and O(1) space, excluding sorting.
+The **two-pointer technique** uses two positions in a sequence to narrow the search without checking every pair. On a sorted array, comparing the sum at opposite ends can discard one endpoint safely. If the sum is below the target, moving the right endpoint left cannot increase it enough. Move the left endpoint right instead. This takes O(n) time and O(1) space, excluding sorting.
 
 ```python
 def sorted_pair(a, target):

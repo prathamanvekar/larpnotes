@@ -1,0 +1,32 @@
+---
+import '../styles/fonts.css';
+import '../styles/global.css';
+import ThemeInit from '../components/ThemeInit.astro';
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <meta name="robots" content="noindex"/>
+    <title>Page not found - larpnotes</title>
+    <link rel="icon" href="/favicon.svg"/>
+    <ThemeInit/>
+  </head>
+  <body>
+    <main>
+      <div>
+        <p>404</p>
+        <h1>Page not found<span>.</span></h1>
+        <a href={import.meta.env.BASE_URL}>← Back to all subjects</a>
+      </div>
+    </main>
+  </body>
+</html>
+<style>
+  main { min-height:100svh; display:grid; place-items:center; padding:24px; }
+  p { font: 14px var(--mono); color:var(--muted); }
+  h1 { font-size:clamp(2rem,6vw,4rem); margin:12px 0 28px; letter-spacing:-.045em; }
+  span,a { color:var(--accent); }
+  a { text-underline-offset:5px; }
+</style>

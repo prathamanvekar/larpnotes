@@ -1,4 +1,4 @@
-**CPU scheduling** is the operating system's decision about which ready process or thread should use a CPU next. The scheduler selects the work. The dispatcher switches execution to the selected work. A policy can give priority to short completion times, fast interactive response, fairness or deadlines. High CPU utilization alone does not guarantee good response time.
+**CPU scheduling** is how the operating system chooses which ready process or thread runs next on a CPU. The scheduler makes the choice. The dispatcher gives the selected task control of the CPU. A policy can give priority to short completion times, fast interactive response, fairness or deadlines. High CPU utilization alone does not guarantee good response time.
 
 ### Scheduler roles and performance criteria
 

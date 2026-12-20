@@ -1,6 +1,6 @@
 
 ### Arrays and dynamic arrays
-An **array** stores indexed elements. A Python list is a dynamic array of object references. Index access and replacement take O(1). Traversal takes O(n). Insertion or deletion at index i shifts later references, taking O(n-i) time. Append is O(1) amortized. Capacity growth can make one append O(n). Removing the final element is O(1).
+An **array** stores elements in consecutive memory locations so you can access each one directly by index. In CPython, a list is a dynamic array of object references. Index access and replacement take O(1). Traversal takes O(n). Insertion or deletion at index i shifts later references, taking O(n-i) time without resizing. Append and removal at the end take O(1) amortized time. A resize can cost O(n).
 
 Assignment b=a shares the same list. a.copy() and a[:] make shallow copies in O(n): nested mutable objects remain shared. Never initialize independent matrix rows with [[0]*cols]*rows. Use [[0]*cols for _ in range(rows)].
 

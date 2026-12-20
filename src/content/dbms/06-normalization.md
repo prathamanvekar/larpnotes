@@ -1,5 +1,5 @@
 ### Functional dependencies and determinants
-A **functional dependency (FD)** X → Y means any two valid rows agreeing on X agree on Y. X is the determinant. The dependency is a business rule for every valid instance. Matching values in the current sample do not prove a dependency. employee_id → name does not imply name → employee_id.
+A **functional dependency (FD)** X → Y means that the same X values must always give the same Y values within a table. X is the determinant. The rule must hold for every valid state of the table. Matching values in the current sample do not prove a dependency. employee_id → name does not imply name → employee_id.
 
 ### Trivial and non-trivial dependencies
 An FD is **trivial** if Y is contained in X: (student_id, course_id) → student_id. Otherwise it is non-trivial.

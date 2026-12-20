@@ -1,6 +1,6 @@
 ### Encapsulation and data hiding
 
-**Encapsulation** combines state with the operations that manage it. It also controls how other code accesses that state. **Data hiding** limits direct access to the representation, usually through private members. This protects an **invariant**: a rule that must stay true while the object is usable.
+**Encapsulation** groups data with the operations that manage it and controls access through an interface. **Data hiding** limits direct access to the representation, usually through private members. This protects an **invariant**, a rule that must hold whenever the object is ready for use.
 
 An account can require its balance to stay nonnegative. Unrelated code must not be able to break that rule. Operations should enforce the rule instead of accepting any value through a setter. The following example uses integer units rather than floating-point calculations for money:
 

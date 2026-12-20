@@ -1,5 +1,5 @@
 ### Transactions and bank transfers
-A **transaction** groups operations that must succeed or fail together. To transfer 20 from A to B, debit A and credit B. The application must still check the balance and handle failures.
+A **transaction** is a group of database operations treated as one unit of work. A commit makes its changes permanent. A rollback cancels them. To transfer 20 from A to B, debit A and credit B. The application must still check the balance and handle failures.
 
 **ACID** stands for atomicity, consistency, isolation and durability. Suppose A starts with 80 and B with 40. A successful transfer leaves 60 in each account. A rollback restores 80 and 40. Both outcomes preserve the total of 120.
 

@@ -28,6 +28,34 @@ let lastHeading = "";
 let saveTimer = 0;
 const resumeHeadings = all<HTMLElement>("#notes :is(h2,h3,h4,h5,h6)[id]");
 const resumeOffset = 110;
+for (const heading of resumeHeadings) {
+  const name = heading.textContent!.trim();
+  const link = document.createElement("a");
+  link.className = "copy-heading";
+  link.href = "#" + encodeURIComponent(heading.id);
+  link.title = "Copy link";
+  link.setAttribute("aria-label", "Copy link to " + name);
+  heading.setAttribute("aria-label", name);
+  link.innerHTML = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M10 14l4-4m-6 1-2 2a4 4 0 0 0 6 6l3-3m1-3 2-2a4 4 0 0 0-6-6L9 8"/><path d="m5 12 4 4L19 6"/></svg>';
+  let timer = 0;
+  link.addEventListener("click", async event => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    const url = new URL(location.pathname, location.origin);
+    url.hash = link.hash;
+    try {
+      await navigator.clipboard.writeText(url.href);
+      link.classList.add("copied");
+      link.setAttribute("aria-label", "Link copied");
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        link.classList.remove("copied");
+        link.setAttribute("aria-label", "Copy link to " + name);
+      }, 1600);
+    } catch { window.prompt("Copy this link", url.href); }
+  });
+  heading.append(link);
+}
 function readingBlock() {
   const main = $("#notes").getBoundingClientRect();
   const y = Math.min(150, innerHeight / 3);

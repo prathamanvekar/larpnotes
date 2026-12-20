@@ -1,6 +1,6 @@
 ### Presentation layer responsibilities
 
-The **presentation layer** handles how exchanged data is represented. This lets both endpoints understand the data. The application decides what a message means. Presentation functions determine how that message is encoded, transformed and reconstructed.
+The **presentation layer** translates data between an application's internal format and a format both endpoints understand. The application decides what a message means. Presentation functions determine how that message is encoded, transformed and reconstructed.
 
 ### Data formats and character encoding
 

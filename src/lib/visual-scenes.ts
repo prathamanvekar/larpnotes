@@ -98,7 +98,7 @@ function access(kind:string,t:number):Scene {
  if(kind==='slotted-aloha') {bars=[{lane:0,start:0,end:3,label:'A',bad:true},{lane:1,start:0,end:3,label:'B',bad:true},{lane:0,start:6,end:9,label:'Retry A'},{lane:1,start:9,end:12,label:'Retry B'}];caption=phase<3?'Both choose the same slot: a collision destroys both frames.':'Random slot backoff separates the retransmissions; starts align with slot boundaries.';}
  if(kind==='csma') {bars=[{lane:0,start:1,end:5,label:'A sends'},{lane:1,start:1.5,end:5,label:'Sense: busy'},{lane:1,start:6,end:10,label:'B sends'}];caption=phase<5?'B senses A on the medium and defers.':'When the medium is idle, B transmits. Propagation delay can still allow collisions.';}
  if(kind==='csma-cd') {bars=[{lane:0,start:1,end:3,label:'A sends',bad:true},{lane:1,start:1.3,end:3,label:'B sends',bad:true},{lane:0,start:3,end:4,label:'Jam',bad:true},{lane:1,start:3,end:4,label:'Jam',bad:true},{lane:0,start:6,end:9,label:'Retry A'},{lane:1,start:9.5,end:12,label:'Retry B'}];caption=phase<3?'Both sense idle before the other signal arrives. Their transmissions collide.':phase<4?'Both detect the collision, send a jam signal and abort.':'Random binary exponential backoff separates retries on shared half-duplex Ethernet.';}
- if(kind==='csma-ca') {bars=[{lane:0,start:1,end:3,label:'Backoff 2→0'},{lane:1,start:1,end:3,label:'5→3'},{lane:0,start:3,end:7,label:'DATA A'},{lane:1,start:3,end:7,label:'Freeze at 3'},{lane:0,start:7,end:8,label:'ACK'},{lane:1,start:8,end:10,label:'3→0'},{lane:1,start:10,end:12,label:'DATA B'}];caption=phase<3?'After an idle interval, random backoff counters count down.':phase<8?'A reaches zero and sends. B freezes its counter while the medium is busy.':'After ACK and another idle interval, B resumes. Avoidance reduces collisions; it cannot eliminate them.';}
+ if(kind==='csma-ca') {bars=[{lane:0,start:1,end:3,label:'Backoff 2→0'},{lane:1,start:1,end:3,label:'4→2'},{lane:0,start:3,end:6,label:'DATA A'},{lane:1,start:3,end:6,label:'Freeze at 2'},{lane:1,start:6.2,end:7.4,label:'ACK'},{lane:1,start:8,end:10,label:'2→0'},{lane:1,start:10,end:12,label:'DATA B'}];caption=phase<3?'After an idle interval, random backoff counters count down.':phase<8?'A reaches zero and sends. B freezes its counter while the medium is busy.':'After ACK and another idle interval, B resumes. Avoidance reduces collisions; it cannot eliminate them.';}
  let body=text(35,62,'A')+text(35,125,'B')+line(65,61,565,61)+line(65,124,565,124);
  if(kind==='slotted-aloha') for(let s=0;s<=12;s+=3) body+=line(65+s/12*500,29,65+s/12*500,150,'dashed');
  bars.forEach(b=>{const w=(b.end-b.start)/12*500,x=65+b.start/12*500,y=b.lane?107:44,waiting=/Sense|Freeze|Backoff|→0/.test(b.label);body+=`<g class="${b.bad?'damaged':''} ${waiting?'waiting':''}"><rect class="frame-bar" x="${x}" y="${y}" width="${w}" height="34" rx="4"/>${text(x+w/2,y+22,b.label,'small')}</g>`;});
@@ -110,8 +110,13 @@ function access(kind:string,t:number):Scene {
  // The moving signals make the propagation/collision distinct from the timeline.
  body+=line(80,225,520,225)+dot(80,225,'station',8)+dot(520,225,'station',8)+text(55,230,'A','small')+text(545,230,'B','small');
  if(kind==='csma-cd'&&phase>=1&&phase<4) {const travel=clamp((phase-1)/2);body+=packet([90,225],[300,225],travel)+packet([510,225],[300,225],clamp((phase-1.3)/1.7));if(phase>=2.8)body+=text(300,233,'×','loss');}
- else if(phase>=1&&phase<7)body+=packet([90,225],[510,225],clamp((phase-(kind==='csma-ca'?3:1))/4));
- else if(phase>=9)body+=packet([510,225],[90,225],clamp((phase-9)/3));
+ else {
+  const transmission=bars.find(b=>phase>=b.start&&phase<b.end&&/sends|Retry|DATA|ACK/.test(b.label));
+  if(transmission) {
+   const {lane,start,end}=transmission;
+   body+=packet([lane?510:90,225],[lane?90:510,225],(phase-start)/(end-start));
+  }
+ }
  return {body,caption,height:250};
 }
 

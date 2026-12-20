@@ -1,4 +1,4 @@
-A deadlock is a set of participants waiting permanently for events only other participants in that set can cause. For example, P1 holds lock A and waits for B; P2 holds B and waits for A.
+A **deadlock** occurs when a group of tasks cannot progress because each waits for an action only a blocked task in the group can perform. For example, P1 holds lock A and waits for B. P2 holds B and waits for A.
 
 ### Resources and the request-use-release cycle
 

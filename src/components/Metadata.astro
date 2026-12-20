@@ -1,0 +1,17 @@
+---
+const {description, title} = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site);
+const image = new URL('/share/' + (url.pathname.split('/')[1] || 'home') + '.png', url);
+---
+<link rel="canonical" href={url}/>
+<meta name="description" content={description}/>
+<meta property="og:site_name" content="larpnotes"/>
+<meta property="og:type" content={title ? 'article' : 'website'}/>
+<meta property="og:title" content={title ? title + ' interview notes | larpnotes' : 'larpnotes | Software engineering interview notes'}/>
+<meta property="og:description" content={description}/>
+<meta property="og:url" content={url.href}/>
+<meta property="og:image" content={image.href}/>
+<meta property="og:image:width" content="1200"/>
+<meta property="og:image:height" content="630"/>
+<meta property="og:image:alt" content={title || 'Software engineering interview notes'}/>
+<meta name="twitter:card" content="summary_large_image"/>

@@ -37,6 +37,7 @@ function complexityMath() {
   return format;
 }
 export default defineConfig({
+  site: "https://larpnotes.pages.dev",
   output: "static",
   trailingSlash: "always",
   devToolbar: { enabled: false },

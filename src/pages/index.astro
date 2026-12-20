@@ -3,6 +3,7 @@ import '../styles/fonts.css';
 import '../styles/global.css';
 import '../styles/home.css';
 import RenderHints from '../components/RenderHints.astro';
+import Metadata from '../components/Metadata.astro';
 import ThemeInit from '../components/ThemeInit.astro';
 import ThemeSwitch from '../components/ThemeSwitch.astro';
 import { subjects } from '../data/subjects';
@@ -13,7 +14,8 @@ const notesUrl = `${import.meta.env.BASE_URL}operating-systems/`;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="larpnotes. Software engineering notes." />
+    <meta name="google-site-verification" content="OR55CVYpRGfuJ5o4PUT3FTmMaxlNdL-U1JH6Txcuzps" />
+    <Metadata description="Prepare for software engineering interviews with notes, diagrams and practice problems on algorithms, operating systems, networks, OOP and databases."/>
     <meta name="theme-color" content="#ffffff" />
     <title>larpnotes</title>
     <link rel="icon" href={`${import.meta.env.BASE_URL}favicon.svg`} type="image/svg+xml" />

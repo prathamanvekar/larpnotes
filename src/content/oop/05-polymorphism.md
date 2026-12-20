@@ -1,6 +1,6 @@
 ### Compile-time and runtime polymorphism
 
-**Polymorphism** lets one operation or interface have different implementations. **Compile-time polymorphism** selects an operation during compilation. Function overloading and operator overloading use this form. **Runtime polymorphism** selects a virtual function override from the actual object's type.
+**Polymorphism** lets different types respond to the same operation in different ways. With **compile-time polymorphism**, the compiler chooses the implementation from the types it knows. Function overloading and operator overloading use this form. With **runtime polymorphism**, the object's dynamic type determines which override a virtual call invokes.
 
 Two functions can have the same name without using runtime polymorphism. Identify what selects the implementation. Does selection use static types and parameters, or does it use the object's dynamic type?
 

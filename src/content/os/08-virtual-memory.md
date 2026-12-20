@@ -1,4 +1,4 @@
-Virtual memory separates a process's address space from physical residency. It enables isolation, sparse allocation, sharing and spaces larger than currently resident RAM. It is useful without swap: describing it only as “disk used as extra RAM” misses most of its purpose.
+**Virtual memory** gives each process its own address space. The system maps virtual addresses to physical memory as needed. This supports isolation, sharing and sparse allocation. An address space can exceed physical RAM. Virtual memory works even without swap.
 
 ### Demand paging and page faults
 

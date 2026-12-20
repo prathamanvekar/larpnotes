@@ -1,6 +1,6 @@
 ### Transport layer basics
 
-The **transport layer** provides communication between application endpoints running on hosts. IP handles packet delivery toward a host. The transport protocol identifies the application endpoint and provides its own communication service.
+The **transport layer** delivers data between applications on different hosts. IP gets a packet to the destination host. TCP and UDP use port numbers to direct its data to the right application endpoint.
 
 **Transmission Control Protocol (TCP)** provides a reliable, ordered stream of bytes over a connection. **UDP** sends independent datagrams without a connection handshake. It does not guarantee delivery or order.
 

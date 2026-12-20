@@ -1,5 +1,5 @@
 ### Indexes and table scans
-An **index** is an additional structure that helps find rows by search keys. A **full table scan** examines rows/pages for matches. An index lookup follows an access structure to find the necessary table data. In some cases, the index itself supplies the data. The database engine determines when this is possible. Indexes use storage and cache space. Writes must also update the indexes. Indexes do not make every query faster.
+An **index** is a data structure that helps a database find matching rows without scanning the entire table. A **full table scan** checks every row for a match. An index lookup uses a search key to locate the relevant rows. In some cases, the index itself supplies the data. The database engine determines when this is possible. Indexes use storage and cache space. Maintaining them can slow down writes. Indexes do not make every query faster.
 
 <!-- diagram:db-index-scan -->
 

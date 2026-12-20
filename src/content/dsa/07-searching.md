@@ -3,7 +3,7 @@
 **Linear search** checks each item until it finds a match. It needs no ordering. Best-case time is O(1), worst and uniform-position average time O(n), with O(1) space. Python value in list uses a linear search.
 
 ### Binary search and lower bounds
-**Binary search** eliminates half a sorted search interval at each step. Maintain an interval [lo,hi), which includes lo and excludes hi. Everything before lo is smaller than the target. Everything at or after hi is at least the target. When lo==hi, that position is the lower bound. Time is O(log n), space O(1).
+**Binary search** compares the target with the middle element of a sorted range to rule out half the remaining candidates. The **lower bound** is the first position whose value is at least the target, or the end if none qualifies. Maintain an interval [lo,hi), which includes lo and excludes hi. Everything before lo is smaller than the target. Everything at or after hi is at least the target. When lo==hi, that position is the lower bound. Time is O(log n), space O(1).
 
 ```python
 def lower_bound(a, target):

@@ -1,6 +1,6 @@
 
 ### Logarithms, exponents and factorials
-A **logarithm** describes repeated division by a fixed factor. Binary search halves its interval, giving logarithmic work. Logarithm bases differ by a constant factor in asymptotic bounds. Powers grow faster than logarithms. Factorial n! counts arrangements of n distinct items and grows faster than cⁿ for fixed c.
+The **logarithm** of a number is the exponent needed to produce it from a given base. For example, log₂ 8 = 3 because 2³ = 8. Binary search halves its interval, giving logarithmic work. Logarithm bases differ by a constant factor in asymptotic bounds. Any positive power of n grows faster than log n. Factorial n! counts arrangements of n distinct items and grows faster than cⁿ for fixed positive c.
 
 **Binary exponentiation** squares the base and processes exponent bits. It needs O(log e) multiplications for exponent e ≥ 0. Python's pow(a,e,m) performs modular exponentiation without constructing a huge intermediate power.
 

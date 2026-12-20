@@ -1,4 +1,4 @@
-A file provides persistent data with metadata: type, size, owner, permissions and timestamps. Directories map names to objects. Paths traverse these mappings. Programs create, open, read, write, seek, close, rename and unlink files.
+A **regular file** is a sequence of bytes that the file system manages as one object. Its metadata includes type, size, owner, permissions and timestamps. Directories map names to objects. Paths traverse these mappings. Programs create, open, read, write, seek, close, rename and unlink files.
 
 ### File organization and access methods
 

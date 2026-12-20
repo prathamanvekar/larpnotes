@@ -28,20 +28,21 @@ export function dsaFrame(s:Scenario,f:Frame):string{
  const active=['i','j','mid','left','right','read','write','boundary','root','child','col','c','pos'].map(k=>v[k]).filter(x=>typeof x==='number');
  if(s.mode==='growth'){
   const H=185,Y0=215,X0=40,DX=18;
+  // One linear scale for all curves. Clip at the plot boundary after interpolation.
   const curves=[
-   ['log₂ n',(u:number)=>24*Math.log2(1+15*u)/4],
-   ['n',(u:number)=>110*u],
-   ['n log₂ n',(u:number)=>110*u+45*u*Math.log2(1+15*u)/4],
-   ['n²',(u:number)=>Math.min(H,110*u+145*u*u)],
-   ['2ⁿ',(u:number)=>Math.min(H,110*u+18*(2**(6.2*u)-1))]
+   ['log₂ n', Math.log2],
+   ['n',(n:number)=>n],
+   ['n log₂ n',(n:number)=>n*Math.log2(n)],
+   ['n²',(n:number)=>n*n],
+   ['2ⁿ',(n:number)=>2**n]
   ] as const;
   const sub=(v.n-1)*4;
   const pts=curves.map(([label,fn],i)=>{
    const coords:(readonly[number,number])[]=[];
    for(let k=0;k<=sub;k++){
-    const j=k/4,u=j/15,val=fn(u);
+    const j=k/4,val=2.5*fn(j+1);
     if(val>=H){
-     if(k>0){const pj=(k-1)/4,pv=fn(pj/15),f=(H-pv)/(val-pv);coords.push([+(X0+(pj+f*.25)*DX).toFixed(1),Y0-H]);}
+     if(k>0){const pj=(k-1)/4,pv=2.5*fn(pj+1),f=(H-pv)/(val-pv);coords.push([+(X0+(pj+f*.25)*DX).toFixed(1),Y0-H]);}
      else coords.push([+(X0+j*DX).toFixed(1),Y0-H]);
      break;
     }

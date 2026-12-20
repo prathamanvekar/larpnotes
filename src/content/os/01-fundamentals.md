@@ -1,4 +1,4 @@
-An operating system provides useful, protected ways to use hardware. Programs work with processes, virtual addresses and files. The OS schedules CPUs, manages memory and storage, coordinates devices, enforces permissions and records resource use. The **kernel** is its privileged core. A shell or desktop environment normally runs in user space.
+An **operating system (OS)** is software that manages hardware resources and provides services to programs. Programs work with processes, virtual addresses and files. The OS schedules CPUs, manages memory and storage, coordinates devices, enforces permissions and records resource use. The **kernel** is its privileged core. A shell or desktop environment normally runs in user space.
 
 ### OS goals, components and services
 
