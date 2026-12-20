@@ -19,7 +19,7 @@ def sorted_pair(a, target):
 assert sorted_pair([1, 2, 4, 7], 6) == (1, 2)
 ```
 
-The sorting requirement matters. This direction rule is invalid on arbitrary unsorted input. Preserve original indices if the problem requires them.
+The sorting requirement matters. This direction rule is invalid on arbitrary unsorted input. Preserve original indices if the problem requires them. For `3Sum` or `4Sum`, sort first and skip adjacent duplicate values after recording a match so unique tuples emerge without an extra set.
 
 ## Same-direction pointers
 A read pointer scans input while a write pointer maintains a valid output prefix. This supports compaction, duplicate removal in sorted data and partitioning. Each pointer advances at most n times, giving O(n) time and O(1) space.

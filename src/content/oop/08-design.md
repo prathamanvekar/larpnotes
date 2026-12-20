@@ -1,34 +1,24 @@
-**SOLID** names five design principles: Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, and Dependency Inversion. Each principle helps manage a different cause of change or coupling.
+**SOLID** groups five design principles (Single Responsibility, Open/Closed, Liskov Substitution, Interface Segregation, and Dependency Inversion), each aimed at keeping a different source of change from rippling through your codebase.
 
 ### Single Responsibility Principle
 
-The **Single Responsibility Principle (SRP)** gives a component one related set of responsibilities and one reason to change. A class can still have several functions.
-
-A report's calculation rules can change independently of its delivery method. Separate calculation from email delivery. A change of email provider then leaves the calculation logic unchanged. Keep operations together when they change for the same reason. Do not create a separate class for every small function.
+The **Single Responsibility Principle (SRP)** states that a component should have one cohesive responsibility and one actor (reason) to change. That does not mean limiting every class to a single method; it means keeping code together when it changes for the same reason. Because a report's calculation rules and its email-delivery logic change independently, separating them ensures swapping email providers never forces edits to calculation code.
 
 ### Open/Closed Principle
 
-The **Open/Closed Principle (OCP)** supports new variations through extensions. Stable client logic should not need repeated changes for each variation.
-
-A checkout can call a `PaymentMethod` interface. It can then accept a new implementation without another branch for the payment type. Configuration or creation code must still select that implementation. OCP permits changes to existing code. Add extension points for actual variations rather than every possible future feature.
+The **Open/Closed Principle (OCP)** states that modules should be **open for extension, closed for modification**: support new variants by adding new implementations rather than editing stable client code over and over. A checkout that talks to a `PaymentMethod` interface can accept a new wallet provider without adding another `if`/`else` branch inside checkout logic (only wiring or configuration selects the new type). Reserve extension points for real, expected variation rather than speculating about every hypothetical future feature.
 
 ### Liskov Substitution Principle
 
-The **Liskov Substitution Principle (LSP)** requires a subtype to meet the base contract wherever a client expects that contract. The subtype must preserve the client's valid assumptions. Inheritance syntax does not guarantee this behavior.
-
-A `ReadableDocument` promises reading. An `EditableDocument` also promises to save changes. A read-only document breaks the editable contract if it always rejects saving. Give it a separate reading capability. A subtype must not require stronger input conditions or give weaker guarantees than the base contract permits.
+The **Liskov Substitution Principle (LSP)** requires every subtype to honor its base class's contract wherever callers expect that base type; inheritance syntax alone never guarantees substitutability. If `EditableDocument` promises both reading and saving, deriving a `ReadOnlyDocument` that throws on save violates LSP (split out a `ReadableDocument` base instead). Likewise, in the classic **Square/Rectangle** trap, if `Rectangle` promises independent `setWidth` and `setHeight`, inheriting `Square` and coupling both dimensions surprises callers expecting height to stay fixed when width changes. Formally, a subtype must not strengthen preconditions, weaken postconditions, or break base invariants.
 
 ### Interface Segregation Principle
 
-The **Interface Segregation Principle (ISP)** prevents unnecessary dependencies on operations that a client does not use. A simple printer should not need a large office-machine interface. Otherwise, it must provide scanning and faxing methods that cannot work.
-
-Provide small interfaces for capabilities, such as `Printer` and `Scanner`. A multifunction device can implement both. Group related operations in the same interface. A separate interface for every method does not automatically improve the design.
+The **Interface Segregation Principle (ISP)** states that callers should not be forced to depend on methods they never use. Giving a basic printer a giant office-machine interface forces it to stub out scanning and faxing methods it cannot support. Split capabilities into small, cohesive interfaces like `Printer` and `Scanner` so a multifunction device can implement both, without fragmenting every single method into its own interface.
 
 ### Dependency Inversion Principle
 
-The **Dependency Inversion Principle (DIP)** makes high-level policy depend on abstractions. The policy does not depend directly on a particular low-level implementation. Low-level details implement those abstractions. A collaborator can then change without a change to the policy.
-
-A checkout should use a payment contract. It should not construct a particular card gateway inside its own implementation. **Dependency injection** supplies the collaborator from outside. This technique can support DIP, but the technique and the principle have different meanings.
+The **Dependency Inversion Principle (DIP)** keeps high-level policy independent of concrete low-level details by making *both* depend on shared abstractions, so swapping a collaborator never rewrites policy code. A `Checkout` should talk to a `PaymentMethod` contract instead of constructing a specific card gateway directly. Keep the three related terms distinct: **DIP** is the design rule (depend on abstractions), **dependency injection (DI)** is the technique of passing collaborators in from outside, and **inversion of control (IoC)** is the broader pattern where an external caller or framework drives execution flow.
 
 ```cpp
 #include <iostream>
@@ -60,15 +50,17 @@ Expected output:
 true
 ```
 
-A small test implementation can now exercise the checkout without a real network payment. Another concrete provider can use the same interface. The lifetime contract still applies. Supplying a reference does not transfer ownership.
+Now `Checkout` can be tested with a tiny fake implementation instead of hitting a live payment gateway, and new providers plug straight into the same interface. This is also the **Strategy** pattern. Pairing it with **Factory** for creation and **Observer** for notifications covers the interview patterns most commonly built on SOLID.
+
+As always, passing a reference borrows without transferring ownership. Take a `std::unique_ptr<PaymentMethod>` when `Checkout` should own its collaborator.
 
 <!-- diagram:oop-dependencies -->
 
 ### Favor composition over inheritance
 
-**Favor composition** means combine collaborators for HAS-A or uses relationships. Use public inheritance when substitution meets the base contract. A checkout uses a payment method. Inheritance from a card gateway would give the checkout an incorrect identity. It would also create a dependency on gateway implementation details.
+Reach for **composition** for HAS-A or "uses" relationships, and reserve public inheritance for genuine IS-A substitution. A checkout *uses* a payment method; inheriting from a card gateway would give it the wrong identity and lock it into gateway internals.
 
-Composition lets members or injected collaborators provide different behavior. Inheritance remains useful when types share a valid contract. Choose a small design that limits the effect of the expected change. These principles help you assess trade-offs. They do not require a framework or a collection of design patterns.
+Composition lets you swap behavior cleanly through members or injected collaborators while keeping inheritance for types that truly share a contract. Keep designs small and resist premature abstraction (YAGNI/KISS): a single concrete class rarely needs an interface until a second implementation or test seam actually exists. Treat SOLID as a lens for evaluating trade-offs, not a checklist demanding extra frameworks or patterns.
 
 <details><summary>Interview recap: explain the design, not just the acronym</summary><p>Identify the protected state, public contract, and owners of collaborators. Explain which change the design boundary limits. Select the simplest suitable approach: value semantics, composition, or runtime polymorphism. Be ready to follow copying, virtual dispatch, and destruction in the C++ examples.</p></details>
 

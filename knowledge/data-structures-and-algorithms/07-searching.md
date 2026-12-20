@@ -4,7 +4,7 @@
 **Linear search** checks each item until it finds a match. It needs no ordering. Best-case time is O(1), worst and uniform-position average time O(n), with O(1) space. Python value in list uses a linear search.
 
 ## Binary search and lower bounds
-**Binary search** eliminates half a sorted search interval at each step. Maintain a half-open interval [lo,hi). Everything before lo is smaller than the target; everything at or after hi is at least the target. When lo==hi, that position is the lower bound. Time is O(log n), space O(1).
+**Binary search** eliminates half a sorted search interval at each step. Maintain a half-open interval [lo,hi). Everything before lo is smaller than the target; everything at or after hi is at least the target. When lo==hi, that position is the lower bound. Time is O(log n), space O(1). In fixed-width languages such as C++ or Java, write `mid = lo + (hi - lo) / 2` to prevent integer overflow.
 
 ```python
 def lower_bound(a, target):
@@ -63,7 +63,7 @@ assert rotated_search([4, 5, 6, 1, 2, 3], 2) == 4
 ```
 
 ## Binary search on answer
-Search a monotone **feasibility predicate**, not necessarily an array. For minimum feasible capacity, false answers must precede true answers. State bounds that contain a solution. Each midpoint check costs C, giving O(C log R) for an integer range of size R.
+Search a monotone **feasibility predicate**, not necessarily an array. For minimum feasible capacity, false answers must precede true answers. State bounds that contain a solution. Each midpoint check costs C, giving O(C log R) for an integer range of size R. For **floating-point** binary search, prefer a fixed iteration count (roughly 60 to 100 steps) rather than `while hi - lo > eps`, which can loop forever near IEEE-754 precision limits. Unimodal peak finding applies the same halving idea by comparing `a[mid]` with `a[mid + 1]`.
 
 ```python
 def minimum_capacity(weights, days):

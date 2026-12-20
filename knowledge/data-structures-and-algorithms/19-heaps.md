@@ -6,7 +6,7 @@ A **binary heap** is a complete binary tree with a local order rule. A min-heap'
 For zero-based index i, children are 2i+1 and 2i+2; the parent is (i-1)//2. Completeness allows compact array storage with O(n) total space.
 
 ## Heapify, insertion and removal
-Insertion appends and sifts upward. Removal replaces the root with the final item and sifts downward toward the smaller child in a min-heap. Both take O(log n) worst-case time. Reading the root is O(1). Bottom-up **heapify** sifts internal nodes in reverse order. Most nodes are near leaves, so total construction is O(n).
+Insertion appends and sifts upward. Removal replaces the root with the final item and sifts downward toward the smaller child in a min-heap. Both take O(log n) worst-case time. Reading the root is O(1). Bottom-up **heapify** sifts internal nodes in reverse order. Most nodes lie near the leaves, so the weighted work forms a geometric sum ($\sum_{h=0}^{\lfloor \log_2 n \rfloor} \lceil n / 2^{h+1} \rceil \cdot h = O(n)$), making total construction $O(n)$.
 
 
 **Heap construction and extraction - selected execution states**
@@ -26,7 +26,7 @@ Insertion appends and sifts upward. Removal replaces the root with the final ite
 A **priority queue** removes by priority rather than arrival time. heapq implements a min-heap over a list. Store (-priority,value) for a max-priority convention. A counter breaks ties when payloads are not mutually comparable. Arbitrary deletion or priority changes usually require an index map or lazy stale-entry checks.
 
 ## Top-K elements
-Keep a min-heap of the largest k values seen. Its root is the smallest retained value. Discard a new value no larger than that root. This takes O(n log k) time for k≥2 and O(k) space. Sorting the retained output costs another O(k log k).
+Keep a min-heap of the largest k values seen. Its root is the smallest retained value. Discard a new value no larger than that root. This takes O(n log k) time for k≥2 (O(n) for k=1) and O(k) space. Sorting the retained output costs another O(k log k). Heaps fit streaming inputs and merging $k$ sorted lists in $O(N \log k)$; on a static array in memory, **Quickselect** finds the $k$-th element in $O(n)$ expected time.
 
 ```python
 import heapq

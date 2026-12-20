@@ -65,7 +65,7 @@ The Internet is the underlying network of networks, while the Web is one applica
 
 A **cookie** is a small item of state a server asks a browser to store and send with later matching requests. The server uses `Set-Cookie` in a response; the browser uses `Cookie` in eligible requests. Domain/path rules and expiration affect when it is sent.
 
-Cookies let an application connect otherwise independent HTTP requests, for example by carrying an opaque session identifier referring to server-side login state. Cookies need not contain the user's password, and not every cookie is a login session. `Secure` restricts transmission to secure contexts and `HttpOnly` restricts script access. These help protect a credential but do not replace server-side authorization checks.
+Cookies let an application connect otherwise independent HTTP requests, for example by carrying an opaque session identifier referring to server-side login state. Cookies need not contain the user's password, and not every cookie is a login session. `Secure` restricts transmission to HTTPS contexts, `HttpOnly` blocks JavaScript access (reducing XSS theft), and `SameSite` (`Lax`/`Strict`) restricts cross-site sending (mitigating CSRF). These help protect a credential but do not replace server-side authorization checks.
 
 ## HTTP: Hypertext Transfer Protocol
 
@@ -88,11 +88,17 @@ Content-Length: 5
 hello
 ```
 
-`Content-Type` explains the representation format; `Content-Length` gives its byte length where applicable. GET retrieves, HEAD requests metadata without response content, POST submits for resource-specific processing, PUT creates/replaces target state and DELETE removes a target association. Safe methods request read-only behavior; idempotent methods have the same intended effect when repeated, which matters after a failed response.
+`Content-Type` explains the representation format; `Content-Length` gives its byte length where applicable. **GET** retrieves, **HEAD** requests metadata without response content, **POST** submits for resource-specific processing, **PUT** creates/replaces target state, **PATCH** applies a partial update and **DELETE** removes a target association. **Safe** methods (`GET`, `HEAD`) are read-only; **idempotent** methods (`GET`, `HEAD`, `PUT`, `DELETE`) produce the same intended server state when repeated (crucial for retries), whereas `POST` is neither safe nor guaranteed idempotent, and `PATCH` is not guaranteed idempotent. Conditional caching headers such as `Cache-Control` and `ETag` avoid resending unchanged resources (`304`).
 
-Common statuses include **200** success, **201** created, **301/302** redirects, **400** bad request, **401** authentication required, **403** forbidden, **404** not found and **500** server error. The status and headers are protocol metadata, not part of the displayed HTML body.
+Common statuses include **200** OK, **201** Created, **204** No Content, **301/302** redirects, **304** Not Modified, **400** Bad Request, **401** Unauthorized (missing/invalid authentication), **403** Forbidden (authenticated or known client lacks permission), **404** Not Found, **409** Conflict, **429** Too Many Requests, **500** Internal Server Error, **502** Bad Gateway, **503** Service Unavailable and **504** Gateway Timeout. The status and headers are protocol metadata, not part of the displayed HTML body. **CORS** (Cross-Origin Resource Sharing) headers allow servers to selectively relax the browser's same-origin policy for authorized web origins.
 
-Connections can be reused rather than reopened for every exchange; persistence does not make HTTP's request semantics stateful. **HTTPS** protects HTTP with TLS, adding authenticated encryption when used and validated correctly. Plain HTTP has no such protection. Detailed TLS internals and HTTP-version optimization are outside this syllabus.
+Connections can be reused rather than reopened for every exchange; persistence does not make HTTP's request semantics stateful. **HTTPS** protects HTTP with **TLS**: during the handshake the server proves its identity with a CA-signed certificate, both peers derive a fresh shared secret (typically via ECDHE), and HTTP traffic then flows under fast symmetric AEAD encryption (such as AES-GCM). Plain HTTP has no such protection. For server-pushed or bidirectional browser updates, **Server-Sent Events (SSE)** stream one way over HTTP, while **WebSockets** upgrade an HTTP connection to a full-duplex message channel.
+
+| Version | Transport | Key behavior |
+| --- | --- | --- |
+| HTTP/1.1 | TCP | Text headers, persistent connections; request-level head-of-line blocking on one connection |
+| HTTP/2 | TCP | Binary framing, multiplexed streams, HPACK header compression; TCP loss still stalls all streams |
+| HTTP/3 | QUIC over UDP | Multiplexed encrypted streams without TCP head-of-line blocking; faster setup and connection migration |
 
 ## Name space
 
@@ -114,15 +120,24 @@ A **recursive query** asks for a final answer/error on the requester's behalf. A
 4. **Authoritative query → A record:** The authoritative answer supplies the requested address, or another record/error to process.
 5. **Answer, cached with DNS TTL:** The resolver returns the result. Cached answers or referrals skip steps in later lookups; TTL is a lifetime in seconds, not an IP hop limit.
 
-**A** records supply IPv4 addresses, **AAAA** IPv6 addresses, **CNAME** an alias to another name, and **MX** a domain's mail exchanger names with preference values. One name can have several addresses. Caches retain records for their **TTL**, measured in seconds; this cache lifetime is different from IP's hop-limiting TTL.
+**A** records supply IPv4 addresses, **AAAA** IPv6 addresses, **CNAME** an alias to another name (not placed at a zone apex alongside `NS`/`MX`), **MX** a domain's mail exchanger names with preference values, **NS** authoritative name servers for a delegated zone, **PTR** reverse IP-to-name lookup, **TXT** arbitrary text (such as SPF/DKIM and domain verification), and **SOA** zone authority metadata. One name can have several addresses. Caches retain records for their **TTL**, measured in seconds; this cache lifetime is different from IP's hop-limiting TTL.
 
 Ordinary DNS uses UDP 53 and also TCP 53, including fallback when a response is truncated. A root server need not know every website's address: it can return a referral. Name resolution locates records; it does not by itself authenticate a web server or fetch the page content.
+
+## End-to-end flow: loading a URL in a browser
+
+Entering `https://example.com/notes` ties together every layer covered in these notes:
+
+1. **Parse and cache check:** the browser extracts scheme, host and path, checks its HTTP cache, and resolves `example.com` via browser, OS, router and recursive-resolver DNS caches (falling back to root → TLD → authoritative servers on cache misses).
+2. **Transport and TLS:** the client opens a TCP connection to the resolved IP on port 443 using the 3-way handshake (local ARP resolves the default gateway's MAC on the LAN), then runs the TLS handshake to verify the certificate and derive symmetric session keys (HTTP/3 combines setup over QUIC/UDP).
+3. **HTTP exchange:** the browser issues `GET /notes` over the encrypted channel, optionally traversing CDNs or load balancers, and receives the status code, headers and body.
+4. **Render and follow-up:** the browser parses HTML/CSS/JS, requests subresources across reused or pooled connections, executes scripts and paints the page.
 
 ## Telnet
 
 **Telnet** is a remote-terminal protocol, conventionally using TCP 23. It carries terminal data and negotiates options so a client can interact with a command environment on another host. Its Network Virtual Terminal model provides a common representation across different terminals.
 
-Classic Telnet does not encrypt credentials or session contents. It is therefore a historical reference rather than a suitable default for remote administration over untrusted networks. The important distinction is between providing remote-terminal interaction and securing that interaction; a protocol can do the former without the latter.
+Classic Telnet does not encrypt credentials or session contents. It is therefore a historical reference rather than a suitable default for remote administration over untrusted networks; modern systems rely on **SSH** (TCP 22) for encrypted remote shells. The important distinction is between providing remote-terminal interaction and securing that interaction; a protocol can do the former without the latter.
 
 ## ARPANET
 
@@ -195,6 +210,15 @@ A host's default gateway is commonly its local router. Routers normally separate
 A **gateway** is an entry/exit point between systems or networks, and the term can also describe a protocol-translating intermediary. A **default gateway** in host IP configuration normally means the next-hop router for destinations without a more-specific route.
 
 An application gateway might translate between message formats or protocols, a broader job than ordinary IP forwarding. “Gateway” is therefore a role-dependent term rather than a device permanently assigned to one OSI layer. State whether you mean a default router or a translator when answering an interview question.
+
+| Device | OSI layer | Forwarding unit | Splits collision? | Splits broadcast? |
+| --- | --- | --- | --- | --- |
+| Repeater | Layer 1 (physical) | Signals / bits | No | No |
+| Hub | Layer 1 (physical) | Signals / bits | No | No |
+| Bridge | Layer 2 (data link) | Frames (MAC) | Yes (per segment) | No |
+| Switch (L2) | Layer 2 (data link) | Frames (MAC) | Yes (per port) | No (VLANs do) |
+| Router | Layer 3 (network) | Packets (IP) | Yes | Yes |
+| Gateway | Layer 3-7 (role-dependent) | Packets or app messages | Yes | Yes |
 
 <details><summary>Check yourself: how do SMTP, IMAP and webmail fit together?</summary><p>SMTP submits/transfers mail. IMAP accesses and synchronizes a server mailbox. Webmail is a browser interface using HTTP/HTTPS to a provider that performs mail-system operations behind that interface. MIME describes message content rather than transporting it.</p></details>
 

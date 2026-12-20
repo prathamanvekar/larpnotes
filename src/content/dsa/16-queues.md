@@ -1,6 +1,6 @@
 
 ### FIFO and deques
-A **queue** removes the earliest added item first: first in, first out. collections.deque supports append and popleft in O(1) time. list.pop(0) takes O(n), because the remaining references shift. A **deque** supports both ends, but access in its middle is O(n). It is not a replacement for an indexed array.
+A **queue** removes the earliest added item first: first in, first out. collections.deque supports append and popleft in O(1) time. list.pop(0) takes O(n), because the remaining references shift. A **deque** supports both ends, but access in its middle is O(n). It is not a replacement for an indexed array. Two stacks simulate a FIFO queue in **amortized $O(1)$** per operation: push onto `in_stack`, and transfer all items into `out_stack` only when `out_stack` is empty so each element moves at most once.
 
 ### Circular queues
 A **circular queue** stores a fixed-capacity array with a head and size. The next insertion position is (head+size)%capacity. Increment head modulo capacity when removing. Tracking size distinguishes full from empty without wasting a slot. Each operation takes O(1). Storage is O(capacity). Reject nonpositive capacity and define what happens on overflow.

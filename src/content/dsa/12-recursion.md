@@ -26,7 +26,7 @@ A **recursion tree** shows calls and their subproblems. Add the work across each
 Naive Fibonacci uses F(n)=F(n-1)+F(n-2). It repeats subproblems, taking Θ(φⁿ) time and O(n) stack depth. O(2ⁿ) is a valid looser upper bound. Memoization reduces repeated states to O(n) arithmetic steps.
 
 ### Divide and conquer
-**Divide and conquer** splits a problem into smaller independent parts, solves each part, then combines results. Binary search follows one half: T(n)=T(n/2)+O(1), giving O(log n). Merge sort follows both halves: T(n)=2T(n/2)+O(n). A recurrence must include partitioning, merging and copying costs. Passing a slice at each binary-search call adds copying that an index-based implementation avoids.
+**Divide and conquer** splits a problem into smaller independent parts, solves each part, then combines results. Binary search follows one half: T(n)=T(n/2)+O(1), giving O(log n). Merge sort follows both halves: T(n)=2T(n/2)+O(n). For recurrences $T(n) = aT(n/b) + f(n)$ with $a \ge 1$ and $b > 1$, the **Master Theorem** compares $f(n)$ against $n^{\log_b a}$: if $f(n)$ is polynomially smaller, $T(n) = \Theta(n^{\log_b a})$; if matching (within $\log^k n$), $\Theta(n^{\log_b a} \log^{k+1} n)$; if polynomially larger (and regular), $\Theta(f(n))$. A recurrence must include partitioning, merging and copying costs. Passing a slice at each binary-search call adds copying that an index-based implementation avoids.
 
 Sources: [Python recursion limit](https://docs.python.org/3/library/sys.html#sys.setrecursionlimit), [Divide and conquer](https://cp-algorithms.com/num_methods/binary_search.html).
 

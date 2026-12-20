@@ -1,30 +1,37 @@
 ### Entities and entity sets
-An **entity** is a thing that you can identify separately, such as one employee. An **entity set** groups similar entities. An **attribute** describes an entity, such as salary. Model the facts and business rules first. Then choose the storage details.
+An **entity** is a distinguishable real-world object (such as a single employee), an **entity set** groups entities of the same type, and an **attribute** describes a property of an entity (such as salary). Good database design models business facts and rules first, and decides storage details afterward.
 
 ### Simple, composite, multivalued and derived attributes
-A **simple attribute** has one value, such as salary. A **composite attribute** has meaningful parts, such as an address with city and postcode. A **multivalued attribute** holds several values, such as phone numbers. A **derived attribute** is calculated, such as age from birth date. If you store this attribute, you must keep it current.
+- **Simple:** an indivisible single value, such as `salary`.
+- **Composite:** made of meaningful subparts, such as an address split into city and postcode.
+- **Multivalued:** holds several values for one entity, such as multiple phone numbers.
+- **Derived:** computed from other data, such as age from birth date (if you persist it, you take on the burden of keeping it up to date).
 
 ### Strong vs weak entities
-A **strong entity** has its own identifying key. A **weak entity** depends on an owner. Its identifier combines the owner's key and a partial key. A dependent numbered within an employee can use (employee_id, dependent_no). A foreign key alone does not make every referencing entity weak.
+A **strong entity** has its own independent identifying key. A **weak entity** cannot stand alone: it depends on an **identifying (owner) entity** through an **identifying relationship**, combining the owner's key with a **partial key (discriminator)** to identify each row (for example, `(employee_id, dependent_no)` for dependents numbered within each employee). Simply holding a foreign key does not make an entity weak.
+
+ER models also support **generalization/specialization** (IS-A hierarchies), such as `Manager` and `Engineer` beneath `Employee`. In relational tables, these map via single-table, class-table (one table per subtype joined by key), or concrete-table strategies.
 
 ### Relationships and relationship sets
-A **relationship** connects entities. A relationship set groups these connections. Employee works in Department is a relationship type. Relationships can have attributes: Enrollment records a student's grade for a course.
+A **relationship** links entities together, and a **relationship set** groups links of the same kind. A relationship's **degree** counts how many entity sets participate: **unary/recursive** (`Employee` manages `Employee`), **binary** (`Employee` works in `Department`), or **ternary** (`Supplier` supplies `Part` to `Project`). This is separate from relation degree (column count). Relationships can carry attributes of their own, such as `Enrollment` storing a student's grade for a course.
 
 ### Relationship cardinality
-**One-to-one** allows at most one related entity on each side, such as a person and an assigned locker under that policy. **One-to-many** permits several employees per department while each employee has at most one department. **Many-to-many** permits students to take several courses and courses to have several students.
+- **One-to-one (1:1):** each side links to at most one entity on the other side, such as an employee and an assigned locker.
+- **One-to-many (1:N):** one department can have many employees, while each employee belongs to at most one department.
+- **Many-to-many (M:N):** students can take multiple courses, and each course can enroll multiple students.
 
 ### Total vs partial participation
-**Total participation** requires every entity on that side to participate, such as every Enrollment referencing a Student. **Partial participation** allows an entity without that relationship, such as an unassigned employee. Minimum participation and maximum cardinality are different rules.
+**Total participation** requires every entity on that side to take part in the relationship (every `Enrollment` must reference a `Student`), whereas **partial participation** makes the link optional (an employee may not yet belong to a department). Minimum participation and maximum cardinality are independent rules.
 
 <!-- diagram:db-er -->
 
 ### ER notation
-Chen notation uses rectangles for entity sets, ovals for attributes and diamonds for relationships. Double symbols identify weak entities or total participation. Crow's-foot notation places one/many and optional/mandatory marks at relationship ends. Identify the notation that you use. Do not mix symbols without explanation. The diagram states the relationship counts directly.
+In **Chen notation**, rectangles denote entity sets, ovals denote attributes (dashed for derived, double for multivalued), and diamonds denote relationships. Double rectangles and double diamonds mark weak entities and identifying relationships, double lines mark total participation, and dashed underlines mark discriminators. **Crow's-foot notation** instead places one/many and optional/mandatory markers right at the ends of each line. Always state which notation you are using so symbols are never mixed without explanation.
 
 ### Mapping ER models to tables
-Map a strong entity to a table with a primary key. Put a foreign key on the many side of a one-to-many relationship. For a one-to-one relationship, combine a foreign key with UNIQUE. This limits matches on the referencing side. NOT NULL can require participation there. Requiring participation on both sides may need more than these local constraints.
+Each strong entity becomes a table with its own primary key. For a **one-to-many** link (including recursive ones like `Employees.manager_id` referencing `Employees.id`), place the foreign key on the *many* side. For a **one-to-one** link, add `UNIQUE` to the foreign key to prevent duplicates on the referencing side (and `NOT NULL` if participation is required there). Enforcing mandatory participation on *both* sides usually requires more than simple local column constraints.
 
 ### Junction tables and weak-entity mapping
-Map a many-to-many relationship to a **junction table**, such as Enrollment(student_id, course_id, grade). Give the table two foreign keys. Use (student_id, course_id) as its composite primary key. This prevents duplicate enrollment for the pair. Map a weak Dependent using (employee_id, dependent_no), with employee_id also a foreign key. Put multivalued phones in EmployeePhone rather than comma-separated cells.
+A **many-to-many** relationship maps to a **junction table** such as `Enrollment(student_id, course_id, grade)` with two foreign keys and `(student_id, course_id)` as its composite primary key. If you add a surrogate ID instead, add `UNIQUE(student_id, course_id)` so the same pair cannot enroll twice. Ternary relationships usually need one three-key table, because splitting them into three binary tables loses which exact triples belonged together. Map a weak entity like `Dependent` with `(employee_id, dependent_no)` where `employee_id` is also a foreign key, and move multivalued attributes like phone numbers into a separate `EmployeePhone` table instead of comma-separated strings.
 
 Sources: [ER modelling](https://codex.cs.yale.edu/avi/db-book/slides-dir/index.html), [Relational constraints](https://www.postgresql.org/docs/15/ddl-constraints.html).

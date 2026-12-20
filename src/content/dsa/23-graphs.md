@@ -7,7 +7,7 @@ An **adjacency list** stores each vertex's neighbors in O(V+E) space and support
 ### Breadth-first search
 **BFS** uses a FIFO queue to visit vertices in order of increasing distance from the source. Mark each vertex when you add it to the queue. Otherwise, two neighbors can add the same vertex before you remove it.
 
-In an unweighted graph, the first discovery gives the fewest edges. To recover the path, record the parent at first discovery. Follow the parents from the destination to the source and reverse the result. With adjacency lists, BFS takes O(V+E) time and O(V) extra space. Scanning a full adjacency matrix takes O(V²) time in the worst case.
+In an unweighted graph, the first discovery gives the fewest edges. To recover the path, record the parent at first discovery. Follow the parents from the destination to the source and reverse the result. With adjacency lists, BFS takes O(V+E) time and O(V) extra space. Scanning a full adjacency matrix takes O(V²) time in the worst case. For graphs with edge weights in `{0, 1}`, **0-1 BFS** uses a deque (pushing weight-0 neighbors to the front and weight-1 neighbors to the back) in $O(V + E)$. For known start and target pairs, **bidirectional BFS** expands from both ends to cut the explored frontier dramatically. **Multi-source BFS** seeds the queue with all starting nodes at distance 0 (such as grid spreading problems).
 
 ```python
 from collections import deque

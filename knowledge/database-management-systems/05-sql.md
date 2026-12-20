@@ -13,7 +13,7 @@ DROP TABLE draft;
 ```
 
 ## INSERT, UPDATE and DELETE
-INSERT adds rows, UPDATE changes matching rows, and DELETE removes matching rows. Omitting WHERE can affect every row. This transaction demonstrates the operations and restores the original state:
+INSERT adds rows (supporting upserts via `ON CONFLICT` in PostgreSQL or `ON DUPLICATE KEY UPDATE` in MySQL), UPDATE changes matching rows, and DELETE removes matching rows. Omitting WHERE can affect every row. In application code, always pass user input through **parameterized queries (prepared statements)** rather than string concatenation to prevent **SQL injection**. This transaction demonstrates the operations and restores the original state:
 
 ```sql
 BEGIN;
@@ -24,7 +24,16 @@ ROLLBACK;
 ```
 
 ## DELETE vs TRUNCATE vs DROP
-DELETE removes selected rows and supports WHERE. TRUNCATE empties a table without a row filter, usually through a different storage/locking path. DROP removes its definition and data. PostgreSQL can roll back TRUNCATE inside a transaction; "TRUNCATE can never be rolled back" is engine-dependent. Identity resets, triggers, locks and implicit commits also differ between engines.
+
+| Aspect | `DELETE` | `TRUNCATE` | `DROP` |
+| --- | --- | --- | --- |
+| Family | DML | DDL (usually) | DDL |
+| Row filter (`WHERE`) | Yes | No (empties all rows) | No (removes table) |
+| Schema kept | Yes | Yes | No |
+| Row triggers | Fires row triggers | Usually skipped | No |
+| Rollback | Yes (in transaction) | Engine-dependent | Engine-dependent |
+
+DELETE removes selected rows with WHERE and logs row deletions. TRUNCATE empties a table through faster storage deallocation and can reset identity sequences depending on the engine. DROP removes both its definition and data. PostgreSQL can roll back both TRUNCATE and DROP inside a transaction, whereas MySQL issues an implicit commit for DDL statements; "TRUNCATE can never be rolled back" is engine-dependent.
 
 ## SELECT, DISTINCT and aliases
 SELECT chooses result expressions; AS gives a readable alias. DISTINCT removes duplicate result rows, not just duplicates in the first column. Without ORDER BY, result ordering is unspecified.
@@ -73,7 +82,7 @@ Result:
 | Dev |
 
 ## NULL and three-valued logic
-NULL represents missing or unknown data. Use IS NULL or IS NOT NULL, not = NULL. Comparisons with NULL usually yield unknown; WHERE retains only true results. Even NULL = NULL is unknown.
+NULL represents missing or unknown data. Use IS NULL or IS NOT NULL, not = NULL. Comparisons with NULL yield **unknown** under SQL's **three-valued logic** (`TRUE`, `FALSE`, `UNKNOWN`): `UNKNOWN AND FALSE = FALSE`, `UNKNOWN OR TRUE = TRUE`, `UNKNOWN AND TRUE = UNKNOWN`, and `NOT UNKNOWN = UNKNOWN`. WHERE retains only `TRUE` results; even `NULL = NULL` is `UNKNOWN`. Use `COALESCE(a, b)` for the first non-null value, `NULLIF(a, b)` to turn equal values into `NULL` (such as guarding against division by zero), and `IS DISTINCT FROM` for null-safe inequality.
 
 ```sql
 SELECT name FROM Employees WHERE dept_id IS NULL ORDER BY id;
@@ -86,7 +95,7 @@ Result:
 | Cara |
 
 ## Aggregates and COUNT
-COUNT(*) counts rows; COUNT(column) counts non-null values. SUM, AVG, MIN and MAX ignore NULL inputs. On an empty input, COUNT returns zero; the others generally return NULL. AVG(salary) is not necessarily SUM(salary)/COUNT(*) when salary can be missing.
+COUNT(*) counts rows (including all-NULL rows); COUNT(column) counts non-null values. In modern PostgreSQL, MySQL and SQL Server, `COUNT(*)` and `COUNT(1)` are semantically identical, and `COUNT(*)` is idiomatic. SUM, AVG, MIN and MAX ignore NULL inputs. On an empty input, COUNT returns zero; the others generally return NULL. AVG(salary) is not necessarily SUM(salary)/COUNT(*) when salary can be missing. For conditional counts, use `COUNT(*) FILTER (WHERE ...)` (PostgreSQL/standard) or `SUM(CASE WHEN ... THEN 1 ELSE 0 END)` (portable).
 
 ```sql
 SELECT COUNT(*) AS total, COUNT(dept_id) AS assigned,
@@ -101,7 +110,7 @@ Result:
 | 5 | 4 | 410 | 82 | 70 | 100 |
 
 ## GROUP BY
-GROUP BY combines rows with equal grouping values so aggregates describe each group. It reduces several rows to a group result. Group selected non-aggregated fields appropriately rather than choosing an arbitrary employee name from a group.
+GROUP BY combines rows with equal grouping values so aggregates describe each group. It reduces several rows to a group result. Group selected non-aggregated fields appropriately (unless functionally dependent on the group key); selecting an ungrouped column errors in PostgreSQL and strict SQL modes (`ONLY_FULL_GROUP_BY` in MySQL). Do not select an arbitrary employee name from a group.
 
 ```sql
 SELECT dept_id, COUNT(*) AS employees FROM Employees
@@ -254,7 +263,7 @@ Departments has one row per key, while several employees reference Engineering. 
 For INNER, Ana/Ben/Esha match Engineering and Dev matches Sales. LEFT also keeps Cara with NULL department. RIGHT also keeps Support with NULL employee. FULL keeps both unmatched sides.
 
 ## ON vs WHERE in an outer join
-ON decides matches; WHERE filters the joined result afterward. A right-side WHERE predicate can discard null-extended rows and remove the preservation intended by LEFT JOIN. Putting the condition in ON instead limits matches while preserving the left rows.
+ON decides matches; WHERE filters the joined result afterward. A right-side WHERE predicate can discard null-extended rows and remove the preservation intended by LEFT JOIN. Putting the condition in ON instead limits matches while preserving the left rows. Conversely, putting a left-table filter inside a LEFT JOIN's ON clause does not drop unmatched left rows; it only prevents them from matching, leaving right columns NULL.
 
 ```sql
 SELECT e.name, d.dept_name FROM Employees e LEFT JOIN Departments d
@@ -318,7 +327,7 @@ Result:
 ## IN vs EXISTS and missing matches
 IN compares a value with returned values. EXISTS asks whether a subquery returns any row; its selected expression is irrelevant to that question. Neither is universally faster.
 
-For missing relationships, NOT EXISTS avoids the NOT IN trap: a NULL in the subquery can make NOT IN unknown instead of true.
+For missing relationships, `NOT EXISTS` (or the anti-join pattern `LEFT JOIN ... WHERE right.key IS NULL`) avoids the `NOT IN` trap: `1 NOT IN (2, NULL)` evaluates to `1 <> 2 AND 1 <> NULL`, which is `TRUE AND UNKNOWN = UNKNOWN`, returning **zero rows** whenever the subquery yields any NULL.
 
 ```sql
 SELECT d.dept_name FROM Departments d WHERE NOT EXISTS
@@ -335,12 +344,12 @@ Result:
 UNION combines compatible results and removes duplicates. UNION ALL keeps duplicates and avoids that deduplication work. INTERSECT keeps common rows; EXCEPT keeps left-side rows absent from the right. Their plain forms remove duplicates; PostgreSQL also supports ALL variants for multiplicities. The algebra chapter gives small executable set examples.
 
 ## Common Table Expressions
-A **CTE**, introduced with WITH, names a query result within one statement. It improves readability and lets a later query refer to intermediate work. A CTE is not automatically a persistent table or performance optimization; PostgreSQL may inline or materialize it depending on the query.
+A **CTE**, introduced with WITH, names a query result within one statement. It improves readability and lets a later query refer to intermediate work. **`WITH RECURSIVE`** handles hierarchical data such as traversing `manager_id` org-chart chains or bill-of-materials trees. A CTE is not automatically a persistent table or performance optimization; PostgreSQL may inline or materialize it depending on the query.
 
 ## Window functions, OVER and PARTITION BY
-A **window function** computes across related rows without collapsing individual rows. OVER defines the window; PARTITION BY separates groups, and its ORDER BY establishes calculation order within each group. This does not automatically sort final output.
+A **window function** computes across related rows without collapsing individual rows. OVER defines the window; PARTITION BY separates groups, and its ORDER BY establishes calculation order within each group. This does not automatically sort final output. **`LAG`/`LEAD`** read preceding or following rows (essential for consecutive-row, retention and day-over-day problems), while `FIRST_VALUE`/`LAST_VALUE` read frame boundaries.
 
-GROUP BY returns one row per department; a window average can attach that average to each employee. Ordered window aggregates also have a **frame**: specify one when asking for a whole-partition total instead of relying on a running-frame default.
+GROUP BY returns one row per department; a window average can attach that average to each employee. Ordered window aggregates also have a **frame** defaulting to `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` (not `ROWS`). Because `RANGE` groups peers with equal `ORDER BY` values, ties accumulate together, and `LAST_VALUE` stops at the current peer group unless you explicitly specify `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`.
 
 ## ROW_NUMBER, RANK and DENSE_RANK
 ROW_NUMBER gives different positions to rows; include a tie-breaker when deterministic ordering matters. RANK gives ties the same rank and leaves gaps. DENSE_RANK gives ties the same rank without gaps. Do not add id to a salary-ranking window when equal salaries should tie.
@@ -364,7 +373,7 @@ Result:
 | Cara | 70 | 5 | 5 | 3 |
 
 ## Top N per group and Nth-highest salary
-Filter window results with an outer query or CTE. This returns the top two **distinct salary bands** per department, so ties may produce more than two employees. For exactly two rows per group, use ROW_NUMBER with salary DESC, id. For the Nth-highest distinct salary overall, omit PARTITION BY, use DENSE_RANK and filter rank = N. No such rank means no rows.
+Filter window results with an outer query or CTE. This returns the top two **distinct salary bands** per department, so ties may produce more than two employees. For exactly two rows per group, use ROW_NUMBER with salary DESC, id. For the Nth-highest distinct salary overall, omit PARTITION BY, use DENSE_RANK and filter rank = N (returning no rows if absent; an alternative `SELECT DISTINCT salary ... ORDER BY salary DESC OFFSET N-1 LIMIT 1` returns empty rather than NULL unless wrapped in a scalar subquery).
 
 ```sql
 WITH ranked AS (
@@ -415,9 +424,9 @@ Result:
 | Dev | 20 | 80 |
 
 ## Views vs materialized views
-A **view** stores a query definition and usually reflects current underlying data when queried. A **materialized view** stores the result, which can become stale until refreshed. It trades storage/refresh work for potentially faster reads. PostgreSQL supports REFRESH MATERIALIZED VIEW; automatic refresh and updateability rules vary by engine.
+A **view** stores a query definition and usually reflects current underlying data when queried; simple single-table views without aggregates, `DISTINCT` or `GROUP BY` are often updatable, and views help restrict column/row visibility. A **materialized view** stores the result, which can become stale until refreshed. It trades storage/refresh work for potentially faster reads. PostgreSQL supports REFRESH MATERIALIZED VIEW; automatic refresh and updateability rules vary by engine.
 
 ## Procedures, functions and triggers
-A **stored procedure** packages server-side work, invoked using CALL in PostgreSQL. A **function** returns a value or table and can appear in suitable query expressions. A **trigger** automatically runs on a configured event, such as a row update. Syntax and transaction rules differ between engines. Keep hidden side effects documented; memorizing procedural-language syntax is outside this module.
+A **stored procedure** packages server-side work, invoked using CALL in PostgreSQL. A **function** returns a value or table and can appear in suitable query expressions. A **trigger** runs automatically on a configured event (`BEFORE` or `AFTER` `INSERT`/`UPDATE`/`DELETE`, either per row or per statement). Syntax and transaction rules differ between engines. Keep hidden side effects documented; memorizing procedural-language syntax is outside this module.
 
 Sources: [Joins](https://www.postgresql.org/docs/15/queries-table-expressions.html), [SELECT](https://www.postgresql.org/docs/15/sql-select.html), [Aggregates](https://www.postgresql.org/docs/15/functions-aggregate.html), [Window functions](https://www.postgresql.org/docs/15/tutorial-window.html), [CTEs](https://www.postgresql.org/docs/15/queries-with.html), [Views](https://www.postgresql.org/docs/15/rules-materializedviews.html).

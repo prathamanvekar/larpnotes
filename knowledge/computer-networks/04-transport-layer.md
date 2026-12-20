@@ -33,9 +33,24 @@ Options + padding, if present
 
 **Sequence numbers count bytes**, not packet numbers. A segment at sequence 101 carrying 100 bytes covers 101-200; acknowledgement 201 means the next expected byte is 201. Cumulative ACKs confirm contiguous receipt, not that the application has completed its work. Missing bytes can be retransmitted and duplicate data identified by sequence range.
 
-**Data offset** gives header length in 32-bit words. The advertised **window** supports receiver flow control. Ports are sixteen bits each; sequence and acknowledgement numbers are thirty-two bits each. The **checksum** covers the TCP segment plus an IP pseudo-header (selected IP fields, including the addresses); it is not cryptographic authentication. The urgent pointer is meaningful with URG; options carry negotiated capabilities such as maximum segment size.
+**Data offset** gives header length in 32-bit words. The advertised **window** supports receiver flow control. Ports are sixteen bits each; sequence and acknowledgement numbers are thirty-two bits each. The **checksum** covers the TCP segment plus an IP pseudo-header (selected IP fields, including the addresses); it is not cryptographic authentication. The urgent pointer is meaningful with URG; options carry negotiated capabilities such as **MSS** (maximum segment size, typically 1,460 bytes over a 1,500-byte Ethernet MTU with 20-byte IPv4 and TCP headers), **Window Scaling** (extending the 16-bit 64 KiB field), **SACK** (selective acknowledgement of out-of-order blocks) and **Timestamps**.
 
-Important flags are **SYN** for synchronization, **ACK** to mark the acknowledgement field valid, **FIN** to close a sending direction and **RST** for reset/abort. **PSH** requests prompt handling, not an application record boundary; **URG** marks urgent-pointer use. ECN-related flags carry congestion signaling when used. SYN and FIN each consume a sequence number, while an ACK-only segment does not.
+Important flags are **SYN** for synchronization, **ACK** to mark the acknowledgement field valid, **FIN** to close a sending direction and **RST** for reset/abort. **PSH** requests prompt handling, not an application record boundary; **URG** marks urgent-pointer use. ECN-related flags carry congestion signaling when used. SYN and FIN each consume a sequence number, while an ACK-only segment does not. Because TCP delivers bytes strictly in order, a single lost segment causes **head-of-line (HoL) blocking** for later bytes waiting behind it.
+
+## Flow control and congestion control
+
+**Flow control** protects the receiver by advertising how much buffer space remains (`rwnd`). **Congestion control** protects the network by adjusting the sender's congestion window (`cwnd`) in response to observed delivery and loss.
+
+The smaller of the two limits data in flight: `min(rwnd, cwnd)`. If the receiver allows 16 KiB and the congestion window allows 10 KiB, the limit is 10 KiB; with 6 KiB unacknowledged, up to 4 KiB more may be sent.
+
+Classic TCP congestion control follows **AIMD** (additive increase, multiplicative decrease):
+
+- **Slow start:** `cwnd` begins small (for example 10 MSS in modern Linux) and grows by 1 MSS per ACK, roughly doubling every RTT until reaching `ssthresh` or hitting loss.
+- **Congestion avoidance:** above `ssthresh`, `cwnd` rises linearly by roughly 1 MSS per RTT.
+- **Fast retransmit and fast recovery:** three duplicate ACKs trigger immediate retransmission without waiting for a timeout; classic TCP Reno halves `ssthresh` and reduces `cwnd` instead of dropping back to 1 MSS.
+- **Timeout:** severe loss sets `ssthresh = cwnd/2`, resets `cwnd` to 1 MSS and restarts slow start.
+
+Modern Linux defaults to **CUBIC** (scaling with time since last loss for high-speed links), while **BBR** estimates bottleneck bandwidth and minimum RTT rather than relying strictly on loss. For tiny interactive writes, **Nagle's algorithm** coalesces small segments until an ACK arrives, which can interact badly with **delayed ACKs** and introduce latency (commonly disabled via `TCP_NODELAY`).
 
 ## TCP three-way handshake
 
@@ -49,7 +64,13 @@ For initial numbers 100 and 500, the server sends ACK 101 and the client sends A
 2. **SYN+ACK  seq=500  ack=101:** The server acknowledges the client and proposes its own initial sequence number. It is in SYN-RECEIVED.
 3. **ACK  seq=101  ack=501:** The final ACK confirms the server sequence space. Once received, the server can enter ESTABLISHED. This is transport synchronization, not TLS authentication.
 
-This is transport synchronization, not encryption or user authentication. The final ACK can accompany application data. A lost handshake segment can be retried; a firewall, unavailable listener or unreachable path can prevent completion.
+This is transport synchronization, not encryption or user authentication. The final ACK can accompany application data. A lost handshake segment can be retried; a firewall, unavailable listener or unreachable path can prevent completion. To defend against **SYN floods** (forged SYNs exhausting the server's half-open backlog), servers commonly enable **SYN cookies**, encoding state into the initial sequence number instead of allocating memory before the final ACK arrives.
+
+## TCP connection teardown and TIME_WAIT
+
+Because TCP is full-duplex, each direction closes independently, yielding a **four-way handshake** in the general case: the active closer sends `FIN`, the peer replies `ACK` (leaving the connection **half-closed** so the peer can finish sending), the peer later sends its own `FIN`, and the initiator sends the final `ACK`.
+
+After sending that final `ACK`, the active closer enters **`TIME_WAIT`** for **2 × MSL** (twice the maximum segment lifetime, often 60 seconds on Linux). `TIME_WAIT` serves two purposes: allowing retransmission of the final `ACK` if the peer resends its `FIN`, and letting delayed duplicate segments from the old connection expire before reusing the same IP/port 4-tuple.
 
 ## UDP: User Datagram Protocol
 
@@ -57,7 +78,16 @@ This is transport synchronization, not encryption or user authentication. The fi
 
 UDP has no built-in retransmission, ordering, receiver flow control or TCP-style congestion control. A checksum detects some corruption but does not recover missing messages. It is optional in ordinary IPv4 UDP but generally required in IPv6 UDP, with limited standardized exceptions. Applications using UDP must implement any additional behavior they need.
 
-DNS queries and real-time audio are common uses. Avoiding a connection handshake and avoiding delayed retransmission of stale audio can be useful, but UDP is not automatically faster or suitable for every application. The service requirements determine the choice.
+DNS queries and real-time audio are common uses. Avoiding a connection handshake and avoiding delayed retransmission of stale audio can be useful, but UDP is not automatically faster or suitable for every application. The service requirements determine the choice. Modern protocols like **QUIC** (the transport behind HTTP/3) build multiplexed, reliable, encrypted streams atop UDP to evolve faster and eliminate TCP head-of-line blocking.
+
+| Aspect | TCP | UDP |
+| --- | --- | --- |
+| Connection setup | 3-way handshake required | Connectionless |
+| Delivery and ordering | Reliable, in-order byte stream | Best-effort, unordered datagrams |
+| Message boundaries | Not preserved (stream) | Preserved per datagram |
+| Base header size | 20 bytes (up to 60 with options) | 8 bytes |
+| Flow and congestion control | Built in (`rwnd`, `cwnd`) | None built in |
+| Typical uses | HTTP/1.1-2, SSH, SMTP, databases | DNS, VoIP/RTP, QUIC/HTTP/3, gaming |
 
 ## Data compression
 
@@ -77,7 +107,7 @@ The goals include confidentiality, integrity and authentication. Encryption alon
 
 **Symmetric cryptography** uses a shared secret key for encryption/decryption. Both sides must obtain and protect that secret. It is efficient for bulk data, but distributing keys safely becomes a central problem as more participants communicate.
 
-For example, two endpoints that already share a key can protect a large file using a suitable authenticated-encryption scheme. Anyone obtaining that key may be able to read or forge traffic within the scheme's scope. Modern algorithms such as AES are practical examples; the next section explains DES for historical understanding, not as a recommended choice.
+For example, two endpoints that already share a key can protect a large file using an **AEAD** (authenticated encryption with associated data) scheme such as **AES-GCM** or **ChaCha20-Poly1305**, supplying both confidentiality and integrity. (**HMAC** combines a cryptographic hash with a shared key for integrity/authentication alone.) Anyone obtaining that key may be able to read or forge traffic within the scheme's scope. Modern algorithms such as **AES** (128-bit blocks with 128-, 192- or 256-bit keys) are practical examples, replacing DES and deprecated 3DES; the next section explains DES for historical understanding, not as a recommended choice.
 
 ## DES: Data Encryption Standard
 
@@ -91,7 +121,7 @@ DES's small key space permits practical exhaustive search. NIST withdrew DES in 
 
 **Asymmetric cryptography** uses a related public/private key pair. The public key can be distributed; the private key must stay secret. Appropriate schemes support public-key encryption, digital signatures or key establishment, but not every asymmetric algorithm supports every operation.
 
-For encryption, a sender uses the recipient's public key and the recipient decrypts with the corresponding private key. A signature is created with a private key and verified with a public key to authenticate signed data. It should not be described simply as “encrypting with the private key.” Authenticating whose public key you obtained remains essential. Asymmetric mechanisms often establish or protect symmetric keys rather than encrypting a large stream directly.
+For encryption, a sender uses the recipient's public key and the recipient decrypts with the corresponding private key. A signature is created with a private key and verified with a public key to authenticate signed data. It should not be described simply as “encrypting with the private key.” Authenticating whose public key you obtained remains essential, typically via **digital certificates** issued by a trusted **Certificate Authority (CA)** inside a public key infrastructure (PKI). Asymmetric mechanisms often establish or protect symmetric keys rather than encrypting a large stream directly: **Diffie-Hellman (ECDHE)** lets two peers derive a fresh shared secret across an untrusted network, granting **perfect forward secrecy** so later compromise of a long-term key does not expose past sessions.
 
 ## RSA algorithm
 

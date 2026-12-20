@@ -68,7 +68,7 @@ def valid_bst(root):
     return check(root, float('-inf'), float('inf'))
 ```
 
-This function uses the TreeNode structure from the binary-tree chapter and assumes numeric finite keys. General comparable keys can use optional bounds instead of numeric infinities. Validation takes O(n) time and O(h) stack.
+This function uses the TreeNode class defined above and assumes numeric finite keys. General comparable keys can use optional bounds instead of numeric infinities. Validation takes O(n) time and O(h) stack. Augmenting each node with its subtree size lets a BST answer $k$-th smallest (**order-statistic**) queries in $O(h)$.
 
 ## AVL trees and rotations
 An **AVL tree** keeps each node's height difference in {-1,0,1}. Update heights after insertion or deletion. A right rotation fixes a left-left imbalance; a left rotation fixes right-right. Left-right first rotates the left child left, then the root right. Right-left does the symmetric pair. Rotations preserve inorder order while changing height. Each rotation is O(1); balanced search and updates are O(log n).
@@ -83,7 +83,7 @@ An **AVL tree** keeps each node's height difference in {-1,0,1}. Update heights 
 
 
 ## Red-black trees
-A **red-black tree** uses colors and black-height rules to bound height by O(log n). No red node has a red child, and all paths to descendant null leaves have equal black height. Null leaves are black. Rotations and recoloring restore these invariants after changes. Compared with AVL trees, balancing rules differ; neither is universally faster for every workload. Detailed implementation is linked only in optional reading.
+A **red-black tree** uses colors and black-height rules to bound height by O(log n). No red node has a red child, and all paths to descendant null leaves have equal black height. Null leaves are black. Rotations and recoloring restore these invariants after changes. Compared with AVL trees, balancing rules differ; neither is universally faster for every workload. (For disk-backed databases and filesystems, multiway balanced **B-trees / B+ trees** increase node fan-out to reduce height and I/O.) Detailed implementation is linked only in optional reading.
 
 **BST search for 5 - selected execution states**
 

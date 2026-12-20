@@ -1,8 +1,8 @@
 ### Encapsulation and data hiding
 
-**Encapsulation** groups data with the operations that manage it and controls access through an interface. **Data hiding** limits direct access to the representation, usually through private members. This protects an **invariant**, a rule that must hold whenever the object is ready for use.
+**Encapsulation** bundles data with the operations that govern it and restricts direct access through a controlled interface. **Data hiding** (usually making fields `private`) is what enforces that boundary, protecting the class's **invariants**: the rules that must always hold whenever an object is in use.
 
-An account can require its balance to stay nonnegative. Unrelated code must not be able to break that rule. Operations should enforce the rule instead of accepting any value through a setter. The following example uses integer units rather than floating-point calculations for money:
+For example, a bank account must keep its balance nonnegative. Its constructor establishes that invariant (throwing an exception on invalid input because constructors have no return value), while mutators like `withdraw` preserve it by returning `false` on rejected requests instead of letting outside code overwrite `balance_` directly. The example below tracks money in integer units rather than floating-point numbers to avoid rounding errors:
 
 ```cpp
 #include <iostream>
@@ -40,25 +40,23 @@ false
 
 ### Getters, setters and valid object state
 
-A **getter** returns information about an object. A **setter** changes its state. These functions do not require an interface to expose every field. A setter that accepts invalid state removes the protection provided by data hiding. A mutable reference to private data can also let callers bypass checks, like a public field.
+A **getter** reads part of an object's state and a **setter** updates it, though well-designed classes do not blindly expose a getter and setter for every field. An unrestricted setter that accepts invalid values defeats the point of making the field private, and returning a non-const pointer or mutable reference to internal data opens the same back door.
 
-An operation such as `withdraw` can express the rules for a state change. Callers that only inspect information should receive read-only access. Private access controls ordinary C++ code through language rules. It does not protect against arbitrary memory corruption.
+Domain-specific methods like `withdraw` express valid state transitions far more clearly than raw field setters, while read-only callers should receive `const` access. Keep in mind that `private` is a compile-time language boundary that stops accidental misuse; it does not defend against memory corruption or undefined behavior.
 
 ### Abstraction and implementation hiding
 
-**Abstraction** exposes the capabilities that callers need without requiring them to manage implementation details. A withdrawal contract describes the operation and its failure result. The account can store its balance directly or get it from another component. Callers do not need to know which method it uses.
-
-**Implementation hiding** keeps these internal choices separate from the public interface. Callers use the contract instead of accessing the representation directly.
+**Abstraction** exposes only what callers need to know to use an object while concealing how the work happens internally. A withdrawal contract specifies the input and what happens on insufficient funds, leaving callers completely independent of whether the account stores a single integer balance or computes it from a ledger. **Implementation hiding** keeps those internal choices decoupled from the public interface.
 
 ### Encapsulation vs abstraction
 
-Encapsulation defines **who can access or change state and which operations permit that access**. Abstraction defines **what a caller must know to use an object**. The account applies both ideas. Its private state prevents unchecked writes. Its withdrawal interface hides the bookkeeping steps.
+The two ideas complement each other but answer different questions: **encapsulation** asks *who can touch this state and through which operations*, while **abstraction** asks *what does a caller actually need to know to use it*. In `Account`, private `balance_` enforces encapsulation, while the `withdraw` interface provides abstraction by hiding bookkeeping details.
 
-Neither concept depends on inheritance or pure virtual functions. A concrete class can provide a clear abstraction. C++ also supports abstract base classes for interfaces shared by different implementations. A later chapter explains this mechanism.
+Neither concept requires inheritance or pure virtual functions, so avoid reducing encapsulation to "private fields with getters and setters" or abstraction to "abstract classes and interfaces." An ordinary concrete class can offer a strong abstraction; abstract base classes (covered in the polymorphism chapter) are simply one C++ tool for sharing an interface across multiple types.
 
 ### Friend functions and friend classes
 
-A **friend function** can access the private and protected members of a class without being one of its member functions. Declaring a **friend class** gives that class's member functions the same access. The class that owns the data explicitly grants this permission. Friendship does not automatically work in reverse, pass to derived classes, or extend through other friends.
+A **`friend` function** can access a class's `private` and `protected` members without being a member function itself, and declaring a **`friend` class** grants that same access to all of its member functions. Crucially, the owning class must explicitly grant friendship: it is not mutual, not inherited by derived classes, and not transitive (a friend of a friend gets no special access).
 
 The following complete program grants access to one inspection function:
 
@@ -86,8 +84,8 @@ Expected output:
 3
 ```
 
-The declaration `friend class ParcelInspector;` would give access to that inspector's member functions instead. Friendship can support closely related operations. However, broad friendship makes more code depend on the representation. The ordinary public interface is preferable when it already supports the required operation.
+Writing `friend class ParcelInspector;` instead grants access to every member function of `ParcelInspector`, and it makes no difference whether the `friend` declaration sits under `public`, `private`, or `protected`. Friendship is idiomatic in C++ for symmetric binary operators and stream output (`operator<<` for `std::ostream`), where the left-hand operand belongs to a type you cannot modify. Used narrowly, it actually preserves encapsulation by avoiding unnecessary public getters and setters; overused, it couples too many external functions to your internal representation.
 
-<details><summary>Check yourself: is a private field with an unrestricted setter well encapsulated?</summary><p>The field is hidden, but the setter can still allow invalid changes. Effective encapsulation protects the object's rules. A different name for an unchecked write does not provide that protection.</p></details>
+<details><summary>Check yourself: is a private field with an unrestricted setter well encapsulated?</summary><p>No. Making the field private hides its name, but an unchecked setter still lets callers put the object into an invalid state. Real encapsulation enforces invariants rather than just wrapping direct writes in a function name.</p></details>
 
 Sources: [Access control](https://learn.microsoft.com/en-us/cpp/cpp/member-access-control-cpp), [Friend declarations](https://en.cppreference.com/w/cpp/language/friend), [Encapsulation guidance](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rc-class).

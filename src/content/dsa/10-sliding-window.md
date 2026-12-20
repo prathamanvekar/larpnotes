@@ -39,7 +39,7 @@ assert longest_unique('abba') == 2 and longest_unique('') == 0
 <!-- diagram:window -->
 
 ### Recognizing valid window conditions
-Use a window when the answer is contiguous and pointer movement can repair or extend a maintained condition. Positive-number sums support shrinking a window to find a minimum length reaching a target. Negative values break this one-direction change in the sum: adding can decrease a sum and removing can increase it. Use prefix sums with hashing or an ordered structure when that problem requires it. For window maxima, a monotonic deque avoids rescanning all k values.
+Use a window when the answer is contiguous and pointer movement can repair or extend a maintained condition. Positive-number sums support shrinking a window to find a minimum length reaching a target. Negative values break this one-direction change in the sum: adding can decrease a sum and removing can increase it. Use prefix sums with hashing or an ordered structure when that problem requires it. To count subarrays with **exact** $K$ distinct items (or exact sum with nonnegative integers), subtract `at_most(K) - at_most(K - 1)` because "at most K" is monotone while "exact K" is not. For window maxima, a monotonic deque avoids rescanning all k values.
 
 Sources: [Sliding windows](https://usaco.guide/gold/sliding-window).
 

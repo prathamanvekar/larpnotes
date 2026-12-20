@@ -13,7 +13,7 @@ A **page fault** is a CPU exception raised when a memory access cannot be comple
 3. Read the required page from its backing file/swap, or supply a zero-filled page.
 4. Update the page table and relevant translation state, then retry the instruction.
 
-The thread can block during storage I/O while another thread runs. A clean file-backed victim can often be discarded because it can be read again later.
+The thread can block during storage I/O while another thread runs. A clean **file-backed** victim can often be discarded because it can be read again later. **Anonymous** memory (such as heap and stack pages) has no backing file, so evicting it requires writing it to **swap space**. **Prepaging** (or readahead) prefetches neighboring pages to soften a burst of initial faults.
 
 ```text
 Access -> TLB miss -> page-table walk
@@ -30,7 +30,7 @@ A **minor fault** can be satisfied without fetching data from storage, such as m
 | Page fault | Translation cannot complete normally, or access violates protection | Kernel handler; may allocate, page in, copy, or reject access |
 | Cache miss | Application data/instruction absent from a CPU cache | Fetch from another cache level or RAM; distinct from address translation |
 
-For an illustrative memory service time 100 ns and full page-fault service time 10 ms, fault probability `p=10^-6` gives `(1−p)×100 ns+p×10,000,000 ns ≈110 ns`. Even rare slow faults matter; this simplified formula ignores overlap and cache details.
+For an illustrative memory service time 100 ns and full page-fault service time 10 ms, fault probability `p=10^-6` gives `(1−p)×100 ns+p×10,000,000 ns ≈110 ns` (a 10% slowdown). Keeping slowdown tolerable therefore demands a fault rate near or below $10^{-6}$, and when victims are dirty, $t_{\mathrm{fault}}$ must also absorb writeback I/O (which is why hardware **dirty bits** avoid rewriting clean pages). Even rare slow faults matter; this simplified formula ignores overlap and cache details.
 
 A simplified average-access model is:
 
@@ -66,7 +66,7 @@ With resident pages loaded as 1, 2, 3, a hit on 1 makes 2 least recent. On an in
 
 Clock arranges frames in a circle with a scanning **hand** and a reference bit per frame. An access sets the page's bit to 1. When a victim is needed, inspect the frame at the hand: if its bit is 1, clear it and move on; if it is 0, evict it. Insert the new page and continue the next scan after that frame.
 
-The bit gives a recently referenced page a second chance without maintaining a complete access ordering. If all bits are 1, the hand can clear a full circle before finding a victim. Clock approximates recency but is not identical to LRU, and the hand and bit history matter. The simulator displays both when Clock is selected.
+The bit gives a recently referenced page a second chance without maintaining a complete access ordering. If all bits are 1, the hand can clear a full circle before finding a victim. An **Enhanced Second-Chance** variant inspects `(reference, modified)` bits so it prefers evicting clean unreferenced pages `(0, 0)` over dirty pages `(0, 1)` that need writeback. In practice, Linux approximates LRU with **active and inactive lists**, so pages must see repeated access before earning protection from reclaim. Clock approximates recency but is not identical to LRU, and the hand and bit history matter. The simulator displays both when Clock is selected.
 
 ## Page replacement comparison and simulation
 
@@ -77,7 +77,7 @@ The bit gives a recently referenced page a second chance without maintaining a c
 | LRU | Most recent access | Refreshes recency | Good locality heuristic, costly exact tracking |
 | Clock | Reference bits and hand | Sets reference bit to 1 | Cheaper approximation of recency |
 
-**Belady's anomaly** is the possibility that a policy produces more page faults when given more frames for the same reference string. Starting empty, FIFO on `1 2 3 4 1 2 5 1 2 3 4 5` has 9 faults at three frames and 10 at four. LRU and MIN do not exhibit this anomaly.
+**Belady's anomaly** is the possibility that a policy produces more page faults when given more frames for the same reference string. Starting empty, FIFO on `1 2 3 4 1 2 5 1 2 3 4 5` has 9 faults at three frames and 10 at four. LRU and MIN do not exhibit this anomaly because they are **stack algorithms**: after any prefix of references, the set of pages resident with $n$ frames is always a subset of those resident with $n+1$ frames (the inclusion property). FIFO violates inclusion.
 
 Trace the canonical FIFO example with a queue: at three frames the final fault count is 9; at four it is 10. On a hit leave FIFO order unchanged. For LRU, move the referenced page to the most-recent end on every hit.
 
@@ -85,7 +85,7 @@ For the shorter trace `1 2 3 1 4 2` with three empty frames, **FIFO has four fau
 
 ## Locality, allocation and thrashing
 
-**Temporal locality:** recently used data tends to be used again. **Spatial locality:** nearby addresses tend to be used soon. A working set is the pages referenced within a chosen recent window. If active working sets collectively exceed available frames, repeated eviction/page-in can dominate execution: **thrashing**. High paging activity and poor useful throughput are more diagnostic than “RAM is full”; caches intentionally use spare RAM.
+**Temporal locality:** recently used data tends to be used again. **Spatial locality:** nearby addresses tend to be used soon. A working set is the pages referenced within a chosen recent window. If active working sets collectively exceed available frames, repeated eviction/page-in can dominate execution: **thrashing**. A classic feedback loop worsens it: CPU utilization drops during paging waits, a naive scheduler admits more processes, per-process frames shrink further and faulting climbs. High paging activity and poor useful throughput are more diagnostic than “RAM is full”; caches intentionally use spare RAM.
 
 Frame allocation can be equal, proportional to process size, or priority-aware, subject to minimum requirements. **Local replacement** restricts victims to a process's frames; **global replacement** can take frames from other processes. Global policies adapt to changing demand but allow interference. Working-set or page-fault-frequency approaches adjust allocations; reducing multiprogramming can relieve pressure when adding frames is impossible.
 
@@ -94,6 +94,8 @@ Frame allocation can be equal, proportional to process size, or priority-aware, 
 **Copy-on-write (COW)** maps shared physical pages read-only and defers copying. A write faults; if sharing requires it, the kernel copies the page and changes the writer's mapping. Parent/child private memory stays logically independent after fork, while read-only pages need no copy. Not every write fault is an error.
 
 `mmap` maps a file or anonymous region into virtual memory. File pages can be brought in on demand and accessed with loads/stores. `MAP_SHARED` changes can be visible to other mappings and propagated to the file; `MAP_PRIVATE` uses private copy-on-write changes that do not update the underlying file. Synchronization and durability remain separate obligations. Mapping a file does not load its entire contents immediately, guarantee no copying anywhere, or make disk access as fast as RAM. Touching beyond a truncated file's valid mapped content can cause SIGBUS on Linux.
+
+Linux commonly permits **memory overcommit**, allowing virtual allocations beyond physical RAM on the assumption that not every mapped page is touched at once. If physical RAM and swap are truly exhausted when a fault tries to back a page, the kernel's **OOM (out-of-memory) killer** ranks processes by memory footprint and heuristics (`oom_score`) and terminates a victim to restore headroom.
 
 **Interview check:** Is a TLB miss followed by a page fault inevitable? No. It usually just needs a page-table walk. A nonresident page or prohibited access is a separate reason for a fault.
 

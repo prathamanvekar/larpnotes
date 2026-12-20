@@ -72,7 +72,7 @@ def merge_sort(a):
 ```
 
 ## Quick sort
-**Quick sort** partitions around a pivot, then sorts the two sides. Partitioning puts the pivot in a position consistent with the final order. For distinct keys, random pivot selection gives expected O(n log n) time. Worst-case time remains O(n²). With all-equal keys, this two-way partition always takes Θ(n²), regardless of pivot randomness. This Lomuto implementation is unstable. Its expected recursion space is O(log n), with O(n) worst-case depth. Many equal values can produce bad partitions; three-way partitioning handles them better.
+**Quick sort** partitions around a pivot, then sorts the two sides. Partitioning puts the pivot in a position consistent with the final order. For distinct keys, random pivot selection gives expected O(n log n) time. Worst-case time remains O(n²). With all-equal keys, this two-way partition always takes Θ(n²), regardless of pivot randomness. This Lomuto implementation is unstable. Its expected recursion space is O(log n), with O(n) worst-case depth. Many equal values can produce bad partitions; **Dutch National Flag** (three-way) partitioning groups elements into `< pivot`, `== pivot` and `> pivot` so equal keys never recurse. To select only the $k$-th smallest or largest element, **Quickselect** recurses into just one side, running in expected $O(n)$ time and $O(n^2)$ worst case.
 
 ```python
 from random import randrange
@@ -178,9 +178,20 @@ for sort in (bubble_sort, selection_sort, insertion_sort, merge_sort,
 ```
 
 ## Practical comparison and Python sorting
-Bubble, selection and insertion sorts are mainly useful for learning or small inputs. Merge sort guarantees predictable time and stability. Quick sort can be fast but needs a pivot and stack strategy. Heap sort bounds time without a linear buffer. Counting and radix sorts exploit restricted keys.
+Bubble, selection and insertion sorts are mainly useful for learning or small inputs. Merge sort guarantees predictable time and stability. Quick sort can be fast but needs a pivot and stack strategy. Heap sort bounds time without a linear buffer. Counting and radix sorts exploit restricted keys. **Bucket sort** scatters roughly uniform floats into buckets and sorts each locally for expected $O(n)$ time.
 
-Python list.sort() mutates and sorted() returns a new list. Both are stable and use an adaptive merge-based algorithm. Worst-case time is O(n log n), best case O(n) on suitable runs, and worst-case auxiliary space O(n). Use key= to sort records without writing a comparator. Do not assume Python's built-in sort is quick sort.
+| Sort | Best | Average | Worst | Extra space | Stable? |
+| --- | --- | --- | --- | --- | --- |
+| Bubble (early exit) | $O(n)$ | $O(n^2)$ | $O(n^2)$ | $O(1)$ | Yes |
+| Selection | $O(n^2)$ | $O(n^2)$ | $O(n^2)$ | $O(1)$ | No |
+| Insertion | $O(n)$ | $O(n^2)$ | $O(n^2)$ | $O(1)$ | Yes |
+| Merge | $O(n \log n)$ | $O(n \log n)$ | $O(n \log n)$ | $O(n)$ | Yes |
+| Quick (random pivot) | $O(n \log n)$ | $O(n \log n)$ | $O(n^2)$ | $O(\log n)$ avg | No |
+| Heap | $O(n \log n)$ | $O(n \log n)$ | $O(n \log n)$ | $O(1)$ | No |
+| Counting | $O(n + k)$ | $O(n + k)$ | $O(n + k)$ | $O(n + k)$ | Yes |
+| Radix (LSD) | $O(d(n + b))$ | $O(d(n + b))$ | $O(d(n + b))$ | $O(n + b)$ | Yes |
+
+Python list.sort() mutates and sorted() returns a new list. Both are stable and use **Timsort**, an adaptive merge-based algorithm pairing natural-run merging with insertion sort. Worst-case time is O(n log n), best case O(n) on suitable runs, and worst-case auxiliary space O(n). Use key= to sort records without writing a comparator. Do not assume Python's built-in sort is quick sort.
 
 Sources: [Python sorting](https://docs.python.org/3/howto/sorting.html), [Sorting visual references](https://visualgo.net/en/sorting).
 

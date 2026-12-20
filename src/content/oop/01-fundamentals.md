@@ -1,35 +1,40 @@
 ### Object-oriented programming and its purpose
 
-**Object-oriented programming (OOP)** organizes software as objects. Each object combines state with operations that use or change that state. A class defines an object type and its interface. Related responsibilities stay together, which helps limit the effects of changes.
+**Object-oriented programming (OOP)** organizes software around objects that bundle data with the operations that read or update it. Each class defines a type and the interface callers use to interact with objects of that type, keeping related responsibilities together so changes stay localized.
 
-For example, an account stores a balance. Its interface provides deposit and withdrawal operations. Other code uses these operations instead of changing the balance directly. OOP suits systems with identifiable entities or state that continues between operations. It also lets different implementations use the same interface.
+Consider a bank account: it holds a balance and exposes `deposit` and `withdraw` operations, so the rest of the program interacts with those operations instead of editing the balance directly. This style fits systems built around identifiable entities, long-lived state, or multiple implementations behind a shared interface.
 
 ### Procedural programming vs OOP
 
-**Procedural programming** organizes work into functions that use data. In OOP, objects manage their own data and behavior. A procedural payment system can pass account records from one function to another. An object-oriented system can instead give each account an interface that enforces its rules.
+**Procedural programming** structures code around functions that operate on passed-in data, whereas OOP lets objects manage their own data and enforce their own rules. A procedural payment system passes account records from function to function; an object-oriented one gives each account an interface that guards its balance invariants directly.
 
-Either approach can produce a clear, modular design. C++ supports both approaches. A function is often enough for a small calculation. OOP does not require a class for every variable or operation.
+Both approaches can produce clean, modular code. C++ is multi-paradigm (supporting procedural, object-oriented, and generic programming via templates), which is why free functions like `main` and `std::sort` live outside classes. For small, stateless calculations, a plain function is often clearer than wrapping everything in a class.
 
 ### Classes, objects, state, behavior and identity
 
-A **class** defines a type with members and permitted operations. An **object** is an instance that has storage and a lifetime. C++ also uses the term object for values such as integers. These notes mainly describe objects of class types.
+A **class** is a blueprint that defines a type's members and permitted operations; an **object** is a concrete instance of that type with its own storage and lifetime. (In C++ terminology, even built-in values like `int` are objects, though these notes focus on class types.)
 
-- **State:** the values that the members currently hold. An account's balance is part of its state.
-- **Behavior:** the operations that an object provides. A withdrawal is an account operation.
-- **Identity:** the particular object involved. Two separate accounts can have equal balances. The application can use an account number as a business identifier. C++ does not automatically provide that business identifier.
+- **State:** the current values stored in an object's members, such as an account's balance.
+- **Behavior:** the operations the object exposes, such as withdrawing funds.
+- **Identity:** what distinguishes one specific object from another, even when their values match. It helps to separate **object identity** (two live objects occupy distinct addresses, `&a != &b`), **value equality** (their contents compare equal, often via `operator==`), and **business identity** (an application-level key like an account number, which C++ leaves to your design).
 
 <!-- diagram:oop-objects -->
 
 ### The four pillars
 
-**Encapsulation** controls access to state and the operations that manage it. **Abstraction** exposes a contract and hides details that callers do not need. **Inheritance** creates a derived type from an existing type. **Polymorphism** supports different implementations through one interface. Later chapters explain these four principles with C++ examples.
+OOP rests on four core ideas, each explored with C++ examples in the chapters that follow:
+
+- **Encapsulation:** bundling state with the operations that manage it and controlling access so invariants stay intact.
+- **Abstraction:** exposing what callers need to know through a clean contract while hiding internal details.
+- **Inheritance:** defining a derived type in terms of an existing base type.
+- **Polymorphism:** letting different types respond to the same interface in their own ways.
 
 ### Benefits and limitations
 
-Clear object boundaries protect valid state and reduce the effects of changes. They can also provide reusable interfaces and make separate components easier to test. The design produces these benefits. Using the `class` keyword alone does not produce them.
+When used thoughtfully, OOP protects valid state, contains the ripple effect of changes, encourages reusable interfaces, and makes components easier to test in isolation. Those benefits come from good boundaries, not simply from writing the `class` keyword.
 
-An unsuitable hierarchy can make components depend on each other's details. It can also add unnecessary calls between layers. Runtime dispatch and shared ownership have additional costs. A value or function is preferable when it describes the problem clearly. Objects are useful when they define clear responsibilities and lifetime rules.
+Overusing OOP has real costs: poorly chosen hierarchies tightly couple classes to base internals, unnecessary abstraction layers obscure control flow, and runtime dispatch or shared ownership add overhead. Reach for classes when they clarify responsibilities and lifetimes; reach for plain values and functions when they already tell the story clearly.
 
-<details><summary>Check yourself: do equal member values make two objects identical?</summary><p>No. Separate objects can store equal values. The application defines whether those objects represent the same business entity through its identity rules.</p></details>
+<details><summary>Check yourself: do equal member values make two objects identical?</summary><p>No. Two distinct objects can hold identical values while keeping separate addresses and lifetimes. Whether they represent the same real-world entity depends on your application's business identity rules (such as an account number).</p></details>
 
 Sources: [C++ classes](https://en.cppreference.com/w/cpp/language/classes), [C++ design and style](https://www.stroustrup.com/bs_faq2.html).

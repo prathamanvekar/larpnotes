@@ -3,7 +3,7 @@
 ## String operations, palindromes and anagrams
 A Python **string** is an immutable sequence of Unicode code points. Indexing accesses a code point, not necessarily a user-perceived character. Slicing and case conversion create new strings. Repeated concatenation can copy an increasingly large prefix; build pieces in a list and use ''.join(parts).
 
-A **palindrome** reads the same in both directions. Compare opposite positions in O(n) time and O(1) space. Decide whether case, punctuation and Unicode normalization matter before comparing. **Anagrams** have the same character counts. Counter(a)==Counter(b) takes expected O(n+m) time and O(k) space for k distinct characters.
+A **palindrome** reads the same in both directions. Compare opposite positions in O(n) time and O(1) space. Decide whether case, punctuation and Unicode normalization matter before comparing. Expanding around each center finds the longest palindromic substring in $O(n^2)$ time and $O(1)$ space; **Manacher's algorithm** brings that down to $O(n)$. **Anagrams** have the same character counts. Counter(a)==Counter(b) takes expected O(n+m) time and O(k) space for k distinct characters.
 
 ## Pattern matching and KMP
 Naive matching tests a pattern of length m at each text position, taking O(nm) worst-case time. **KMP** uses a prefix table to avoid comparing known matches again. pi[i] is the length of the longest proper prefix of pattern[:i+1] that is also its suffix. After a mismatch, fall back to pi[j-1], not j-1.

@@ -50,7 +50,7 @@ assert merge_lists(Node(1, Node(3)), Node(2)).next.value == 2
 ### Middle node and Floyd cycle detection
 Move slow one link and fast two links. On an acyclic list, slow reaches the middle when fast reaches the end. With an even length, the usual loop returns the second middle.
 
-**Floyd's algorithm** detects a cycle when these references meet. Inside a cycle, their relative position advances one step each iteration. A meeting therefore occurs within one cycle length. Reset one reference to head and move both one step. Their next meeting is the cycle entry. Time is O(n), auxiliary space O(1). Compare whether the references point to the same node. Equal node values do not prove a cycle.
+**Floyd's algorithm** detects a cycle when these references meet. Inside a cycle, their relative position advances one step each iteration. A meeting therefore occurs within one cycle length. Reset one reference to head and move both one step. Their next meeting is the cycle entry: if the entry is distance $a$ from head, the meeting is $b$ past entry, and the cycle length is $C$, then $2(a + b) = a + b + kC$ gives $a = kC - b$, so walking $a$ steps from both points meets at entry. Time is O(n), auxiliary space O(1). Compare whether the references point to the same node. Equal node values do not prove a cycle. Pairing a **doubly linked list** with a hash map (key → node) also powers an **LRU cache** with $O(1)$ `get` and `put`.
 
 ```python
 def cycle_entry(head):

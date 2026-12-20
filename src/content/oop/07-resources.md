@@ -1,14 +1,28 @@
 ### Automatic vs dynamic storage duration
 
-**Automatic storage duration** commonly applies to local objects. Their enclosing block controls their storage lifetime. **Dynamic storage duration** applies to allocations with separately managed lifetimes. Code commonly creates these allocations with `new` or smart-pointer creation helpers.
+C++ specifies four **storage durations** (commonly backed by the stack, heap, and static/thread segments, though the standard defines lifetimes rather than memory regions):
 
-Stack and heap describe common implementations. C++ specifies storage duration without requiring a particular memory region. An automatic smart pointer can own a dynamically allocated object. Ownership connects the pointer's scope to the object's lifetime. They do not need to occupy the same memory region.
+- **Automatic:** local objects whose lifetimes end automatically with their enclosing block.
+- **Dynamic:** heap-style allocations created with `new` or smart-pointer helpers and kept alive until explicitly released.
+- **Static:** globals and `static` locals or members that persist until program exit (since C++11, function-local `static` initializes lazily and thread-safely, which enables Meyers' Singleton).
+- **Thread (`thread_local`):** one independent instance per thread.
+
+An automatic smart pointer sitting on the stack can own a dynamically allocated object on the heap, tying the object's lifetime to the pointer's scope even though they live in different regions.
 
 ### new, delete, pointers and references
 
-For an ordinary class allocation, **`new`** allocates storage and constructs the object. **`delete`** destroys the object and releases that allocation. Use `delete` with `new T`. Use `delete[]` with `new T[n]`. Deletion does not set other copies of the pointer to null.
+**`new`** allocates memory and runs the constructor, while **`delete`** runs the destructor and frees the memory. Always match `new T` with `delete` and `new T[n]` with `delete[]` (mixing them is undefined behavior), and remember that `delete` leaves any other copies of that pointer dangling rather than setting them to `nullptr`.
 
-A **pointer** stores an address. It can be null, and it can change to identify another object. A **reference** is an alias that binds during initialization. Assignment through a reference changes the target. It does not bind the reference to a different target. Raw pointers and references do not manage object lifetimes automatically.
+| Feature | `new` / `delete` | `malloc` / `free` |
+| --- | --- | --- |
+| Constructors / destructors | Calls them automatically | Allocates / releases raw bytes only |
+| Type safety | Returns typed pointer (`T*`) | Returns `void*`, requires cast in C++ |
+| Size argument | Computed by compiler | Passed manually in bytes |
+| Failure behavior | Throws `std::bad_alloc` (or `nullptr` with `std::nothrow`) | Returns `NULL` / `nullptr` |
+
+Never mix `new` with `free` or `malloc` with `delete` (undefined behavior). Prefer `nullptr` over `NULL` or `0` in modern C++ so overload resolution selects pointer overloads unambiguously.
+
+A **pointer** stores a memory address, can be `nullptr`, and can be reseated to point somewhere else. A **reference** is an alias bound at initialization: assigning through it modifies the original object rather than rebinding the alias to a different target. Neither raw pointers nor references manage lifetimes on their own.
 
 ```cpp
 #include <iostream>
@@ -35,35 +49,32 @@ Expected output:
 3
 ```
 
-This example uses manual allocation to show how it works. Prefer values and standard owning types when they meet the lifetime requirements.
+This example uses manual `new`/`delete` purely to show the mechanics; in production code, reach for plain values and smart pointers instead.
 
 ### Passing objects and const member functions
 
-**Pass by value (`T`)** gives a function a separate value. Copying or moving constructs that value as appropriate. Use this approach for small values or when a function needs its own value. Passing a derived object to a base-value parameter causes slicing.
+- **Pass by value (`T`):** gives the function its own independent copy or moved-in object. Good for small types or when the function needs a local copy, but passing a derived object to a base-value parameter slices it.
+- **Pass by reference (`T&`):** borrows an existing object so the function can modify it directly.
+- **Pass by const reference (`const T&`):** borrows large read-only inputs and polymorphic objects without copying or allowing modification through that reference. Borrowing never extends the object's lifetime, so never stash a borrowed reference past the caller's lifetime.
+- **Rvalue reference (`T&&`):** binds expiring objects so a function can move resources out of them.
 
-**Pass by reference (`T&`)** gives borrowed access to an existing object and permits modification. **Pass by const reference (`const T&`)** gives borrowed access without ordinary modification through that reference. Use it for larger read-only inputs and polymorphic calls. Borrowing does not generally extend an object's lifetime. A called function must not store the reference for use after that lifetime ends.
-
-A **const member function**, such as `int balance() const`, cannot modify ordinary non-mutable members through `this`. Code can call it on a const object. This restriction does not guarantee deep immutability or thread safety. A pointer member can still identify separate data that can change.
+A **`const` member function** (such as `int balance() const`) promises not to modify non-mutable members through `this` and can therefore be called on `const` objects. Use `mutable` on internal bookkeeping fields like a cache or `std::mutex` when updating them does not change the object's observable value (**logical** vs **bitwise** constness). Note that `const` on a member function is shallow: it does not stop mutation of separate heap data reached through a pointer member, nor does it guarantee thread safety.
 
 ### Memory leaks and dangling pointers
 
-A **memory leak** occurs when a program fails to release allocated memory as intended. Losing the only owning pointer is one cause. A **dangling pointer or reference** identifies an object whose lifetime has ended. Access through it is invalid even if the old bytes appear unchanged.
-
-Returning a reference to a local object can create a dangling reference. Using a pointer after `delete` is another common error. Vector operations can also invalidate stored references to elements. Explain these errors from object lifetimes. Do not execute undefined behavior to demonstrate them.
+A **memory leak** happens when allocated memory is never freed (for example, after overwriting the only owning pointer); files, locks, and sockets leak the same way when left unclosed. A **dangling pointer or reference** points to an object whose lifetime has already ended (such as a reference to a local variable, a use-after-free after `delete`, or a `std::vector` iterator invalidated by reallocation). Reading or writing through it is undefined behavior even if the old bytes happen to still look plausible.
 
 ### RAII: bind cleanup to object lifetime
 
-**Resource Acquisition Is Initialization (RAII)** assigns a resource to an owning object. The object acquires the resource during initialization and releases it during destruction. Resources include memory, files, locks, and sockets. Scope exit then triggers cleanup. Each return path does not need separate cleanup code.
+**Resource Acquisition Is Initialization (RAII)** ties every resource (memory, files, locks, sockets) to an owning object: the constructor acquires it, and the destructor releases it automatically when scope ends, even on early returns or exceptions. Standard types follow this everywhere (`std::vector` frees its buffer, `std::ofstream` closes its file, `std::lock_guard` unlocks its mutex). Unlike garbage-collected languages (which reclaim memory non-deterministically and still need `try`/`finally`, `try-with-resources`, or `with` for non-memory handles), C++ handles all resources uniformly through deterministic destructors.
 
-Standard types implement RAII. A `std::vector` owns its allocation. A `std::ofstream` closes its file. A `std::lock_guard` releases its mutex. If a constructor throws, its object is incomplete and its destructor does not run. C++ still destroys fully constructed base and member objects.
-
-Assign acquired resources to owning members promptly. These members can release their resources if later construction fails.
+Two edge cases matter in interviews: if a constructor throws, the object never finished constructing so its own destructor will not run (though already-constructed base classes and member objects *are* destroyed, which is why wrapping raw handles in owning members prevents leaks). And since C++11, destructors are implicitly `noexcept`: letting an exception escape a destructor during stack unwinding calls `std::terminate`.
 
 <!-- diagram:oop-raii -->
 
 ### unique_ptr: exclusive ownership
 
-**`std::unique_ptr<T>`** gives one owner exclusive control of an object. Copying is not permitted. A move transfers ownership. The helper `std::make_unique<T>` constructs the managed object and returns an owning pointer. Use a raw pointer or reference for temporary borrowed access. Do not delete a borrowed object.
+**`std::unique_ptr<T>`** expresses sole ownership: it cannot be copied, only moved to transfer ownership to a new owner. With its default deleter it typically carries zero size overhead over a raw `T*`, and custom deleters let it wrap C handles like `FILE*`. Create objects with `std::make_unique<T>` for exception safety, and pass raw pointers or references only when borrowing without deleting.
 
 ```cpp
 #include <iostream>
@@ -90,13 +101,13 @@ true
 task destroyed
 ```
 
-This unique-pointer move guarantees an empty source. Other C++ types can give different guarantees for their moved-from objects.
+Moving a `std::unique_ptr` guarantees that the source becomes `nullptr` (a stronger guarantee than many other C++ types give their moved-from state).
 
 ### shared_ptr and weak_ptr
 
-**`std::shared_ptr<T>`** uses a shared control block to manage shared ownership. Copying an owner normally increases the strong-owner count. Releasing the last strong owner destroys the managed object. Prefer `make_shared` when it meets the requirements. Do not construct independent shared pointers from the same owning raw pointer. Their separate control blocks can cause deletion of the same object more than once.
+**`std::shared_ptr<T>`** shares ownership through a reference-counted control block: copying increments the strong count, and destroying the last strong owner destroys the object. Never construct two independent `shared_ptr` instances from the same raw owning pointer, or their separate control blocks will double-delete the object.
 
-**`std::weak_ptr<T>`** observes an object managed through shared ownership. It does not keep the object alive. Call `lock()` to obtain a shared owner if the object still exists. Otherwise, the result is empty. This operation checks lifetime safely. A weak pointer can break a cycle in which two nodes would otherwise keep each other alive indefinitely.
+**`std::weak_ptr<T>`** observes a `shared_ptr`-managed object without keeping it alive, which breaks cyclic references that would otherwise leak forever. Calling `lock()` safely returns a `shared_ptr` if the object is still alive, or an empty one if it has already expired.
 
 ```cpp
 #include <iostream>
@@ -125,17 +136,15 @@ true
 
 <!-- diagram:oop-ownership -->
 
-Shared ownership requires additional bookkeeping. It does not make access to the managed object's data thread-safe. Use it when several owners must share the lifetime responsibility. Do not replace every pointer with a shared pointer. A weak observer can keep the control block available after destruction of the object.
+Shared ownership comes with real overhead and subtle rules: the control block's reference count is atomic (thread-safe), **but concurrent access to the managed object itself is not thread-safe**. Prefer `std::make_shared` because it allocates the object and control block together for better cache locality, keeping in mind that a lingering `weak_ptr` delays freeing that entire combined block until the weak count also drops to zero. Save `shared_ptr` for genuinely shared lifetimes rather than defaulting to it everywhere.
 
 ### Rule of Three, Five and Zero
 
-The **Rule of Three** applies when a class directly manages a resource. The class often needs coordinated destruction, copy construction, and copy assignment. Define the required operations and deliberately disable unsupported copying. A correct destructor alone does not make memberwise copying of an owning raw handle safe.
+- **Rule of Three:** if a class manually manages a resource, it usually needs a custom destructor, copy constructor, and copy assignment operator together (or explicit `= delete` on copying), because a custom destructor alone does not make memberwise copying safe.
+- **Rule of Five:** modern C++ adds the move constructor and move assignment operator, so defining or deleting any one of these five special members means deliberately deciding the behavior of all five (using `= default` or `= delete` where appropriate).
+- **Rule of Zero:** prefer composing types that already manage their own resources (`std::string`, `std::vector`, smart pointers), so your class needs no custom special members at all. Adding a `std::unique_ptr` member automatically makes a class move-only unless you explicitly write a deep copy.
 
-The **Rule of Five** adds move construction and move assignment. If you control one of these ownership operations, decide the behavior of all five. This guideline does not require five handwritten function bodies. You can default or delete suitable operations.
-
-The **Rule of Zero** uses members that manage their own resources. The containing class then needs no custom special members. Strings and vectors usually give a document correct value copying and cleanup. A unique-pointer member makes a class non-copyable by default. To support copying, explicitly design an operation that creates an independent owned copy.
-
-This declaration-only value type needs no handwritten destructor or copy operations:
+This plain value struct needs zero handwritten lifecycle functions:
 
 ```cpp
 #include <string>
@@ -147,8 +156,10 @@ struct Document {
 };
 ```
 
-The generated copy duplicates the string and vector values. The generated move can transfer their resources. A user-declared destructor can prevent implicit generation of move operations. Avoid unnecessary special members for this reason. If a resource-owning class cannot support meaningful copying, explicitly delete its copy operations. This prevents accidental sharing of an owning raw pointer.
+Compiler-generated copies duplicate both the string and vector, while generated moves transfer their buffers. Watch how C++17 suppresses implicit special members: a user-declared destructor or copy operation suppresses implicit **move** generation (leaving implicit copies deprecated in C++17), whereas a user-declared move operation deletes implicit **copy** operations.
 
-<details><summary>Check yourself: why can two shared pointers keep each other alive forever?</summary><p>A strong-ownership cycle can keep each strong count above zero after all external owners disappear. Use a weak pointer for a non-owning direction when the ownership contract permits it. Reference counting alone cannot detect an ownership cycle.</p></details>
+When writing copy assignment manually for an owning resource, guard against self-assignment or use the **copy-and-swap idiom**. That idiom constructs a temporary copy and swaps internals with a `noexcept` `swap`, giving both self-assignment safety and the strong exception guarantee. If copying has no sensible meaning, delete the copy operations explicitly.
+
+<details><summary>Check yourself: why can two shared pointers keep each other alive forever?</summary><p>Because reference counting alone cannot detect cycles: if A holds a strong <code>shared_ptr</code> to B and B holds one to A, neither count drops to zero even after every external reference disappears. Make one direction a non-owning <code>std::weak_ptr</code> to break the cycle.</p></details>
 
 Sources: [Storage duration](https://en.cppreference.com/w/cpp/language/storage_duration), [new](https://en.cppreference.com/w/cpp/language/new), [delete](https://en.cppreference.com/w/cpp/language/delete), [Const member functions](https://en.cppreference.com/w/cpp/language/member_functions), [RAII](https://en.cppreference.com/w/cpp/language/raii), [unique_ptr](https://en.cppreference.com/w/cpp/memory/unique_ptr), [shared_ptr](https://en.cppreference.com/w/cpp/memory/shared_ptr), [weak_ptr](https://en.cppreference.com/w/cpp/memory/weak_ptr), [Three/Five/Zero](https://en.cppreference.com/w/cpp/language/rule_of_three).

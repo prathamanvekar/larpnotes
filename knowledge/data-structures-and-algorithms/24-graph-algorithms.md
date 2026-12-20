@@ -93,7 +93,7 @@ assert bellman_ford(3, [(0, 1, 4), (1, 2, -2)], 0) == ([0, 4, 2], False)
 ```
 
 ## Floyd-Warshall
-**Floyd-Warshall** computes all-pairs shortest distances. After processing intermediate vertex k, each entry permits only vertices 0..k internally. The transition is dist[i][j]=min(dist[i][j],dist[i][k]+dist[k][j]). Keep k as the outer loop. Initialize the diagonal to zero, missing edges to infinity, and parallel edges to their minimum. Time is O(V³), space O(V²). A negative diagonal indicates a negative cycle; pairs that can reach and leave that cycle have no finite shortest distance.
+**Floyd-Warshall** computes all-pairs shortest distances. After processing intermediate vertex k, each entry permits only vertices 0..k internally. The transition is dist[i][j]=min(dist[i][j],dist[i][k]+dist[k][j]). Keep k as the outer loop. Initialize the diagonal to zero, missing edges to infinity, and parallel edges to their minimum. Time is O(V³), space O(V²). A negative diagonal indicates a negative cycle; pairs that can reach and leave that cycle have no finite shortest distance. (In fixed-width languages such as C++ or Java, guard `dist[i][k] < INF and dist[k][j] < INF` before adding to avoid infinity overflow.) For sparse graphs with negative edges, **Johnson's algorithm** reweights edges via Bellman-Ford and runs Dijkstra from each vertex in $O(V^2 \log V + VE)$.
 
 ```python
 def floyd_warshall(n, edges):
@@ -141,7 +141,7 @@ assert prim_forest([[(1, 4), (2, 1)], [(0, 4), (2, 2)],
 ```
 
 ## Disjoint Set Union
-**DSU** tracks a partition into disjoint components. find returns a representative. union merges representatives. Path compression shortens future paths; union by size attaches the smaller tree. Together they give O(α(V)) amortized time per operation, with O(V) space. A representative is not necessarily a semantic leader.
+**DSU** tracks a partition into disjoint components. find returns a representative. union merges representatives. Path compression (shown iteratively below as **path halving**) shortens future paths; union by size attaches the smaller tree. Together they give $O(\alpha(V))$ amortized time per operation, where the inverse Ackermann function $\alpha(V) \le 4$ for all practical inputs, with O(V) space. A representative is not necessarily a semantic leader.
 
 ```python
 class DSU:
@@ -182,7 +182,7 @@ def kruskal(n, edges):
 assert kruskal(3, [(4, 0, 1), (1, 0, 2), (2, 2, 1)])[0] == 3
 ```
 
-This returns a forest if disconnected. A nonempty graph has a spanning tree only if exactly V-1 edges were accepted.
+This returns a forest if disconnected. A nonempty graph has a spanning tree only if exactly V-1 edges were accepted. In practice, **Kruskal** works best on sparse graphs or edge lists, whereas **Prim** fits dense graphs.
 
 
 **Kruskal: accept only component joins - selected execution states**
@@ -199,7 +199,7 @@ This returns a forest if disconnected. A nonempty graph has a spanning tree only
 
 
 ## Strongly connected components
-An **SCC** is a maximal set of directed vertices that can all reach one another. Kosaraju first records DFS finish order, then traverses the reversed graph in reverse finish order. Each second-pass traversal yields one SCC. Time and storage are O(V+E). Contracting SCCs produces a DAG. This differs from undirected components and from finding a single directed cycle.
+An **SCC** is a maximal set of directed vertices that can all reach one another. Kosaraju first records DFS finish order, then traverses the reversed graph in reverse finish order. Each second-pass traversal yields one SCC. Time and storage are O(V+E). Contracting SCCs produces a DAG. **Tarjan's algorithm** detects SCCs in a single DFS pass using discovery (`disc`) and lowest-reachable (`low`) timestamps; that same `disc`/`low` framework finds undirected **bridges** (`low[v] > disc[u]`) and **articulation points** (`low[v] >= disc[u]` for non-root nodes). This differs from undirected components and from finding a single directed cycle.
 
 Sources: [Topological sorting](https://cp-algorithms.com/graph/topological-sort.html), [Dijkstra](https://cp-algorithms.com/graph/dijkstra.html), [Bellman-Ford](https://cp-algorithms.com/graph/bellman_ford.html), [Floyd-Warshall](https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html), [MST](https://cp-algorithms.com/graph/mst_kruskal_with_dsu.html), [SCC](https://cp-algorithms.com/graph/strongly-connected-components.html).
 

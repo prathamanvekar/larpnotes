@@ -58,6 +58,8 @@ For a pool of three database connections, initialize the semaphore to 3. Three c
 | Binary semaphore | One-permit coordination or event signaling | No mutex-style ownership | 1 for access, 0 for notification |
 | Counting semaphore | Limit access to several resources | No mutex-style ownership | Number of available resources |
 
+Because a mutex tracks its owner, the kernel can apply **priority inheritance** when a high-priority thread waits on it; a binary semaphore cannot, since any thread may signal it. Some APIs also provide a **recursive mutex**, allowing the owning thread to acquire the same lock multiple times (tracked by a counter) with matching unlocks.
+
 ## Atomic test-and-set
 
 **Test-and-set** reads a flag's old value and sets it to true as one indivisible operation. If the lock starts false, one contender gets false and acquires it; later contenders get true until the owner releases it. An ordinary check followed by a separate assignment allows both contenders to think they won.
@@ -68,19 +70,21 @@ false    false     true    enter
 true     true      true    retry
 ```
 
-Unlocking sets false with the required memory-ordering semantics. A spinlock can use this primitive, but atomic exclusion alone does not establish fairness or bounded waiting. Standard lock/atomic APIs supply the language-level guarantees ordinary variables lack.
+Unlocking sets false with the required memory-ordering semantics. A spinlock can use this primitive, but atomic exclusion alone does not establish fairness or bounded waiting. Other widely used primitives include **compare-and-swap (CAS)**, which atomically updates a location only if it still holds an expected value (central to lock-free structures, though algorithms must handle the **ABA problem** where a value changes A→B→A between checks), and **fetch-and-add**, which powers fair FIFO **ticket locks** (each contender takes a sequential ticket and waits its turn). RISC architectures often provide **load-linked/store-conditional (LL/SC)** pairs instead. Standard lock/atomic APIs supply the language-level guarantees ordinary variables lack.
 
 ## Spinlocks and busy waiting versus blocking
 
 A **spinlock** repeatedly checks until a lock becomes available instead of putting the waiting thread to sleep. This is busy waiting: it consumes CPU while waiting. It can be useful for a very short critical section when the holder can run on another core. Spinning while the holder cannot run wastes the CPU needed to release the lock.
 
-**Blocking** suspends the waiter and lets other work run, at the cost of sleeping, waking and scheduling. For long or unpredictable waits, blocking is usually preferable. Some locks spin briefly before blocking. Kernel code must not sleep while holding a kernel spinlock; disabling interrupts is not a general user-space synchronization solution.
+**Blocking** suspends the waiter and lets other work run, at the cost of sleeping, waking and scheduling. For long or unpredictable waits, blocking is usually preferable. Some locks spin briefly before blocking (adaptive spinlocks). On Linux, user-space mutexes such as `pthread_mutex_t` commonly sit on a **futex** (fast user-space mutex): the uncontended fast path finishes entirely in user space with a single atomic instruction, entering the kernel wait queue only under contention. Kernel code must not sleep while holding a kernel spinlock; disabling interrupts protects only the local CPU, so it is neither sufficient on multicore kernels nor a general user-space synchronization solution.
 
 ## Monitors and condition variables
 
 A **monitor** groups shared state with operations that access it under mutual exclusion. It provides a structured way to protect an object's invariants instead of relying on callers to remember a separate locking convention.
 
 A **condition variable** lets a thread wait until a condition on shared state may have become true, such as "the buffer is not empty." Waiting atomically releases the associated mutex and reacquires it before returning. A notification tells a waiter to check the condition again; the condition itself is stored in shared data. Unlike a semaphore permit, a notification is not a remembered resource count.
+
+Textbooks contrast two signaling semantics. **Hoare monitors** pass the monitor lock directly to the awakened waiter, preserving the predicate on wakeup. **Mesa monitors** (used by POSIX pthreads, Java and C++) simply move the waiter back to the ready queue, so another thread may run first and invalidate the condition; Mesa-style code must therefore always recheck the predicate in a `while` loop, never an `if`.
 
 ## Producer-consumer problem
 
@@ -129,7 +133,7 @@ A condition-variable solution instead waits while the buffer is full/empty, modi
 
 Admission trace: R1 starts, R2 joins, W1 waits. A later R3 can join under reader preference, delaying W1. With fair admission it waits behind W1; when R1 and R2 finish, W1 writes exclusively, then R3 proceeds.
 
-Reader-preference policies can starve writers. Writer-preference policies can starve readers under a continuous stream of writers. A suitably fair queued policy prevents repeated overtaking, though fairness can add coordination cost. Reader-writer locks pay off when shared reads are frequent enough to justify that cost.
+Reader-preference policies can starve writers. Writer-preference policies can starve readers under a continuous stream of writers. In the classic reader-preference semaphore protocol, a `mutex` guards `read_count`: the **first** reader (`read_count` becomes 1) locks `rw_mutex` to block writers, subsequent readers enter freely, and the **last** reader (`read_count` drops to 0) unlocks `rw_mutex`; adding a turnstile or queue stops new readers from cutting ahead of a waiting writer. A suitably fair queued policy prevents repeated overtaking, though fairness can add coordination cost. Reader-writer locks pay off when shared reads are frequent enough to justify that cost.
 
 ## Dining philosophers problem
 
@@ -175,7 +179,7 @@ Under atomic reads/writes and sequential consistency, this historical busy-wait 
 
 <details><summary>Optional: atomics, condition-variable wakeups and thread safety</summary>
 
-Hardware operations such as compare-and-swap and fetch-add support indivisible updates. Publishing related memory safely also needs the language's memory-ordering rules; use standard locks or well-understood atomics rather than assuming `volatile` is synchronization. An ordinary C++ data race is undefined behavior.
+Hardware operations such as compare-and-swap and fetch-add support indivisible updates. Because compilers and out-of-order CPUs can reorder ordinary reads and writes, publishing related memory safely requires **memory barriers** or acquire/release rules that establish **happens-before** ordering. In C/C++, `volatile` prevents certain compiler optimizations for hardware registers or signal flags, **not** data races or cross-thread ordering; Java's `volatile` guarantees visibility and happens-before ordering, though compound updates like `x++` remain non-atomic. An ordinary C++ data race is undefined behavior.
 
 Condition-variable waits use a loop because another participant can change the predicate before the awakened thread reacquires the mutex, and some APIs permit spurious wakeups. The predicate, checked under the mutex, is the source of truth. A thread-safe collection also does not automatically make a multi-call check-then-act sequence atomic.
 

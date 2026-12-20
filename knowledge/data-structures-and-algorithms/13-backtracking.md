@@ -4,7 +4,7 @@
 **Backtracking** explores a decision tree and abandons choices that cannot lead to a valid answer. Choose, recurse, then undo. Undo must restore the state expected by the next branch. Copy a mutable path when saving an answer; appending the path itself would save repeated references to one object.
 
 ## Subsets and combinations
-For subsets, each item is either included or excluded. There are 2ⁿ outputs, and copying them takes O(n2ⁿ) total time and output space. The active path and recursion need O(n) auxiliary space. Combinations choose k items; prune when too few unused items remain. Their output size is binomial(n,k), with O(k) work per copied result.
+For subsets, each item is either included or excluded. There are 2ⁿ outputs, and copying them takes O(n2ⁿ) total time and output space. The active path and recursion need O(n) auxiliary space. Combinations choose k items; prune when too few unused items remain. When duplicates exist, sort first and skip `i > start` where `nums[i] == nums[i - 1]` at the same recursion level to prevent duplicate outputs. Their output size is binomial(n,k), with O(k) work per copied result.
 
 ```python
 def combinations(n, k):

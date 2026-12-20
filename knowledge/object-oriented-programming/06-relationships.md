@@ -56,6 +56,14 @@ struct Team {
 
 `Document` owns pages, not the printer. `Team` does not delete its document pointers; another owner must keep them alive. These are design contracts expressed with suitable C++ members, not automatic consequences of English names.
 
+| Relationship | Ownership | Lifetime coupling | Typical C++ form | UML notation |
+| --- | --- | --- | --- | --- |
+| Association | None implied | Independent | Non-owning pointer, ref or ID | Solid line |
+| Aggregation | Shared / external | Part outlives whole | Non-owning pointer or ref | Hollow diamond at whole |
+| Composition | Whole owns part | Part dies with whole | Value or `std::unique_ptr` member | Filled diamond at whole |
+| Dependency | None | Temporary (one call) | Parameter or local variable | Dashed arrow |
+| Inheritance (IS-A) | Subtype extends base | Single object | Public base class | Solid line, hollow triangle |
+
 ## IS-A vs HAS-A and inheritance vs composition
 
 **IS-A** means substitutability: an email notifier can be used as a notifier. **HAS-A** means an object contains or refers to collaborators: a checkout service has a payment method. Public inheritance expresses the former; members commonly express the latter.
@@ -72,7 +80,7 @@ Aim for focused classes and limited dependencies. A report renderer should not a
 
 A **UML class diagram** shows classes, members and relationships. A class box can list its name, attributes and operations. Visibility marks commonly use `+` for public, `-` for private and `#` for protected.
 
-A solid line denotes association; an unfilled diamond at the whole denotes aggregation, and a filled diamond denotes composition. A solid line with an unfilled triangle points from derived to base. A dashed arrow can show a dependency. Multiplicity such as `1` and `0..*` describes how many objects can participate.
+A solid line denotes association; an unfilled diamond at the whole denotes aggregation, and a filled diamond denotes composition. A solid line with an unfilled triangle points from derived to base; a dashed line with an unfilled triangle denotes interface realization. A dashed arrow shows a dependency. Multiplicity such as `1` and `0..*` describes how many objects can participate. Abstract names are often italicized, and static members are underlined.
 
 ```mermaid
 classDiagram

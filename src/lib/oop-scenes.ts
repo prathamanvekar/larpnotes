@@ -83,8 +83,8 @@ export function oopScene(kind:string,t:number,option='',compact=false):Scene {
  }
  if(kind==='oop-dispatch') {
   const i=phase(t,4),p=clamp((t%2)/1.4);
-  let body=node(20,25,160,'Payment&',i===0)+node(240,25,175,'CardPayment object',i===1)+wire(180,47,240,47)+node(240,110,175,'Conceptual vptr',i===2)+wire(327,69,327,110)+node(240,195,175,'Card vtable',i===2)+wire(327,154,327,195)+node(440,195,145,'Card::pay()',i===3)+wire(415,217,440,217);
-  const routes=[[[180,47],[240,47]],[[327,69],[327,110]],[[327,154],[327,195]],[[415,217],[440,217]]];
+  let body=node(20,25,160,'Payment&',i===0)+node(240,25,175,'CardPayment object',i===1)+wire(180,47,240,47)+node(240,110,175,'Conceptual vptr',i===2)+wire(327,69,327,110)+node(240,195,175,'CardPayment vtable',i===2)+wire(327,154,327,195)+node(432,195,160,'CardPayment::pay()',i===3)+wire(415,217,432,217);
+  const routes=[[[180,47],[240,47]],[[327,69],[327,110]],[[327,154],[327,195]],[[415,217],[432,217]]];
   body+=token(routes[i][0],routes[i][1],p);
   return {body,caption:['A base reference denotes the existing card object; nothing is copied.','The dynamic type remains CardPayment.','A common implementation finds the virtual target through dispatch-table information.','The virtual call executes the card implementation, despite the reference\'s base type.'][i],height:265};
  }

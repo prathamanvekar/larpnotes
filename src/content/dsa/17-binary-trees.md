@@ -5,7 +5,7 @@ A **tree** is a connected acyclic graph. A rooted tree assigns a parent to every
 **Depth** counts edges from the root. **Height** counts edges on the longest downward path. These notes give an empty tree height -1 and a leaf height 0. A tree that contains n nodes has n-1 edges. A binary tree of height h has at most 2^(h+1)-1 nodes. A chain has height n-1.
 
 ### Preorder, inorder and postorder
-**Preorder** visits root, left, right. **Inorder** visits left, root, right. **Postorder** visits left, right, root. Each visits n nodes in O(n) time. Recursive auxiliary space is O(h), not always O(log n). The returned traversal takes O(n) space.
+**Preorder** visits root, left, right. **Inorder** visits left, root, right. **Postorder** visits left, right, root. Each visits n nodes in O(n) time. Recursive auxiliary space is O(h), not always O(log n). Iterative traversals use an explicit stack to avoid recursion-limit errors, and **Morris traversal** threads temporary leaf-to-successor links to achieve $O(n)$ time with $O(1)$ auxiliary space. The returned traversal takes O(n) space.
 
 ```python
 class TreeNode:
@@ -37,7 +37,7 @@ assert traversal(root) == [1, 2, 3]
 <!-- diagram:tree-traversal -->
 
 ### Level-order traversal
-**Level order** uses BFS with a queue. Process the current queue length to collect exactly one level. Time is O(n), auxiliary queue space O(w) for maximum width w. Use deque.popleft rather than list.pop(0).
+**Level order** uses BFS with a queue. Process the current queue length to collect exactly one level. Time is O(n), auxiliary queue space O(w) for maximum width w. Tracking each node's horizontal column alongside level order produces **vertical order** and **top/bottom/left/right views**. Use deque.popleft rather than list.pop(0).
 
 ### Height, diameter and balance
 A tree's **diameter** is the maximum number of edges on a path between any two nodes. At a node, a path through both subtrees has left_height+right_height+2 edges. A height computation can update the diameter in the same pass: O(n) time and O(h) stack.
@@ -64,7 +64,7 @@ A **height-balanced tree** has subtree heights differing by at most one at every
 The **LCA** is the deepest node that is an ancestor of both targets. For this definition, a node is also its own ancestor. In a general binary tree, recurse into both children. If both return a target, the current node is the LCA. Otherwise propagate the nonempty result. This takes O(n) time and O(h) stack. The simple pattern assumes both target nodes exist. Verify presence separately when required. A BST can instead use ordered comparisons.
 
 ### Tree construction
-For distinct values, preorder supplies the root and inorder splits its left and right subtrees. An index map removes the need to search for each position again. Build with index ranges and a preorder cursor for O(n) time and O(n) map/stack space. Duplicate values need additional identity information. Preorder alone does not uniquely determine an arbitrary binary tree. Preorder plus postorder is also insufficient in general.
+For distinct values, preorder supplies the root and inorder splits its left and right subtrees. An index map removes the need to search for each position again. Build with index ranges and a preorder cursor for O(n) time and O(n) map/stack space. Duplicate values need additional identity information. Preorder alone does not uniquely determine an arbitrary binary tree. Inorder plus postorder also works uniquely for distinct values. Preorder plus postorder is insufficient in general, unless the tree is **full** (every node has 0 or 2 children).
 
 Sources: [Tree traversal visual references](https://visualgo.net/en/bst), [Python deque](https://docs.python.org/3/library/collections.html#collections.deque).
 

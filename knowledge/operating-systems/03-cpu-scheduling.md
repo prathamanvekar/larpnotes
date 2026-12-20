@@ -1,6 +1,6 @@
 # CPU scheduling
 
-**CPU scheduling** is the operating system's decision about which ready process or thread should use a CPU next. The scheduler makes the choice; the dispatcher switches execution to the selected work. A policy can favor short completion times, fast interactive response, fairness or deadlines. High CPU utilization alone does not guarantee good response time.
+**CPU scheduling** is the operating system's decision about which ready process or thread should use a CPU next. The scheduler makes the choice; the **dispatcher** gives the selected task control of the CPU by switching context, restoring user mode and jumping to its saved program counter. The pause required to stop one task and start another is **dispatch latency**. A policy can favor short completion times, fast interactive response, fairness or deadlines. High CPU utilization alone does not guarantee good response time.
 
 ## Scheduler roles and performance criteria
 
@@ -54,7 +54,13 @@ SJF chooses the ready process with the shortest next CPU burst. It is non-preemp
 0 [P1] 5 [P3] 6 [P2] 9
 ```
 
-For a batch of simultaneously available jobs with known bursts, SJF minimizes average waiting time under this simple model. Its practical limitation is that the next burst is generally not known exactly and must be estimated. A steady stream of short jobs can repeatedly delay a long one.
+For a batch of simultaneously available jobs with known bursts, SJF minimizes average waiting time under this simple model; its preemptive counterpart SRTF minimizes average waiting time when jobs arrive over time with known bursts. Its practical limitation is that the next burst is generally not known exactly and must be estimated using **exponential averaging**:
+
+$$
+\tau_{n+1} = \alpha\,t_n + (1 - \alpha)\,\tau_n,\qquad 0 \le \alpha \le 1
+$$
+
+Here $t_n$ is the most recently measured CPU burst and $\tau_n$ is the prior estimate. Choosing $\alpha = 0$ ignores new measurements, while $\alpha = 1$ relies only on the latest burst. With $\alpha = 0.5$, a previous estimate of 8 ms and a measured burst of 4 ms produce a new estimate of 6 ms. A steady stream of short jobs can repeatedly delay a long one.
 
 ## Shortest Remaining Time First (SRTF)
 
@@ -74,7 +80,7 @@ Round Robin gives each ready process at most one **time quantum**, then moves un
 0 [P1] 2 [P2] 4 [P3] 5 [P1] 7 [P2] 8 [P1] 9
 ```
 
-The example uses $q=2$. Arrivals at a quantum boundary enter the queue before the preempted job is requeued. A small quantum improves responsiveness but increases switching overhead. A very large quantum makes RR behave like FCFS for bursts shorter than that quantum. RR does not try to minimize average turnaround time.
+The example uses $q=2$. Arrivals at a quantum boundary enter the queue before the preempted job is requeued. A small quantum improves responsiveness but increases switching overhead. A very large quantum makes RR behave like FCFS for bursts shorter than that quantum. As a classic rule of thumb, roughly 80% of CPU bursts should finish within one quantum so most short bursts finish without extra preemptions while switch overhead stays modest. RR does not try to minimize average turnaround time.
 
 ## Priority scheduling
 
@@ -134,7 +140,15 @@ For the shared example: FCFS completion times are 5, 8, 9; SJF 5, 9, 6; SRTF 9, 
 
 **Aging** gradually improves a waiting process's effective priority so it eventually competes with work that previously outranked it. For instance, a scheduler might improve priority after each waiting interval. Aging reduces starvation only if the surrounding scheduling and admission rules actually let the improved priority take effect; it is not a claim that all policies are automatically fair.
 
-**Priority inversion** occurs when high-priority work waits for a lock held by low-priority work while medium-priority work delays the holder. **Priority inheritance** temporarily raises the lock holder's effective priority so it can run and release the resource. Inheritance addresses this dependency, while aging addresses prolonged waiting more generally.
+**Priority inversion** occurs when high-priority work waits for a lock held by low-priority work while medium-priority work delays the holder (the 1997 Mars Pathfinder mission famously encountered this bug). **Priority inheritance** temporarily raises the lock holder's effective priority so it can run and release the resource; **priority ceiling** protocols prevent inversion up front by assigning each lock a ceiling equal to the highest priority of any task that may acquire it. Inheritance addresses this dependency, while aging addresses prolonged waiting more generally.
+
+## Real-world, multicore and real-time scheduling
+
+**Linux CFS and EEVDF:** Linux's Completely Fair Scheduler (CFS) kept each task's weighted **virtual runtime** (`vruntime`) in a red-black tree and ran the task with the smallest value so CPU share scaled with `nice` weight. Since Linux 6.6, **EEVDF** (Earliest Eligible Virtual Deadline First) builds on virtual runtime by combining eligibility with latency-aware virtual deadlines.
+
+**Multicore scheduling:** Symmetric multiprocessing (SMP) typically maintains per-core run queues to avoid lock contention and preserve cache warmth. **Load balancing** periodically moves tasks across queues (push or pull migration). **Processor affinity** favors keeping a task on the same CPU (soft affinity prefers it; hard affinity pins it) so L1/L2 caches and NUMA-local memory stay warm.
+
+**Real-time scheduling:** Periodic real-time workloads commonly use **Rate-Monotonic Scheduling (RMS)**, which assigns static priorities inversely proportional to task period, or **Earliest Deadline First (EDF)**, which dynamically prioritizes the nearest deadline and can theoretically achieve up to 100% single-CPU utilization when deadlines equal periods.
 
 ## CPU scheduling numerical practice
 

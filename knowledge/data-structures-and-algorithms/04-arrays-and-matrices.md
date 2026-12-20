@@ -45,7 +45,7 @@ assert a == [4, 5, 1, 2, 3]
 A **subarray** is contiguous. A **subsequence** preserves order but can skip elements. A **subset** selects elements without requiring their original order. There are n(n+1)/2 nonempty subarrays and 2ⁿ index-selected subsequences. Duplicate values can make several selections produce the same value sequence.
 
 ## Matrix traversal
-A rectangular matrix has r rows and c columns. Visiting every cell takes O(rc). Row-major traversal visits each row from left to right. Spiral traversal maintains top, bottom, left and right boundaries. Shrink a boundary after visiting it and recheck bounds before the opposite edge. This prevents duplicates in single-row and single-column cases. Transposing swaps row and column indices; rotating a square matrix clockwise can transpose then reverse each row.
+A rectangular matrix has r rows and c columns. Visiting every cell takes O(rc). Row-major traversal visits each row from left to right. Spiral traversal maintains top, bottom, left and right boundaries. Shrink a boundary after visiting it and recheck bounds before the opposite edge. This prevents duplicates in single-row and single-column cases. Transposing swaps row and column indices (in place only for square matrices; rectangular inputs need a new c×r matrix); rotating a square matrix clockwise can transpose then reverse each row.
 
 ```python
 def spiral(matrix):
@@ -105,7 +105,7 @@ assert kadane([-2, 1, -3, 4, -1, 2, 1]) == 6
 assert kadane([-5, -2]) == -2
 ```
 
-The slice a[1:] above uses O(n) temporary space in Python. For a strict O(1) auxiliary implementation, replace that loop with for i in range(1,len(a)) and set x=a[i]. The algorithmic recurrence itself needs only two scalar values.
+The slice a[1:] above uses O(n) temporary space in Python. For a strict O(1) auxiliary implementation, replace that loop with for i in range(1,len(a)) and set x=a[i]. The algorithmic recurrence itself needs only two scalar values. Two additional $O(n)$, $O(1)$-space array patterns are **Boyer-Moore majority vote** (pair off distinct elements to isolate the sole candidate appearing more than $n/2$ times, then verify in a second pass) and **cyclic placement** for values in `1..n` (swap each value into target index `v - 1` to expose missing or duplicate entries).
 
 
 **Extend or restart - selected execution states**

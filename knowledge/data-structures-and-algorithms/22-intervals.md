@@ -28,7 +28,7 @@ For sorted, disjoint input, copy intervals before the new one, merge its overlap
 To retain the maximum number of non-overlapping meetings in one room, use earliest finish time as in activity selection. Minimum removals equal total count minus that maximum. To find the number of rooms, count maximum simultaneous meetings instead; these are different problems.
 
 ## Sweep line
-A **sweep line** processes sorted start and end events. Track the active count between coordinates. For half-open meetings, process ends before starts at equal times. Sorting gives O(n log n) time and O(n) event storage.
+A **sweep line** processes sorted start and end events. Track the active count between coordinates. For half-open meetings, process ends before starts at equal times (Python tuple sorting orders `(end, -1)` before `(start, 1)` automatically since `-1 < 1`; enforce that tie-breaker explicitly in other languages). Sorting gives O(n log n) time and O(n) event storage.
 
 ```python
 def meeting_rooms(intervals):

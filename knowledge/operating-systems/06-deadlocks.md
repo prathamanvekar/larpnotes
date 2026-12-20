@@ -33,24 +33,32 @@ One instance of each resource: neither process can finish.
 | Avoidance | Admit only allocations that keep the state safe | Requires advance maximum demands and runtime checks |
 | Detection | Allow deadlock, then find it | Graph cycle tests for single instances; resource-vector algorithms for multiple instances |
 | Recovery | Abort participants or preempt/roll back suitable resources | Lost work, consistency concerns and possible repeated victim starvation |
+| Ostrich (ignore) | Pretend deadlocks do not occur and handle rare stalls operationally | Zero runtime overhead; used by general-purpose OSes such as Linux and Windows for most user-space deadlocks |
 
-A **safe state** has at least one order in which every process can obtain its declared remaining maximum, finish and release resources. An **unsafe state** has no such guaranteed order. Unsafe does not mean already deadlocked; actual future requests may still allow progress. Safe does not mean every arbitrary future allocation is acceptable.
+A **safe state** has at least one order in which every process can obtain its declared remaining maximum, finish and release resources. An **unsafe state** has no such guaranteed order. Unsafe does not mean already deadlocked; actual future requests may still allow progress. Every deadlocked state is unsafe, but not every unsafe state is deadlocked. Safe does not mean every arbitrary future allocation is acceptable.
 
 ## Prevention: remove a necessary condition
 
-Possible rules include sharing a resource when safe, requesting everything up front, releasing held resources before requesting more, or acquiring in a global order. These respectively target the conditions that allow a dependency cycle. They restrict behavior and can waste capacity; some resources cannot safely be shared or reclaimed. Preempting a resource is different from preempting CPU execution.
+| Condition broken | Technique | Trade-off |
+| --- | --- | --- |
+| Mutual exclusion | Make resources read-only/shareable, or use spooling where applicable | Many resources (such as mutexes and writable state) remain inherently exclusive |
+| Hold and wait | Request all resources atomically up front, or release held ones before requesting more | Low utilization and possible starvation of large requests |
+| No preemption | Reclaim or roll back held resources if a later request blocks | Only practical when state can be cleanly saved and restored (as in DB transactions or CPU registers) |
+| Circular wait | Impose a global total order on resource acquisition (as in dining philosophers) | Requires caller discipline across components and libraries |
+
+Preempting a resource is different from preempting CPU execution.
 
 ## Detection and recovery
 
-Detection uses **current requests**, not the maximum future demands used by avoidance. For multiple instances, simulate finishing participants whose outstanding requests fit the available budget, returning their allocations. The resource-holding participants left unable to finish identify the deadlocked set in this model.
+Detection uses **current requests**, not the maximum future demands used by avoidance. For single-instance resources, cycle detection on the wait-for graph runs in $O(V + E)$ time via DFS. For multiple instances, repeatedly check whether a participant's outstanding request fits the available budget (`Request[i] <= Work` across every resource type); if so, simulate finishing it and return its allocation. This takes $O(m n^2)$ time for $n$ processes and $m$ resource types. The resource-holding participants left unable to finish identify the deadlocked set in this model.
 
-To recover, abort an appropriate participant, roll back to a checkpoint or reclaim resources whose state can safely be restored. Check again afterward: several cycles may need several interventions. Balance lost work and fairness when choosing victims. Merely unlocking a mutex does not restore a half-written data structure.
+To recover, abort an appropriate participant, roll back to a checkpoint or reclaim resources whose state can safely be restored. Victim selection weighs priority, work already completed, remaining need, resources held and how many processes are affected. Check again afterward: several cycles may need several interventions. Balance lost work and fairness when choosing victims. Merely unlocking a mutex does not restore a half-written data structure.
 
 ## Banker's algorithm
 
-Keep vectors `Available`, per-process matrices `Allocation` and `Max`, and compute $\mathrm{Need}=\mathrm{Max}-\mathrm{Allocation}$. To test safety, copy `Available` into `Work`. Repeatedly find an unfinished process with $\mathrm{Need}[i]\le\mathrm{Work}$ componentwise, mark it finished, and add its allocation to Work. All finish means safe; getting stuck means unsafe. This is a hypothetical completion test, not a demand that jobs run serially in practice.
+Keep vectors `Available`, per-process matrices `Allocation` and `Max`, and compute $\mathrm{Need}=\mathrm{Max}-\mathrm{Allocation}$. To test safety, copy `Available` into `Work`. Repeatedly find an unfinished process with $\mathrm{Need}[i]\le\mathrm{Work}$ componentwise (for every resource type simultaneously), mark it finished, and add its allocation to Work. All finish means safe; getting stuck means unsafe. This is a hypothetical completion test, not a demand that jobs run serially in practice, and runs in $O(m n^2)$ time for $n$ processes and $m$ resource types.
 
-For a new request, check it does not exceed Need, then check Available. Tentatively allocate, run the safety test, and commit only if safe; otherwise roll back and defer. A request exceeding available resources must wait even if the current state is safe.
+For a resource request $\mathrm{Request}_i$: (1) reject with an error if $\mathrm{Request}_i > \mathrm{Need}_i$; (2) wait if $\mathrm{Request}_i > \mathrm{Available}$; (3) otherwise tentatively set `Available -= Request`, `Allocation += Request` and `Need -= Request`, run the safety test, and commit only if safe. Roll back unsafe trials. A request exceeding available resources must wait even if the current state is safe.
 
 Example with one resource type and 10 total units:
 

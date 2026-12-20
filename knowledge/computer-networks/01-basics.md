@@ -48,7 +48,16 @@ A **transmission mode** describes which directions can carry information and whe
 
 **Bandwidth** is nominal link capacity in bits per second. **Throughput** is the rate actually achieved. **Latency** is delivery delay; **RTT**, round-trip time, measures a trip to a peer and a reply back. High bandwidth does not remove propagation delay or server processing.
 
-Delay can come from processing a packet, waiting in a queue, transmitting its bits and propagating through a medium. Transmission time is `packet bits / link bits per second`. A 1,500-byte packet takes 1.2 ms on a 10 Mb/s link. Increasing capacity shortens that serialization time, but does not make the physical distance shorter.
+Delay can come from processing a packet, waiting in a queue, transmitting its bits and propagating through a medium:
+
+$$
+\begin{aligned}
+d_{\mathrm{nodal}} &= d_{\mathrm{proc}} + d_{\mathrm{queue}} \\
+&\quad + d_{\mathrm{trans}} + d_{\mathrm{prop}}
+\end{aligned}
+$$
+
+Here **transmission (serialization) delay** is $d_{\mathrm{trans}} = L/R$ (packet length in bits divided by link rate in bits per second), and **propagation delay** is $d_{\mathrm{prop}} = d/s$ (distance divided by signal speed in the medium, roughly $2 \times 10^8$ m/s in fiber or copper). A 1,500-byte packet takes 1.2 ms to serialize on a 10 Mb/s link. Increasing capacity shortens serialization time, but does not make the physical distance shorter. The **bandwidth-delay product** ($R \times \mathrm{RTT}$) estimates how many bits can be in flight at once to keep a link fully utilized.
 
 **Transmission versus propagation:** For one 1,500-byte packet with 20 ms propagation, serialization is 1.2 ms at 10 Mb/s, 0.12 ms at 100 Mb/s and 0.012 ms at 1,000 Mb/s. Propagation stays 20 ms. Processing and queuing are excluded.
 
@@ -84,7 +93,7 @@ A **ring** connects nodes in a closed sequence. Data travels around the logical 
 
 ### Mesh topology
 
-A **mesh** provides multiple interconnections and possible paths. In a full mesh every pair has a direct link; a partial mesh connects selected pairs. More paths can improve resilience, but links and routing become more expensive to manage. Full-mesh link count grows rapidly as nodes are added.
+A **mesh** provides multiple interconnections and possible paths. In a full mesh every pair has a direct link; a partial mesh connects selected pairs. More paths can improve resilience, but links and routing become more expensive to manage. For $n$ nodes, a full bidirectional mesh requires $\frac{n(n-1)}{2}$ links and $n-1$ ports per node.
 
 ### Tree and hybrid topologies
 
@@ -107,6 +116,14 @@ A **MAN** connects sites across a city or metropolitan region, between the usual
 The **Open Systems Interconnection model** divides communication responsibilities into seven layers. Each layer serves the one above it using the services below. This helps isolate problems: a working physical link does not prove that routing or the application is correct.
 
 At the sender, **encapsulation** adds the information each layer needs. At the receiver, **decapsulation** interprets and removes it. Application data becomes transport data, an IP packet, then a local-link frame transmitted as signals. TCP uses segments, UDP uses datagrams, the network layer uses packets, and the data link layer uses frames. These are layer-specific units, not different names for one fixed-size object.
+
+| OSI layer | TCP/IP layer | PDU | Typical protocols / devices |
+| --- | --- | --- | --- |
+| 7 Application, 6 Presentation, 5 Session | Application | Data / message | HTTP, DNS, SMTP, TLS (in practice) |
+| 4 Transport | Transport | Segment (TCP) / datagram (UDP) | TCP, UDP, QUIC |
+| 3 Network | Internet | Packet | IPv4, IPv6, ICMP; routers |
+| 2 Data link | Link (network access) | Frame | Ethernet, Wi-Fi; switches, bridges |
+| 1 Physical | Link (network access) | Bits | Cables, fiber, radio; hubs, repeaters |
 
 **Trace: Wrap a request, then unwrap it.** Illustrative HTTP/1.1 over TCP/IPv4/Ethernet. Each arrow adds or removes a layer; it is not a separate network hop.
 
@@ -155,7 +172,7 @@ A **transmission medium** is the physical path that carries signals. **Guided me
 
 ### Twisted pair, coaxial cable and optical fiber
 
-**Twisted pair** uses paired copper wires twisted to reduce interference and is common in Ethernet cabling. **Coaxial cable** surrounds a central conductor with insulation and a shield; it is used in cable distribution and historically in bus LANs. **Optical fiber** carries light, supports high capacity over long distances and resists electromagnetic interference, but installation and termination require suitable equipment.
+**Twisted pair** uses paired copper wires twisted to reduce interference (in unshielded UTP and shielded STP forms) and is common in Ethernet cabling. **Coaxial cable** surrounds a central conductor with insulation and a shield; it is used in cable distribution and historically in bus LANs. **Optical fiber** carries light (single-mode for long-haul distances, multi-mode for shorter runs), supports high capacity over long distances and resists electromagnetic interference, but installation and termination require suitable equipment.
 
 ### Radio, microwave and infrared
 
@@ -175,7 +192,7 @@ A **transmission medium** is the physical path that carries signals. **Guided me
 
 ### Packet switching
 
-**Packet switching** divides messages into smaller units that share links with other traffic. A datagram network forwards packets independently; a virtual-circuit network first establishes a logical path used by its packets. Queuing, loss and reordering can occur. A virtual circuit remains packet switching: it does not necessarily reserve a dedicated physical circuit.
+**Packet switching** divides messages into smaller units that share links with other traffic. Across $N$ identical store-and-forward links of rate $R$, a single packet of length $L$ incurs $N \cdot L/R$ serialization delay (plus propagation and queuing), while a stream of packets pipelines across hops. A datagram network forwards packets independently; a virtual-circuit network first establishes a logical path used by its packets. Queuing, loss and reordering can occur. A virtual circuit remains packet switching: it does not necessarily reserve a dedicated physical circuit.
 
 ## ISDN: Integrated Services Digital Network
 

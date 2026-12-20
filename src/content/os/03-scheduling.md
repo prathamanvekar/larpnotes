@@ -1,18 +1,18 @@
-**CPU scheduling** is how the operating system chooses which ready process or thread runs next on a CPU. The scheduler makes the choice. The dispatcher gives the selected task control of the CPU. A policy can give priority to short completion times, fast interactive response, fairness or deadlines. High CPU utilization alone does not guarantee good response time.
+**CPU scheduling** decides which ready task gets the CPU next. The **scheduler** chooses that task, and the **dispatcher** actually hands over control by switching context, returning to user mode, and jumping to the saved program counter (the time this takes is **dispatch latency**). Policies trade off turnaround, response time, fairness, and deadlines, so high CPU utilization alone never proves a system feels responsive.
 
 ### Scheduler roles and performance criteria
 
-The **long-term scheduler** admits jobs and controls how much work enters the system. The **short-term scheduler** selects ready work for CPU execution. A **medium-term scheduler** suspends and resumes processes, classically to manage memory through swapping. These are useful textbook roles, not necessarily three separate components in a modern OS.
+Textbooks group scheduling into three roles (not always separate modules in modern OSes): the **long-term scheduler** controls how many jobs enter the system, the **short-term scheduler** picks which ready task runs next, and the **medium-term scheduler** swaps processes in and out to ease memory pressure.
 
-**CPU utilization** is the fraction of time the CPU is busy; **throughput** is completed work per unit time. A policy also balances turnaround, waiting, response, fairness and deadlines. Improving one measure can worsen another, so state the workload's goal before selecting the best algorithm.
+**CPU utilization** is the share of time the CPU stays busy, while **throughput** counts completed tasks per unit time. Because improving one metric (like throughput) can hurt another (like interactive response), always state your workload goal before calling an algorithm "best."
 
 ### CPU-bound and I/O-bound workloads
 
-**CPU-bound** work spends most of its time computing, typically with long CPU bursts. **I/O-bound** work has short CPU bursts between longer device/event waits. This describes the current bottleneck, not a permanent property of a program. A mix lets one job compute while another waits for I/O.
+**CPU-bound** tasks spend most of their time computing in long bursts, while **I/O-bound** tasks execute short CPU bursts between longer waits for devices or events. This reflects the task's *current* bottleneck rather than a permanent label, and mixing both keeps CPU and devices busy together.
 
 ### Arrival time, burst time and scheduling metrics
 
-**Arrival time** is the time at which a process becomes available to the scheduler. A process arriving at time 3 cannot run at time 0, even if its burst is short. **CPU burst time** is the CPU service a process needs before it finishes or next waits for I/O. It excludes time spent in the ready queue. In numerical exercises with one burst per process, it is the total CPU service required.
+A process cannot start before its **arrival time** even if its burst is tiny. Its **CPU burst time** counts only required execution on the CPU, excluding time spent waiting in queues (in single-burst exercises, it equals total CPU work).
 
 | Quantity | Meaning |
 | --- | --- |
@@ -30,67 +30,71 @@ $$
 T=C-A,\qquad W=T-B,\qquad R=S-A
 $$
 
-For example, if a process arrives at 2, first runs at 4, needs 3 CPU units and completes at 9, then $T=7$, $W=4$ and $R=2$. With intervening I/O, subtract blocked time as well as CPU time when deriving ready-queue waiting time. Preemption affects waiting and completion, but does not reset the first response time.
+For example, a process arriving at 2 that first runs at 4, needs 3 CPU units, and finishes at 9 has $T=7$, $W=4$, and $R=2$. (When a task also blocks on I/O, subtract blocked time too to isolate ready-queue waiting.) Preemption increases waiting and completion time, but never resets first response time.
 
-**Preemptive scheduling** can take the CPU away from a running process. **Non-preemptive scheduling** lets it continue until it finishes its CPU burst or blocks. The following small timelines all use P1 $(A=0,B=5)$, P2 $(1,3)$ and P3 $(2,1)$, with no I/O or switching cost.
+**Preemptive** schedulers can take the CPU back mid-burst, while **non-preemptive** schedulers let a task run until its burst finishes or blocks. All timelines below share `P1 (A=0, B=5)`, `P2 (1, 3)`, and `P3 (2, 1)`, ignoring I/O and switch overhead.
 
 ### First Come First Served (FCFS)
 
-FCFS serves the ready queue in arrival order. Once a process starts its CPU burst, it keeps the CPU until that burst ends or it blocks, so FCFS is non-preemptive. New arrivals join the back of the queue. It is simple and respects queue order, but a short job cannot pass a long one already ahead of it.
+FCFS is non-preemptive and runs tasks strictly in arrival order, placing new arrivals at the back of the queue. It is simple and fair by arrival, yet a short task stuck behind a long one cannot overtake it.
 
 <!-- diagram:schedule-fcfs -->
 
-Here, P2 and P3 wait for P1's five-unit burst. This illustrates the **convoy effect**: many short or I/O-bound jobs are delayed behind a long CPU-bound job. Delaying those short bursts can also leave devices underused.
+Above, P2 and P3 stall behind P1's five-unit burst. That is the **convoy effect**: short or I/O-bound tasks pile up behind one long CPU-bound job, which also leaves I/O devices sitting idle.
 
 ### Shortest Job First (SJF)
 
-SJF chooses the ready process with the shortest next CPU burst. It is non-preemptive: once chosen, the process finishes its burst even if a shorter job arrives. At time 0 only P1 is ready, so SJF must start P1. At time 5, P3 is shorter than P2 and runs next.
+SJF is non-preemptive and picks the ready job with the smallest next CPU burst: once started, it finishes even if a shorter job arrives. Here only P1 is ready at time 0, so P1 runs to completion; at time 5, P3 beats P2 and goes next.
 
 <!-- diagram:schedule-sjf -->
 
-SJF minimizes average waiting time when all jobs arrive together and their CPU bursts are known. A steady stream of short jobs can starve a long job.
+SJF minimizes average waiting time when all jobs arrive together and their CPU bursts are known; its preemptive counterpart SRTF minimizes average waiting time when jobs arrive over time with known bursts. A steady stream of short jobs can starve a long job.
 
-Schedulers can estimate the next burst from the previous estimate and the latest measurement. With equal weights, an estimate of 8 ms and a measured burst of 4 ms give a new estimate of 6 ms. A larger weight on the measurement makes the estimate respond faster to changes.
+Schedulers can predict the next burst with **exponential averaging**:
+
+$$
+\tau_{n+1} = \alpha\,t_n + (1 - \alpha)\,\tau_n,\qquad 0 \le \alpha \le 1
+$$
+
+Here $t_n$ is the most recently measured burst and $\tau_n$ is the previous estimate. Setting $\alpha = 0$ ignores new measurements; $\alpha = 1$ uses only the latest burst. With $\alpha = 0.5$, an estimate of 8 ms and a measured burst of 4 ms give a new estimate of 6 ms.
 
 ### Shortest Remaining Time First (SRTF)
 
-SRTF is the preemptive version of SJF. Whenever a new job arrives, compare its burst with the running job's **remaining** time. Preempt only when another ready job has a smaller remaining requirement, using the stated tie rule if they are equal.
+SRTF is the preemptive version of SJF: whenever a new job arrives, it compares the newcomer's burst with the running job's *remaining* time and preempts only if the newcomer is strictly shorter (applying your tie rule on equality).
 
 <!-- diagram:schedule-srtf -->
 
-P2 preempts P1 at time 1 because 3 is less than P1's remaining 4. P3 then preempts P2 at time 2 because 1 is less than P2's remaining 2. SRTF often helps short jobs finish promptly, but needs burst estimates and may introduce frequent context switches. Long jobs can still starve.
+At time 1, P2 (3) preempts P1 (4 left), and at time 2, P3 (1) preempts P2 (2 left). SRTF finishes short jobs quickly, but requires burst estimates, adds context switches, and can still starve long jobs.
 
 ### Round Robin (RR)
 
-Round Robin gives each ready process at most one **time quantum**, then moves unfinished work to the back of the queue. A process that finishes or blocks before its quantum ends gives up the CPU early. This makes RR preemptive and shares CPU opportunities across the queue.
+Round Robin is preemptive: each ready job runs for at most one **time quantum**, moving to the back of the queue if unfinished (or yielding early if it finishes or blocks). This shares CPU turns smoothly across interactive tasks.
 
 <!-- diagram:schedule-rr -->
 
-The example uses $q=2$. Arrivals at a quantum boundary enter the queue before the preempted job is requeued. A small quantum improves responsiveness but increases switching overhead. A very large quantum makes RR behave like FCFS for bursts shorter than that quantum. RR does not try to minimize average turnaround time.
+With $q=2$, arrivals landing right at a quantum boundary enter the queue before the preempted job is requeued. Shrinking the quantum improves responsiveness at the cost of extra switching overhead, while making it huge reduces RR to FCFS for shorter bursts. As a classic guideline, roughly 80% of CPU bursts should fit inside one quantum so short tasks finish cleanly without heavy switch overhead. Note that RR optimizes fairness and response, not average turnaround.
 
 ### Priority scheduling
 
-Priority scheduling runs the highest-priority ready process. State the numeric convention: in these notes, a **smaller priority number means higher priority**. A priority scheduler can be non-preemptive, or preempt a running process when higher-priority work arrives. Equal-priority jobs usually need a secondary rule such as FCFS or RR.
+Priority scheduling always runs the highest-priority ready job (here, **smaller number means higher priority**), either preemptively or non-preemptively, breaking ties with a rule like FCFS or RR.
 
 <!-- diagram:schedule-priority -->
 
-This example is preemptive, with priorities P1=2, P2=3 and P3=1. P2 does not preempt P1 at time 1; P3 does at time 2. Low-priority work can starve if higher-priority work keeps arriving. Aging is one way to address this.
+In this preemptive run (`P1=2`, `P2=3`, `P3=1`), P2 waits behind P1 at time 1 while P3 preempts P1 at time 2. If high-priority arrivals never stop, low-priority tasks starve unless mitigated by aging.
 
 ### Multilevel Queue scheduling
 
-A Multilevel Queue scheduler divides work into fixed classes, such as interactive and batch jobs. Each queue can have its own policy: interactive work might use RR and batch work FCFS. Processes normally remain in their assigned queue.
-
-The scheduler must also choose **between queues**. Strict priority always serves a higher queue first and can starve lower queues. Allocating a share of CPU time to each queue avoids that particular strict-priority problem. The key idea is fixed classification, not feedback-based movement.
+A Multilevel Queue assigns processes to *fixed* classes (such as interactive vs batch), letting each queue use its own policy (for instance, RR for interactive and FCFS for batch). It also needs an inter-queue rule: strict priority always favors higher queues and can starve lower ones, whereas time-slicing CPU shares across queues avoids that starvation. Its defining trait is fixed queue membership, with no feedback-based migration.
 
 <!-- diagram:queues -->
 
 ### Multilevel Feedback Queue (MLFQ) scheduling
 
-MLFQ also has several priority queues, but processes **move between them based on observed behavior**. A typical policy starts new work near the top, gives short turns there, and demotes work that consumes its CPU allotment. This favors short and interactive bursts without knowing their length in advance. Lower queues can use longer quanta for sustained CPU work.
+MLFQ also maintains multiple priority queues, except tasks *move between queues based on observed behavior*. New jobs start near the top with short quanta and get demoted if they consume their CPU allotment, favoring short and interactive bursts automatically without predicting burst length up front, while longer CPU jobs settle into lower queues with longer quanta.
 
 <!-- diagram:feedback-queues -->
 
-Periodic boosts help work in low queues make progress. Charging cumulative CPU usage prevents a job from avoiding movement to a lower-priority queue by yielding just before each turn expires. The exact rules differ between implementations. Explain the feedback idea before listing implementation details. Unlike Multilevel Queue, queue membership is not fixed.
+Periodic priority boosts prevent low-queue starvation, and charging cumulative CPU time closes the loophole of yielding right before a quantum expires to stay at the top. Exact parameters vary by OS, so explain the feedback concept first before detailing tuning knobs.
 
 ### Scheduling policy comparison
 
@@ -106,17 +110,23 @@ Periodic boosts help work in low queues make progress. Charging cumulative CPU u
 
 ### Interactive scheduling comparison
 
-Use the selector to compare these policies on the shared workload. Priority is preemptive. Smaller numbers win. The timeline length is nine CPU units with every policy because the total CPU work does not change.
+Use the selector below to compare all policies on the shared nine-unit workload (preemptive priority, lower numbers win). Total timeline length stays nine units because total CPU work never changes.
 
 <!-- diagram:scheduling -->
 
 ### Starvation, aging and priority inversion
 
-**Starvation** is indefinite postponement of a process that could make progress because the scheduler or resource policy repeatedly favors other work. The system continues running, but that process may wait without a useful bound. For example, a low-priority ready process may never run while higher-priority jobs keep arriving. This differs from deadlock, where a set of participants cannot proceed because they are waiting on one another.
+**Starvation** happens when a runnable task is postponed indefinitely because the scheduler keeps picking other work (unlike deadlock, the rest of the system keeps moving). **Aging** counters starvation by gradually boosting a waiting task's priority over time, as long as scheduling rules let that boost take effect.
 
-**Aging** gradually improves a waiting process's effective priority so it eventually competes with work that previously outranked it. For instance, a scheduler might improve priority after each waiting interval. Aging reduces starvation only if the scheduling and admission rules let the increased priority take effect. It is not a claim that all policies are automatically fair.
+**Priority inversion** happens when a high-priority task blocks on a lock held by a low-priority task while a medium-priority task keeps preempting the holder (famously seen on the 1997 Mars Pathfinder mission). **Priority inheritance** temporarily lends the waiter's high priority to the lock holder so it finishes and unlocks quickly, whereas **priority ceiling** protocols prevent inversion up front by tagging each lock with the highest priority of any task that can acquire it.
 
-**Priority inversion** occurs when high-priority work waits for a lock held by low-priority work while medium-priority work delays the holder. **Priority inheritance** temporarily raises the lock holder's effective priority so it can run and release the resource. Inheritance addresses this dependency, while aging addresses prolonged waiting more generally.
+### Real-world, multicore and real-time scheduling
+
+**Linux CFS and EEVDF:** Linux's Completely Fair Scheduler (CFS) tracked each task's weighted **virtual runtime** (`vruntime`) in a red-black tree and ran the task with the smallest value, so CPU share scaled with `nice` weight. Since Linux 6.6, **EEVDF** (Earliest Eligible Virtual Deadline First) builds on virtual runtime by pairing eligibility with latency-aware virtual deadlines.
+
+**Multicore scheduling:** Symmetric multiprocessing (SMP) commonly gives each core its own run queue to avoid lock contention and preserve cache warmth. **Load balancing** periodically moves tasks across queues (push or pull migration). **Processor affinity** tries to keep a task on the same CPU (soft affinity prefers it; hard affinity pins it) so its L1/L2 caches and NUMA-local memory remain useful.
+
+**Real-time scheduling:** Periodic real-time tasks commonly use **Rate-Monotonic Scheduling (RMS)**, which assigns static priority inversely proportional to task period, or **Earliest Deadline First (EDF)**, which dynamically prioritizes the nearest deadline and can theoretically reach up to 100% single-CPU utilization when deadlines equal periods.
 
 <details class="numerical-practice self-check">
 <summary class="practice-toggle"><span class="review-label">Practice · 4 problems</span><span class="review-question">FCFS, SRTF, Round Robin and priority scheduling</span></summary>
@@ -241,6 +251,6 @@ Average turnaround is $(11+3+4)/3=6$. Average waiting is $7/3\approx2.33$. If a 
 </section>
 </details>
 
-<details><summary>Check your understanding: why can waiting time be nonzero when response time is zero?</summary><p>A process can start immediately on arrival, giving zero first-response delay, then wait after preemption. Response counts only the delay before its first execution. Waiting includes every interval spent in the ready queue.</p></details>
+<details><summary>Check your understanding: why can waiting time be nonzero when response time is zero?</summary><p>Because response time measures only the delay before a task's *first* turn on the CPU. If it starts right on arrival and is later preempted, its response time stays 0 while waiting time accumulates every interval spent back in the ready queue.</p></details>
 
 Sources: [OSTEP scheduling](https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched.pdf), [OSTEP MLFQ](https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-sched-mlfq.pdf), [UIC CPU scheduling](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/5_CPU_Scheduling.html).

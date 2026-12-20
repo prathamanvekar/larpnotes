@@ -21,7 +21,7 @@ assert balanced('([])') and not balanced('([)]')
 ```
 
 ### Expression evaluation
-For postfix expressions, push operands. An operator pops the right operand first, then the left, and pushes the result. Infix evaluation also needs precedence, associativity and parentheses handling, usually through an operator stack. Evaluate each token a constant number of times for O(n) time and O(n) space. Reject missing operands and extra final operands. Python // rounds down. Implement truncation toward zero explicitly when the problem requires it.
+For postfix expressions, push operands. An operator pops the right operand first, then the left, and pushes the result. Infix evaluation also needs precedence, associativity and parentheses handling, usually through an operator stack (Dijkstra's **shunting-yard** algorithm converts infix to postfix). A **Min Stack** supports $O(1)$ `getMin()` by tracking the running minimum alongside each pushed entry. Evaluate each token a constant number of times for O(n) time and O(n) space. Reject missing operands and extra final operands. Python // rounds down. Implement truncation toward zero explicitly when the problem requires it.
 
 ### Monotonic stacks and next elements
 A **monotonic stack** keeps candidates ordered by value. For next strictly greater elements, a new larger value resolves smaller values on the stack. Each index is pushed and popped at most once, giving O(n) time and O(n) space. Equal values remain unresolved for strictly greater queries. Reverse the comparison for next smaller. Change equality handling for greater-or-equal variants.
@@ -39,7 +39,7 @@ def next_greater(a):
 assert next_greater([2, 1, 2, 4]) == [3, 2, 3, -1]
 ```
 
-The result contains indices, not values. Indices distinguish elements even when their values are equal. Unresolved indices keep -1.
+The result contains indices, not values. Indices distinguish elements even when their values are equal. Unresolved indices keep -1. Classic extensions include **Largest Rectangle in Histogram**, which finds each bar's nearest smaller elements on both sides in $O(n)$.
 
 <!-- diagram:monotonic-stack -->
 

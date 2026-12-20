@@ -14,12 +14,12 @@ Its main components manage processes, memory, files/storage and devices. Communi
 
 | Event | Origin | What happens |
 | --- | --- | --- |
-| System call | A program intentionally requests a kernel service | A controlled entry saves state, validates arguments and dispatches a service such as `read` |
+| System call | A program intentionally requests a kernel service | A controlled entry (such as a trap or `syscall` instruction) saves state, validates arguments and dispatches a service such as `read` |
 | Interrupt | An external hardware event, such as a timer or device completion | CPU transfers control to a handler; the scheduler may run afterward |
 | Exception | The current instruction, such as division by zero or a missing page | Handler resolves the event, reports a signal or terminates execution |
 | Trap | Terminology varies by architecture and textbook | Often an intentional synchronous exception; sometimes an umbrella term for kernel entry |
 
-The timer prevents an ordinary user process from keeping the CPU forever. Returning from a handler restores execution state and privilege. A page fault is a synchronous exception; a keyboard interrupt is asynchronous relative to the interrupted instruction. A library call need not be a system call: `strlen` ordinarily stays in user space, while buffered `printf` may eventually invoke `write`.
+The timer prevents an ordinary user process from keeping the CPU forever. Returning from a handler restores execution state and privilege. CPUs track privilege with a **mode bit** (or privilege rings, such as ring 0 for kernel and ring 3 for user mode on x86); if user code attempts a privileged instruction, hardware raises an exception instead of executing it. System-call parameters pass from user space in one of three classic ways: in **CPU registers** (fastest, standard on x86-64 Linux), in a **memory block or table** whose address is passed in a register, or on the **stack**. Common Unix/Linux system calls span process control (`fork`, `execve`, `waitpid`, `_exit`), files (`openat`, `read`, `write`, `close`), memory (`mmap`, `brk`) and communication (`pipe`, `socket`, `epoll_wait`). A page fault is a synchronous exception; a keyboard interrupt is asynchronous relative to the interrupted instruction. A library call need not be a system call: `strlen` ordinarily stays in user space, while buffered `printf` may eventually invoke `write`.
 
 A shell/CLI or graphical desktop is a **user interface**; an **API** is the interface used by program code. A library API can wrap a **system call**, the controlled entry into the kernel. They are related layers, not interchangeable terms.
 
@@ -32,6 +32,10 @@ A shell/CLI or graphical desktop is a **user interface**; an **API** is the inte
 | Hybrid | Mixes design ideas while retaining substantial kernel-space services | Windows NT and XNU are commonly described this way |
 
 Architecture labels are broad descriptions, not strict performance rankings. A loadable module is still privileged code; modularity alone does not make a microkernel.
+
+## Booting a system
+
+At power-on, the CPU executes firmware (**BIOS** or **UEFI**), which runs hardware checks (POST) and locates a bootable device. A **bootloader** (such as GRUB) loads the kernel image (and, on Linux, an initial RAM filesystem `initramfs`) into memory and transfers control to it. The kernel initializes core subsystems, mounts the root filesystem and starts the first user-space process (**PID 1**, such as `systemd` or `init`), which launches system services and login environments.
 
 ## Layered OS structure
 

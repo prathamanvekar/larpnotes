@@ -13,6 +13,16 @@ A nested loop is not automatically quadratic. Two pointers that each advance at 
 ## Big-O, Big-Omega and Big-Theta
 **O(f(n))** is an asymptotic upper bound. **Ω(f(n))** is a lower bound. **Θ(f(n))** is a tight bound. These symbols do not mean worst, best and average case. Each can describe any specified case. Ignore constant factors and lower-order terms for asymptotic analysis, but consider them when choosing a practical implementation.
 
+| Growth rate | Typical safe $n$ (~1 s in C++/fast Python) | Example |
+| --- | --- | --- |
+| $O(1)$ | Unlimited | Array index, hash lookup |
+| $O(\log n)$ | $> 10^{18}$ | Binary search, Euclid GCD |
+| $O(n)$ | $10^6$ to $10^7$ | Two pointers, linear scan |
+| $O(n \log n)$ | $10^5$ to $5 \times 10^5$ | Merge sort, heap ops |
+| $O(n^2)$ | $10^3$ to $5 \times 10^3$ | Nested pairs, basic DP |
+| $O(2^n)$ | $\le 20$ | Subsets, bitmask DP |
+| $O(n!)$ | $\le 10$ | Permutations |
+
 
 **Operation counts, not elapsed time - selected execution states**
 
@@ -31,7 +41,7 @@ A nested loop is not automatically quadratic. Two pointers that each advance at 
 Linear search finds the first item in Θ(1) time in its best case. It takes Θ(n) time when the item is absent. Average-case claims require an input distribution. Uniformly distributed successful positions give Θ(n) average time. Expected time can also depend on an algorithm's random choices.
 
 ## Amortized complexity
-**Amortized analysis** bounds the total cost of a sequence of operations, without a probability assumption. A dynamic array occasionally copies n elements when it grows. Geometric capacity growth gives O(n) total copying across n appends. Thus append is O(1) amortized, but one append can take O(n).
+**Amortized analysis** bounds the total cost of a sequence of operations, without a probability assumption (using aggregate, accounting or potential methods). A dynamic array occasionally copies n elements when it grows. Geometric capacity growth gives O(n) total copying across n appends. Thus append is O(1) amortized, but one append can take O(n).
 
 ## Python cost model
 List indexing is O(1). A slice of k elements takes O(k) time and additional space. List append is amortized O(1); insertion or deletion near the front is O(n). Dictionary and set operations are expected O(1), not guaranteed worst-case O(1).

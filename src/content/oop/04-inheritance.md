@@ -1,28 +1,34 @@
 ### Base classes, derived classes and IS-A
 
-**Inheritance** defines a derived class from one or more base classes. Each derived object contains the required base subobjects. The derived class can add state or behavior. **Public inheritance** represents an IS-A relationship. Code that expects the base interface should accept the derived object without violating the base contract.
+**Inheritance** lets a derived class build on one or more base classes, embedding each base subobject inside every derived instance and optionally adding new state or behavior. **Public inheritance** models an **IS-A** relationship: any code expecting the base interface should be able to use a derived object without breaking the base class's contract.
 
-A card payment is a type of payment method. A payment service uses a database, but the service is not itself a database. A member or reference can represent that HAS-A or uses relationship. A wish to reuse code alone does not justify public inheritance.
+For example, a card payment *is a* payment method, so public inheritance fits; a payment service *uses* a database rather than *being* one, so a member or reference (**HAS-A**) belongs there instead. Wanting to reuse code alone is never enough reason to reach for public inheritance.
 
 ### Single, multiple, multilevel, hierarchical and hybrid inheritance
 
-With **single inheritance**, a class has one direct base class. With **multiple inheritance**, it has more than one direct base class. For example, a document can implement both printable and serializable interfaces.
+These five terms describe the shape of a class hierarchy rather than separate C++ keywords:
 
-**Multilevel inheritance** forms a chain, such as `Entity`, then `Employee`, then `Manager`. **Hierarchical inheritance** gives one base class several derived classes. Card payment and bank transfer can both derive from payment. **Hybrid inheritance** combines inheritance arrangements, often as a diamond. These terms describe hierarchy shapes rather than separate C++ keywords.
+- **Single:** one direct base class (e.g., `CardPayment : public Payment`).
+- **Multiple:** more than one direct base class (e.g., a `Document` inheriting both `Printable` and `Serializable`).
+- **Multilevel:** a chain of inheritance (`Entity` → `Employee` → `Manager`).
+- **Hierarchical:** several derived classes sharing one base (`CardPayment` and `BankTransfer` both deriving from `Payment`).
+- **Hybrid:** a mix of the shapes above, commonly forming a diamond.
 
 <!-- diagram:oop-hierarchies -->
 
 ### Public, protected and private inheritance
 
-The inheritance access mode determines access to public and protected base members through the derived class:
+The inheritance access mode determines the maximum access level of inherited public and protected base members through the derived class:
 
-- **Public inheritance:** public base members remain public, and protected base members remain protected. Outside callers can use an accessible derived-to-base conversion when it is unambiguous.
-- **Protected inheritance:** public and protected base members both have protected access through the derived class.
-- **Private inheritance:** public and protected base members both have private access through the derived class.
+| Base member | `public` inheritance | `protected` inheritance | `private` inheritance |
+| --- | --- | --- | --- |
+| `public` | `public` | `protected` | `private` |
+| `protected` | `protected` | `protected` | `private` |
+| `private` | inaccessible | inaccessible | inaccessible |
 
-Private base members still exist in the base subobject. Ordinary member functions of the derived class cannot access them directly. The derived class must use accessible base operations. Selecting an inheritance access mode does not grant access to private base data.
+With `public` inheritance, callers can also convert a derived object to an accessible, unambiguous base type. Keep in mind that `private` base members still occupy storage inside the base subobject. Derived-class methods cannot access them directly, so they must go through the base's public or protected interface regardless of inheritance mode.
 
-The following C++ declarations show public inheritance. They do not form a complete program:
+The snippet below illustrates `public` inheritance (declarations only, not a standalone program):
 
 ```cpp
 class Device {
@@ -39,11 +45,11 @@ public:
 };
 ```
 
-In `class Printer : Device`, the default inheritance access is private. Writing the access mode explicitly makes interview examples clearer. Private inheritance can reuse an implementation. Ordinary composition usually expresses a HAS-A relationship more clearly.
+If you write `class Printer : Device`, inheritance defaults to `private`, so stating the mode explicitly keeps interview code clear. `private` inheritance means "implemented in terms of." It is occasionally useful for overriding a protected virtual hook or benefiting from empty-base optimization, whereas composition expresses HAS-A relationships far more clearly.
 
 ### Constructor and destructor execution order
 
-Construction initializes base subobjects first and member objects next. The derived constructor body then executes. Direct bases and members each follow their declaration order. Destruction executes the derived destructor body, destroys members in reverse order, and then destroys bases. The most-derived class initializes virtual bases before non-virtual bases.
+When constructing a derived object, C++ initializes virtual bases first (driven by the most-derived class), then direct non-virtual base subobjects in declaration order, then member objects in declaration order, and finally runs the derived constructor body. Destruction runs in the exact reverse order: derived destructor body, members, direct non-virtual bases, and finally virtual bases.
 
 ```cpp
 #include <iostream>
@@ -78,7 +84,7 @@ base destroy
 
 ### Overriding vs name hiding
 
-**Overriding** provides a derived implementation of an inherited virtual function with the required matching signature. **Name hiding** occurs when a derived declaration hides base functions with the same name from ordinary unqualified lookup. Different parameter lists do not prevent name hiding.
+**Overriding** replaces an inherited `virtual` function with a derived implementation that has a matching signature. **Name hiding** happens when any function declared in a derived class shares a name with a base function and masks *all* base overloads of that name from ordinary lookup, even when their parameter lists differ.
 
 ```cpp
 #include <iostream>
@@ -105,13 +111,13 @@ integer
 text
 ```
 
-Without `using Logger::log`, the text overload hides the base function name. The call `logger.log(7)` would then fail to compile. The `using` declaration makes the base overload visible again. It does not change a non-virtual function into a virtual function. The next chapter explains runtime overriding.
+Without `using Logger::log;`, declaring `log(const char*)` hides `Logger::log(int)`, so `logger.log(7)` fails to compile. Even if the base function is `virtual`, giving the derived function different parameters hides it instead of overriding it (which is why marking intended overrides with `override` catches the bug immediately). Note that `using` only brings the base overload back into scope; it never turns a non-virtual function into a virtual one. The next chapter covers runtime overriding in full.
 
 ### Diamond problem and virtual inheritance
 
-A **diamond** has two classes derived from a common ancestor and a further class derived from both. Ordinary inheritance gives the final object two ancestor subobjects. An unqualified access or a conversion to the ancestor can therefore be ambiguous.
+The **diamond problem** arises when two intermediate classes derive from the same base class and a fourth class derives from both. Under ordinary inheritance, the bottom object ends up holding *two* separate base subobjects, making unqualified member access or upcasting to that base ambiguous.
 
-**Virtual inheritance** gives the relevant inheritance paths one shared virtual base subobject. This is separate from declaring member functions virtual. The most-derived constructor is responsible for initializing the shared virtual base.
+**Virtual inheritance** solves this by merging the shared ancestor into a single base subobject (a separate concept from `virtual` member functions). Because both intermediate paths now share one instance, the most-derived constructor takes responsibility for initializing it.
 
 ```cpp
 #include <iostream>
@@ -141,8 +147,8 @@ Expected output:
 
 <!-- diagram:oop-diamond -->
 
-Virtual inheritance removes duplicate copies of the shared virtual base's state. It does not automatically resolve conflicting methods from unrelated bases. Shallow hierarchies, small interfaces and composition can help keep responsibilities clear.
+With virtual inheritance, `Student`'s `Person(1)` and `Employee`'s `Person(2)` initializers are ignored whenever an `Assistant` is built; they run only when constructing a `Student` or `Employee` directly. If `Assistant` omits `Person(42)` and `Person` has no default constructor, compilation fails. Keep the trade-offs in mind: virtual inheritance adds an indirection (typically a hidden pointer or offset) to reach the shared base and does not resolve identically named methods from unrelated bases, which still require explicit qualification (`object.BaseA::print()`) or `using BaseA::print;`. In practice, shallow hierarchies, small interfaces, and composition usually beat complex diamonds.
 
-<details><summary>Check yourself: does a derived class have direct access to private base fields?</summary><p>No. The base subobject contains those fields, but the derived class must use the base's permitted interface. Public inheritance leaves private base members private.</p></details>
+<details><summary>Check yourself: does a derived class have direct access to private base fields?</summary><p>No. Those fields still exist inside the base subobject, but derived classes cannot access them directly regardless of inheritance mode; they must go through the base class's public or protected interface.</p></details>
 
 Sources: [Derived classes](https://en.cppreference.com/w/cpp/language/derived_class), [Inheritance access](https://learn.microsoft.com/en-us/cpp/cpp/member-access-control-cpp), [Virtual bases](https://learn.microsoft.com/en-us/cpp/cpp/multiple-base-classes), [Construction order](https://en.cppreference.com/w/cpp/language/initializer_list).

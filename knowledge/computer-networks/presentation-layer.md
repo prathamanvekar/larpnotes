@@ -6,7 +6,7 @@ The **presentation layer** makes exchanged data understandable to both endpoints
 
 ## Data formats and character encoding
 
-Endpoints must agree on a **data format** and how values are represented. For text, a **character encoding** such as UTF-8 maps characters to bytes. Reading those bytes with the wrong encoding can produce incorrect characters even when the network delivered every byte correctly.
+Endpoints must agree on a **data format** and how values are represented. For text, a **character encoding** such as UTF-8 maps characters to bytes. Reading those bytes with the wrong encoding can produce incorrect characters even when the network delivered every byte correctly. Binary fields also require agreement on **endianness** (TCP/IP standardizes big-endian **network byte order**, converted via helpers such as `htons`/`ntohl`), structured **serialization** formats (such as JSON, XML or Protocol Buffers), and text-safe encodings like **Base64** (representation only, not encryption).
 
 ## Compression and encryption
 

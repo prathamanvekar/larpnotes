@@ -26,13 +26,15 @@ A single edge is single inheritance; a chain is multilevel; a shared base with s
 
 ## Public, protected and private inheritance
 
-The inheritance access mode changes how the base's public and protected members are accessible through the derived class:
+The inheritance access mode caps the accessibility of inherited public and protected base members through the derived class:
 
-- **Public inheritance:** public stays public; protected stays protected. An accessible, unambiguous derived-to-base conversion is available to outside callers.
-- **Protected inheritance:** both become protected in the derived class.
-- **Private inheritance:** both become private in the derived class.
+| Base member | `public` inheritance | `protected` inheritance | `private` inheritance |
+| --- | --- | --- | --- |
+| `public` | `public` | `protected` | `private` |
+| `protected` | `protected` | `protected` | `private` |
+| `private` | inaccessible | inaccessible | inaccessible |
 
-The base's private members remain part of the base subobject but are not directly accessible to ordinary derived-class member functions. Use the base's accessible operations. Inheritance access does not grant access to private base data.
+With `public` inheritance, an accessible, unambiguous derived-to-base conversion is available to outside callers. The base's private members remain part of the base subobject but are not directly accessible to ordinary derived-class member functions. Use the base's accessible operations. Inheritance access does not grant access to private base data.
 
 This declaration-only C++ example illustrates the public case:
 
@@ -51,11 +53,11 @@ public:
 };
 ```
 
-With `class Printer : Device`, inheritance defaults to private. Prefer writing the access mode explicitly in interview examples. Private inheritance can express implementation reuse, but ordinary composition is usually clearer for HAS-A relationships.
+With `class Printer : Device`, inheritance defaults to private. Prefer writing the access mode explicitly in interview examples. Private inheritance expresses "implemented in terms of" (occasionally useful for overriding a protected virtual hook or empty-base optimization), whereas ordinary composition is usually clearer for HAS-A relationships.
 
 ## Constructor and destructor execution order
 
-Construction completes bases first, then members, then the derived constructor body. Direct bases follow their declaration order; members follow their declaration order. Destruction reverses the process: derived destructor body, members in reverse order, then bases. A virtual base is initialized before non-virtual bases, by the most-derived class.
+Construction initializes virtual bases first (controlled by the most-derived class), then direct non-virtual bases, then members, then the derived constructor body. Direct bases and members each follow their declaration order. Destruction reverses the exact sequence: derived destructor body, members in reverse declaration order, direct non-virtual bases in reverse declaration order and finally virtual bases in reverse initialization order.
 
 ```cpp
 #include <iostream>
@@ -117,7 +119,7 @@ integer
 text
 ```
 
-Without `using Logger::log`, the derived text overload hides the base name; `logger.log(7)` would fail to compile. Adding `using` restores overload visibility. It does not make a non-virtual function virtual. Runtime overriding is covered next.
+Without `using Logger::log`, the derived text overload hides the base name; `logger.log(7)` would fail to compile. Even when a base function is `virtual`, declaring a derived function with the same name and different parameters hides it rather than overriding it (`override` catches that bug). Adding `using` restores overload visibility. It does not make a non-virtual function virtual. Runtime overriding is covered next.
 
 ## Diamond problem and virtual inheritance
 
@@ -161,7 +163,7 @@ flowchart TD
 
 Without virtual inheritance, Assistant contains a Person through each branch. With virtual inheritance on both Person paths, Assistant initializes one shared Person subobject with id 42.
 
-Virtual inheritance removes duplicated virtual-base state; it does not automatically resolve every conflicting method inherited from unrelated bases. Keep real hierarchies shallow and prefer small interfaces or composition when that avoids ambiguous responsibilities.
+Virtual inheritance removes duplicated virtual-base state. When constructing `Assistant`, the virtual-base initializers inside `Student` (`Person(1)`) and `Employee` (`Person(2)`) are ignored; they run only when constructing a `Student` or `Employee` directly. Omitting `Person(42)` from `Assistant` fails to compile if `Person` has no default constructor. Virtual inheritance adds indirect subobject access (typically a hidden offset or pointer) and does not automatically resolve conflicting methods from unrelated bases; disambiguate those explicitly with `object.BaseA::print()` or `using BaseA::print;`. Keep real hierarchies shallow and prefer small interfaces or composition when that avoids ambiguous responsibilities.
 
 <details><summary>Check yourself: does a derived class have direct access to private base fields?</summary><p>No. Those fields exist in its base subobject, but access still goes through the base's permitted interface. Public inheritance does not turn private base members public.</p></details>
 

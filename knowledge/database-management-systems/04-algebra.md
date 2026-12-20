@@ -1,7 +1,7 @@
 # Relational algebra
 
 ## Operations over relations
-**Relational algebra** describes operations taking relations as input and producing a relation as output. Classical algebra uses set semantics, with no duplicate tuples or inherent ordering. SQL normally uses bags, so DISTINCT may be needed to reproduce an algebraic result.
+**Relational algebra** is a procedural query model: operations take relations as input and produce a relation as output (contrast **relational calculus**, which is declarative and states *what* to retrieve rather than *how*). The six fundamental operators are selection (σ), projection (π), union (∪), set difference (−), Cartesian product (×) and rename (ρ); intersection (`R ∩ S = R − (R − S)`), joins and division can be derived from them. Classical algebra uses set semantics, with no duplicate tuples or inherent ordering. SQL normally uses bags, so DISTINCT may be needed to reproduce an algebraic result.
 
 For set examples, input A(x) contains {10,20}, and B(x) contains {20,30}. They are one-column relations.
 
@@ -110,10 +110,10 @@ Result:
 | Ana |
 
 ## Joins
-A **theta join**, R ⋈condition S, retains product pairs satisfying its condition. Equality gives an equijoin. A natural join matches common-named attributes and returns one copy of each; this can be fragile under SQL schema changes. The SQL chapter gives individual join explanations, inputs, queries and outputs.
+A **theta join**, R ⋈condition S, retains product pairs satisfying its condition. Equality gives an equijoin. A natural join matches common-named attributes and returns one copy of each; this can be fragile under SQL schema changes. Extended algebra also defines **left/right/full outer joins** (⟕, ⟖, ⟗), **semijoin** (⋉, rows of R with a match in S) and **antijoin** (▷, rows of R with no match in S, matching `NOT EXISTS`). The SQL chapter gives individual join explanations, inputs, queries and outputs.
 
 ## Division
-**Division** asks "which entities relate to every required item?" Input Taken(student,course) contains (Ana,DB), (Ana,OS), (Ben,DB); Required(course) contains DB and OS. Taken ÷ Required returns Ana. Ben is missing OS.
+**Division** asks "which entities relate to every required item?" Using fundamental operators, `R(X, Y) ÷ S(Y) = π_X(R) − π_X((π_X(R) × S) − R)`: start with every candidate X, then subtract candidates paired with any missing Y. Input Taken(student,course) contains (Ana,DB), (Ana,OS), (Ben,DB); Required(course) contains DB and OS. Taken ÷ Required returns Ana. Ben is missing OS.
 
 ```sql
 WITH Taken(student,course) AS (VALUES ('Ana','DB'),('Ana','OS'),('Ben','DB')),

@@ -1,14 +1,14 @@
-A **program** is stored code and data. A **process** is an executing instance of a program, with a virtual address space and resources. A **thread** is a sequence of execution within a process, with its own program counter, registers and stack. Two launches of one executable normally create two processes. One process may have many threads.
+A **program** is passive code and data on disk, whereas a **process** is a running instance with its own virtual address space and resources. A **thread** is an execution stream inside a process, carrying its own program counter, registers, and stack. Launching one executable twice normally creates two processes, and each process can run many threads.
 
 ### Five-state process model
 
-A new process is admitted to **ready**, dispatched to **running**, and eventually **terminated**. Running work may be preempted back to ready or become **blocked** waiting for I/O or an event. When that event completes, blocked work becomes ready. It still needs time on the CPU. Ready means waiting for CPU, while blocked means not yet able to proceed. Suspended states extend this teaching model when discussing swapping.
+A new process is admitted to **ready**, dispatched to **running**, and eventually **terminated**. While running, it can be preempted back to ready or become **blocked** waiting on I/O or an event. Once that event finishes, it moves back to *ready* (not straight to running), since it still needs to wait for CPU time. Think of **ready** as "waiting for a CPU" and **blocked** as "waiting for an event." Swapping models extend these five states with suspended states below.
 
 <!-- diagram:process -->
 
 ### Seven-state process model
 
-The seven-state model adds **Ready/Suspended** and **Blocked/Suspended** to the five-state model. It separates two questions: is the process waiting for an event, and is it available in main memory for scheduling? In this classical swapping model, suspension moves a process out of the resident set to free memory. Activation brings it back. Neither suspended state can be dispatched directly to the CPU.
+The seven-state model adds **Ready/Suspended** and **Blocked/Suspended** to separate two distinct questions: *is the process waiting on an event?* and *is it resident in RAM?* In classical swapping, suspending a process moves it out of main memory to free space, and activating it brings it back. Neither suspended state can be dispatched directly onto a CPU.
 
 | State | Meaning |
 | --- | --- |
@@ -22,24 +22,24 @@ The seven-state model adds **Ready/Suspended** and **Blocked/Suspended** to the 
 
 <!-- diagram:process-seven -->
 
-The original transitions remain. Admission moves New → Ready. Dispatch moves Ready → Running. Preemption moves Running → Ready. Waiting moves Running → Blocked. Event completion moves Blocked → Ready. Exit moves Running → Terminated. Suspension adds these paths:
+All five-state transitions remain (New → Ready, Ready → Running, Running → Ready, Running → Blocked, Blocked → Ready, and Running → Terminated), joined by these swapping paths:
 
-- **Ready → Ready/Suspended** and **Blocked → Blocked/Suspended**: suspend the process and reclaim its resident memory in this model.
-- **Ready/Suspended → Ready**: activate it. It still waits for dispatch.
-- **Blocked/Suspended → Blocked**: activate it before its event occurs. It still waits for the event.
-- **Blocked/Suspended → Ready/Suspended**: the event occurs while it is suspended. It stays outside main memory until activation.
+- **Ready → Ready/Suspended** and **Blocked → Blocked/Suspended:** evict the process to reclaim its RAM in this model.
+- **Ready/Suspended → Ready:** swap it back in, where it still waits for CPU dispatch.
+- **Blocked/Suspended → Blocked:** swap it back in before its event arrives, so it continues waiting in memory.
+- **Blocked/Suspended → Ready/Suspended:** its event finishes while swapped out, leaving it ready once activated.
 
-For example, a process waiting for I/O can follow **Blocked → Blocked/Suspended → Ready/Suspended → Ready → Running**. I/O completion removes the event wait, not the suspension. Some versions also admit New directly to Ready/Suspended. Suspending a running process first stops its CPU execution. The diagram represents this through Ready and then Ready/Suspended.
+For instance, a process waiting on I/O can follow **Blocked → Blocked/Suspended → Ready/Suspended → Ready → Running**, because I/O completion clears the event wait without swapping it back in. Some textbooks also admit New straight to Ready/Suspended, and suspending a running task first stops it via Ready.
 
-This is a conceptual process-swapping model, not a list of Linux `ps` states. Modern demand-paged systems can evict individual pages without placing an entire process into either suspended state. An administrative stop, such as SIGSTOP, is also a separate mechanism and does not itself imply swapping.
+Treat this as a conceptual swapping model rather than Linux `ps` output. Modern demand-paged kernels evict individual pages instead of swapping whole processes, and administrative pauses like `SIGSTOP` are unrelated to swapping.
 
 ### Process Control Block and context switching
 
-The **Process Control Block (PCB)** stores identity, state, saved registers/program counter, scheduling and accounting fields, memory-management information, credentials and references to resources. Thread-aware kernels also maintain per-thread execution state.
+The **Process Control Block (PCB)** holds everything the kernel needs to resume a process: identity, state, saved registers and program counter, scheduling and accounting fields, memory mappings, credentials, and open-resource references. Thread-aware kernels also track per-thread execution state separately.
 
-Identity information includes a **PID** for the process and a **parent PID** identifying its current parent, which can change on reparenting. Credentials such as user/group IDs control access permissions. A thread has its own identifier and execution context. These identifiers are not memory addresses and can be reused after the processes or threads stop using them.
+Identity includes a **PID** and a **parent PID** (which changes if a process is reparented), along with user/group credentials that govern permissions. Threads carry their own identifiers and contexts; none of these IDs are memory addresses, and the OS can reuse them after exit.
 
-A **context switch** saves one context and restores another. A process switch can change page-table roots. Address-space tags can preserve useful TLB entries. Register saves and scheduler work are direct costs. Lost cache/TLB locality and branch-predictor effects are indirect costs. Switching threads in one process often avoids changing address spaces but still costs time. Entering the kernel and returning to the same thread is a mode switch without a context switch.
+A **context switch** hands the CPU from one task to another: save the current registers and program counter into its PCB, update its state and queue, pick the next runnable task, swap the page-table root register when switching processes, and restore the next task's state. Register saves and scheduler work are the *direct* cost, while lost CPU cache warmth, TLB locality (unless preserved by address-space tags), and branch-predictor state are the *indirect* cost. Switching threads inside one process skips changing page tables but still carries overhead, and entering the kernel only to return to the same thread is a mode switch without a context switch.
 
 ### Process address space and shared thread resources
 
@@ -53,13 +53,21 @@ A **context switch** saves one context and restores another. A process switch ca
 
 <!-- diagram:address-space -->
 
-The classic heap-up/stack-down drawing is conceptual, not a universal layout. ASLR, runtimes and architectures vary, and virtual regions need not be contiguous in RAM. Threads share code, heap, globals and file descriptors. Each has its own registers, stack and thread-local storage. A stack is private by convention, but another thread with a valid pointer can access it. Process isolation provides stronger isolation of failures, with more explicit communication.
+The textbook heap-up/stack-down picture is conceptual rather than universal: ASLR, runtimes, and architectures vary, and virtual regions need not sit contiguously in RAM. Within one process, threads share code, heap, globals, and file descriptors, while each keeps its own registers, stack, and thread-local storage (though another thread holding a valid pointer can still reach into a stack). Processes trade higher creation cost and explicit IPC for much stronger fault isolation.
+
+| Aspect | Process | Thread |
+| --- | --- | --- |
+| Address space | Separate virtual address space | Shared within the same process |
+| Private state | Entire address space, FD table, credentials | Registers, PC, stack, thread-local storage |
+| Creation and switch cost | Higher (address-space setup, TLB effects) | Lower (same page table) |
+| Communication | Requires explicit IPC | Direct shared memory (needs synchronization) |
+| Fault isolation | A crash generally stays contained | An invalid write or unhandled fault can bring down the whole process |
 
 ### Process creation and termination: fork, exec, wait and exit
 
-`fork()` creates a child. Return values: child's PID in the parent, `0` in the child, `−1` for failure. Linux usually uses **copy-on-write** rather than eagerly copying every page. The processes have separate virtual spaces, even while physical pages are shared. Inherited descriptors can share open file descriptions and their offsets.
+`fork()` duplicates the calling process, returning the child's PID to the parent, `0` to the child, and `−1` on failure. Linux uses **copy-on-write** instead of eagerly copying RAM, giving parent and child separate virtual spaces over shared physical pages until either writes (note that inherited file descriptors still share open file descriptions and offsets).
 
-`exec` replaces the calling process's program image. It does not create a process and normally keeps the same PID. Successful exec never returns. `wait`/`waitpid` collects a child's status and reaps it. `exit` terminates execution. The C library's `exit()` performs user-space cleanup while `_exit()` does not.
+`exec` replaces the calling process's program image in place: it keeps the same PID and never returns on success. `wait`/`waitpid` collects a child's exit status and reaps it. When exiting, libc's `exit()` runs `atexit` handlers and flushes `stdio` buffers, whereas `_exit()` terminates immediately in the kernel without user-space cleanup.
 
 ```c
 pid_t pid = fork();
@@ -72,7 +80,9 @@ else if (pid == 0) {
 }
 ```
 
-A **zombie** has exited but retains a small kernel status record until reaped. It uses no CPU and no longer has its full address space. An **orphan** has lost its parent and may still be running; Linux reparents it to an appropriate subreaper or init. These terms describe different conditions. Forking a multithreaded process leaves only the calling thread in the child, which can make inherited locks unsafe. Promptly exec using permitted operations.
+Watch two classic `fork()` interview traps. First, $k$ unconditional consecutive `fork()` calls create $2^k$ total processes ($2^k - 1$ children), because each child continues running the remaining calls. Second, unflushed `stdio` buffers (like `printf` without `\n` or `fflush`) get copied into the child, so both processes can flush the same text twice. Underneath on Linux, both processes and threads are built on `clone()` with flags like `CLONE_VM` and `CLONE_FILES` selecting what gets shared.
+
+Keep three lifecycle terms distinct: a **zombie** has finished executing and uses no CPU or address space, keeping only a tiny exit-status entry until its parent reaps it; an **orphan** is a live process whose parent exited, so Linux reparents it to a subreaper or `init`; and a **daemon** runs detached from any controlling terminal to serve ongoing background work. Also avoid doing non-trivial work after forking a multithreaded process: only the calling thread survives in the child, leaving any locks held by vanished threads permanently stuck, so call `exec` promptly using async-signal-safe calls.
 
 ### Thread models and worker pools
 
@@ -82,14 +92,14 @@ A **zombie** has exited but retains a small kernel status record until reaped. I
 | One-to-one | Each user thread has a kernel thread | Parallelism and independent kernel scheduling; higher resource costs |
 | Many-to-many | Runtime multiplexes onto several kernel threads | Flexible scheduling with more coordination; blocking integration depends on runtime |
 
-User-level threads are scheduled by a runtime. Kernel-level threads are visible to the OS. Modern Linux pthreads use one-to-one mapping. A **thread pool** reuses workers and limits concurrency. Also bound the task queue or apply admission control: fixed workers with an unlimited queue can still use all available memory. CPU-heavy sizing depends on the available cores; I/O-heavy sizing also depends on wait time and downstream limits.
+User-level threads are scheduled by a runtime, whereas kernel-level threads are visible directly to the OS. Modern Linux pthreads map one-to-one onto kernel threads, while runtimes such as Go goroutines and Java virtual threads multiplex many lightweight user-space tasks (typically yielding cooperatively at I/O points) onto fewer OS threads. A **thread pool** reuses workers to bound concurrency, though you should bound its task queue too: fixed workers behind an unbounded queue can still exhaust memory. Size CPU-bound pools near core count, and factor wait time and downstream limits into I/O-bound pools.
 
 ### Thread creation, joining and cancellation
 
-Creating a thread supplies an entry function and allocates the state needed for execution such as a stack. **Joining** waits for a joinable thread to finish and collects its result; **detaching** allows its resources to be reclaimed on termination without a later join. Detaching does not stop execution or remove the need to synchronize shared data.
+Creating a thread gives it an entry function and its own stack and execution state. **Joining** waits for a thread to finish and collects its result, whereas **detaching** lets the OS reclaim its resources automatically on exit (without stopping the thread or removing synchronization needs).
 
-Use cooperative shutdown. Request a stop. Let the worker finish safely. Then join the worker. POSIX cancellation is a request, not a guaranteed immediate kill. Deferred cancellation acts at cancellation points and needs cleanup for held resources. Stopping a worker at an arbitrary point can leave a lock held or a shared-state rule violated.
+Prefer **cooperative shutdown**: signal a stop flag, let the worker clean up safely, and then join it. POSIX cancellation is only a request rather than an instant kill (deferred cancellation waits for cancellation points), because abruptly aborting a thread mid-operation can leave locks held or shared invariants broken.
 
-<details><summary>Check your understanding: can two threads race on a local variable?</summary><p>Yes. A pointer to a stack variable can escape to another thread. Local storage duration does not supply synchronization or prevent concurrent access through that pointer.</p></details>
+<details><summary>Check your understanding: can two threads race on a local variable?</summary><p>Yes. If one thread passes a pointer to its stack variable to another thread, both can access it concurrently. Being local controls storage lifetime, not thread safety.</p></details>
 
 Sources: [OSTEP processes](https://pages.cs.wisc.edu/~remzi/OSTEP/cpu-intro.pdf), [UIC processes](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/3_Processes.html), [Frankfurt University of Applied Sciences process-state models](https://www.christianbaun.de/BTS2425/Skript/bts_WS2425_slideset_07_en.pdf#page=16), [Brooklyn College process transitions with suspend states](https://www.sci.brooklyn.cuny.edu/~jniu/teaching/csc33200/files/0924-ProcessConceptAndState.pdf#page=8), [fork](https://man7.org/linux/man-pages/man2/fork.2.html), [execve](https://man7.org/linux/man-pages/man2/execve.2.html), [pthreads](https://man7.org/linux/man-pages/man7/pthreads.7.html), [joining threads](https://man7.org/linux/man-pages/man3/pthread_join.3.html), [cancellation](https://man7.org/linux/man-pages/man3/pthread_cancel.3.html).

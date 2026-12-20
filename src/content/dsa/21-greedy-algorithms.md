@@ -27,7 +27,7 @@ When fractions of an item are allowed, take items by decreasing value/weight rat
 **Huffman coding** repeatedly combines the two least frequent symbols into a parent weighted by their sum. A min-heap finds those weights. Assign 0 and 1 to child edges. Root-to-leaf paths form prefix-free codes. The merge rule minimizes weighted code length for the given frequencies. Construction takes O(k log k) time and O(k) space for k symbols. Handle a one-symbol alphabet with an explicit code convention.
 
 ### Recognizing failure
-Taking the largest coin first fails for denominations {1,3,4} and amount 6: 4+1+1 uses three coins, while 3+3 uses two. Taking the largest immediate stock gain can also overlook future choices. Test small counterexamples before trusting a plausible rule. Use DP when decisions interact through reusable states and no safe greedy rule is established.
+Taking the largest coin first fails for denominations {1,3,4} and amount 6: 4+1+1 uses three coins, while 3+3 uses two. Taking the largest immediate stock gain can also overlook future choices. Other classic greedy patterns (such as **job sequencing with deadlines**, scheduling highest-profit jobs into the latest free slot) also hinge on exchange arguments. Test small counterexamples before trusting a plausible rule. Use DP when decisions interact through reusable states and no safe greedy rule is established.
 
 Sources: [Greedy algorithms](https://cp-algorithms.com/schedules/schedule-with-completion-duration.html), [Huffman reference](https://opendatastructures.org/ods-python/).
 

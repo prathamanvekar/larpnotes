@@ -32,7 +32,7 @@ assert a == [4, 5, 1, 2, 3]
 A **subarray** contains consecutive elements. A **subsequence** keeps the original order but can skip elements. A **subset** selects elements without requiring their original order. There are n(n+1)/2 nonempty subarrays and 2ⁿ index-selected subsequences. Duplicate values can make several selections produce the same value sequence.
 
 ### Matrix traversal
-A rectangular matrix has r rows and c columns. Visiting every cell takes O(rc). Row-major traversal visits each row from left to right. Spiral traversal maintains top, bottom, left and right boundaries. Shrink a boundary after visiting it and recheck bounds before the opposite edge. These boundary checks prevent repeated visits when only one row or column remains. Transposing swaps row and column indices. Rotating a square matrix clockwise can transpose then reverse each row.
+A rectangular matrix has r rows and c columns. Visiting every cell takes O(rc). Row-major traversal visits each row from left to right. Spiral traversal maintains top, bottom, left and right boundaries. Shrink a boundary after visiting it and recheck bounds before the opposite edge. These boundary checks prevent repeated visits when only one row or column remains. Transposing swaps row and column indices (in place only for square matrices; rectangular inputs require a new c×r matrix). Rotating a square matrix clockwise can transpose then reverse each row.
 
 ```python
 def spiral(matrix):
@@ -81,7 +81,7 @@ assert kadane([-2, 1, -3, 4, -1, 2, 1]) == 6
 assert kadane([-5, -2]) == -2
 ```
 
-The loop uses indices because the Python list slice `a[1:]` would copy O(n) elements. Only two sums must survive each step. `ending` is the best sum that ends here. `best` is the largest sum seen anywhere so far.
+The loop uses indices because the Python list slice `a[1:]` would copy O(n) elements. Only two sums must survive each step. `ending` is the best sum that ends here. `best` is the largest sum seen anywhere so far. Two other classic $O(n)$, $O(1)$-space array patterns are **Boyer-Moore majority vote** (cancel pairs of distinct values to find the sole candidate appearing more than $n/2$ times, then verify in a second pass) and **cyclic placement** for values constrained to `1..n` (swap each value into its target index `v - 1` to find missing or duplicate entries).
 
 <!-- diagram:kadane -->
 

@@ -25,7 +25,7 @@ The **IPv4 header** contains the information needed to handle an IPv4 packet. It
 
 **Identification, flags and fragment offset** support fragmentation/reassembly. A link's MTU limits packet size; IPv4 may fragment when permitted, while the destination reassembles. **DF** means do not fragment, and **MF** indicates more fragments. The fragment offset uses eight-byte units.
 
-**TTL** is decreased by forwarding routers and prevents indefinite looping. **Protocol** selects the payload, such as TCP (6), UDP (17) or ICMP (1). The **header checksum** covers the IPv4 header, not the application payload, and must account for changed fields such as TTL. Source/destination addresses are 32 bits each. Version and IHL are four bits each; TTL and Protocol are eight bits each. For a 1,500-byte packet with a 20-byte header, 1,480 bytes remain for payload.
+**TTL** is decreased by forwarding routers and prevents indefinite looping. **Protocol** selects the payload, such as TCP (6), UDP (17) or ICMP (1). The **header checksum** covers the IPv4 header, not the application payload, and must account for changed fields such as TTL. Source/destination addresses are 32 bits each. Version and IHL are four bits each; TTL and Protocol are eight bits each. For a 1,500-byte packet with a 20-byte header, 1,480 bytes remain for payload. When a 4,000-byte packet (3,980-byte payload, 20-byte header) traverses a 1,500-byte MTU link, each non-final fragment's payload must be a multiple of 8 bytes: fragment 1 carries 1,480 bytes (offset 0, MF=1), fragment 2 carries 1,480 bytes (offset 185, MF=1), and fragment 3 carries 1,020 bytes (offset 370, MF=0).
 
 ## IPv6 header
 
@@ -58,7 +58,7 @@ For a destination on the same subnet, resolve the destination's MAC. For a remot
 4. **Switch forwards the frame:** A known gateway MAC selects its port. Otherwise the switch floods within this VLAN.
 5. **New frame on the outgoing link:** The router removes the old frame, decrements TTL and forwards the IP packet. It resolves the outgoing next hop as needed. A longer path repeats this work at each router.
 
-ARP's address cache differs from a switch's table: ARP maps IP to MAC, while a switch learns MAC to port. Basic ARP does not authenticate replies, so incorrect or malicious mappings can disrupt local delivery.
+ARP's address cache differs from a switch's table: ARP maps IP to MAC, while a switch learns MAC to port. A **gratuitous ARP** broadcasts an unsolicited mapping to detect address conflicts or refresh neighbor caches after failover. Basic ARP does not authenticate replies, so incorrect or malicious mappings can disrupt local delivery.
 
 ## RARP: reverse address resolution
 
@@ -70,7 +70,7 @@ RARP reverses the mapping question; it is not reverse DNS. Its local-link operat
 
 **ICMP** carries network-layer control, error and diagnostic messages associated with IP. Examples include Echo Request/Reply, Destination Unreachable and Time Exceeded. `ping` commonly uses echo messages; a router can send Time Exceeded when a hop budget reaches zero.
 
-ICMP is carried by IP and has message types/codes, not TCP/UDP port numbers. It reports some delivery problems but does not make IP reliable or report every lost packet. Packet-size feedback also helps senders avoid packets too large for a path. Blocking all ICMP can therefore break useful network behavior as well as diagnostics.
+ICMP is carried by IP and has message types/codes, not TCP/UDP port numbers. It reports some delivery problems but does not make IP reliable or report every lost packet. `traceroute` sends probes starting at TTL 1 and increments TTL on each round so successive routers answer with Time Exceeded. **Path MTU Discovery** relies on DF=1 plus ICMP "Fragmentation Needed" (or IPv6 "Packet Too Big") so senders avoid packets too large for a path. Blocking all ICMP can therefore break useful network behavior as well as diagnostics.
 
 ## IGMP: Internet Group Management Protocol
 
@@ -82,7 +82,9 @@ IGMP does not calculate the complete multicast distribution route between router
 
 An **IPv4 address** is a 32-bit logical address usually assigned to a network interface. A prefix identifies the network portion; the remaining bits locate addresses within that block. The same physical device can have several addresses and interfaces.
 
-An address's assignment can be static or dynamic. Public addresses are globally scoped; private blocks `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16` are reused inside private networks rather than globally routed. Loopback commonly uses `127.0.0.1` within the reserved `127.0.0.0/8`. An address being public does not guarantee that a firewall permits access to it.
+An address's assignment can be static or dynamic. **DHCP** automates host setup over UDP ports 67 and 68 through the four-message **DORA** exchange (**Discover, Offer, Request, Acknowledge**), leasing an IP address along with subnet mask, default gateway and DNS server addresses. Public addresses are globally scoped; private blocks `10.0.0.0/8`, `172.16.0.0/12` and `192.168.0.0/16` are reused inside private networks rather than globally routed. Loopback commonly uses `127.0.0.1` within the reserved `127.0.0.0/8`, `169.254.0.0/16` is IPv4 link-local, and `0.0.0.0` denotes unspecified (in IPv6, `::1` is loopback and `fe80::/10` is link-local). An address being public does not guarantee that a firewall permits access to it.
+
+Because public IPv4 addresses are scarce, **NAT (Network Address Translation)** rewrites packet addresses at a private network boundary. Most home and office routers perform **NAPT / PAT** (port-address translation), keeping a mapping table between `(private IP, private port)` and `(public IP, translated port)` so many internal hosts share one public IPv4 address. Unsolicited inbound connections normally cannot reach an internal host without explicit port forwarding or traversal techniques, and carrier-grade NAT (CGNAT) adds another shared translation layer at an ISP.
 
 ## Address notations
 
@@ -118,7 +120,7 @@ Class E begins with `1111`, covering **240.0.0.0-255.255.255.255** in the histor
 
 **Casting** describes the destination audience of a transmission. **Unicast** sends to one endpoint, as in a client contacting one server. **Broadcast** reaches all members of a broadcast domain; routers normally do not forward local broadcast traffic into unrelated networks.
 
-**Multicast** addresses an interested group, allowing the network to distribute copies where needed. It differs from broadcasting to everyone and from sending a separate unicast to each receiver. IGMP supplies IPv4 membership information, not application content. Ethernet and IP have their own addressing rules, so a link-layer broadcast and an IP broadcast should not be treated as identical fields.
+**Multicast** addresses an interested group, allowing the network to distribute copies where needed. **Anycast** assigns the same IP address to multiple nodes so routing forwards each packet to the topologically nearest instance (widely used by CDNs and DNS root servers). It differs from broadcasting to everyone and from sending a separate unicast to each receiver. IGMP supplies IPv4 membership information, not application content. Ethernet and IP have their own addressing rules, so a link-layer broadcast and an IP broadcast should not be treated as identical fields.
 
 ## Subnetting
 
@@ -141,13 +143,13 @@ The usual host formula `2^(32-prefix) - 2` applies to ordinary IPv4 broadcast su
 
 **Classless addressing** specifies network length explicitly rather than inferring an A/B/C boundary. **CIDR**, Classless Inter-Domain Routing, writes a block with a prefix length, supports allocations fitted to demand and permits aggregation of suitably aligned contiguous blocks.
 
-For example, `192.0.2.0/25` and `192.0.2.128/25` together cover `192.0.2.0/24`. A route to a specific /25 can still override a broader /24 match for destinations inside it. The prefix is part of the routing information, not an extra set of bits appended to the 32-bit address.
+For example, `192.0.2.0/25` and `192.0.2.128/25` together cover `192.0.2.0/24`. Route aggregation (**supernetting**) requires contiguous, power-of-two blocks aligned on a matching prefix boundary, while **VLSM** (variable-length subnet masking) assigns different prefix lengths within a network to fit each subnet's size. A route to a specific /25 can still override a broader /24 match for destinations inside it. The prefix is part of the routing information, not an extra set of bits appended to the 32-bit address.
 
 ## Routing and forwarding
 
 **Routing** determines paths and builds routing information. **Forwarding** applies that information to one packet, selecting an outgoing interface and next hop. Routes can be configured statically or learned dynamically.
 
-IP forwarding normally uses **longest-prefix matching**. For a destination in `10.1.2.0/24`, that route is more specific than `10.0.0.0/8`. A default route, `0.0.0.0/0`, handles destinations without a more-specific match. A router updates hop-limiting fields and constructs a frame for the next link; it does not normally replace the end-to-end IP pair unless translation occurs.
+IP forwarding normally uses **longest-prefix matching**. For a destination in `10.1.2.0/24`, that route is more specific than `10.0.0.0/8`. A default route, `0.0.0.0/0`, handles destinations without a more-specific match. Equal-cost multipath (**ECMP**) distributes flows across tied best next hops. A router updates hop-limiting fields and constructs a frame for the next link; it does not normally replace the end-to-end IP pair unless translation occurs.
 
 ## Flooding
 
@@ -159,11 +161,17 @@ A hop limit bounds lifetime. Source/sequence identifiers and a record of recentl
 
 An **autonomous system**, or routing domain, is a collection of networks under a common routing administration. **Intra-domain routing** selects paths inside it, commonly emphasizing reachability and internal cost. RIP and OSPF are examples of interior protocols.
 
-**Inter-domain routing** exchanges reachability between autonomous systems. Policy matters: a network may prefer a commercial relationship over the physically shortest path. BGP is the standard example. Know the boundary and purpose; detailed configuration or BGP path-selection rules are not needed to explain this distinction.
+**Inter-domain routing** exchanges reachability between autonomous systems. Policy matters: a network may prefer a commercial relationship over the physically shortest path. BGP is the standard example.
+
+| Protocol | Scope and class | Metric / basis | Transport |
+| --- | --- | --- | --- |
+| RIP | Intra-domain, distance vector | Hop count (max 15; 16 = unreachable) | UDP 520 |
+| OSPF | Intra-domain, link state | Link cost (typically bandwidth-based) | IP protocol 89 |
+| BGP | Inter-domain, path vector | AS-PATH and routing policy | TCP 179 |
 
 ## Distance vector routing
 
-**Distance vector routing** lets a router learn destinations, distances and next hops from neighbors. It compares the cost of reaching a destination through each neighbor: **cost to neighbor + neighbor's advertised distance**. The router keeps a best known result and shares updates.
+**Distance vector routing** lets a router learn destinations, distances and next hops from neighbors via the **Bellman-Ford** relation $D_x(y) = \min_v\{c(x,v) + D_v(y)\}$, comparing **cost to neighbor + neighbor's advertised distance**. The router keeps a best known result and shares updates.
 
 If A's link to B costs 1 and B reports distance 2 to D, A has a candidate cost 3 via B. Routers need not store a complete topology, but stale advertisements can create loops after failures. RIP is a classic example using hop counts.
 

@@ -4,7 +4,7 @@ Memory management gives each process a controlled address space while mapping it
 
 ## Memory hierarchy and locality
 
-**Registers → CPU caches → RAM → secondary storage** trades increasing access latency for greater capacity. Caches hold nearby copies of data/instructions; RAM holds resident pages; storage supplies persistent data and backing. This hierarchy benefits from temporal/spatial locality, already explained with working sets in the virtual-memory chapter. Do not confuse a CPU data cache with the TLB, which stores translations.
+**Registers → CPU caches → RAM → secondary storage** trades increasing access latency for greater capacity. Caches hold nearby copies of data/instructions; RAM holds resident pages; storage supplies persistent data and backing. This hierarchy benefits from temporal/spatial locality, already explained with working sets in the virtual-memory chapter. Do not confuse a CPU data cache with the TLB, which stores translations. CPUs move data in fixed-size **cache lines** (typically 64 bytes), so unrelated variables sharing one line and modified by different cores trigger **false sharing**, hurting multicore performance.
 
 ## Allocation and fragmentation
 
@@ -22,10 +22,13 @@ A 175 KiB allocation needs 4 frames, leaving 25 KiB inside its last page.
 | Hole-selection policy | Choice | Trade-off |
 | --- | --- | --- |
 | First Fit | First sufficiently large hole in search order | Usually quick, leaves holes near the beginning |
+| Next Fit | First sufficiently large hole starting where the previous search stopped | Avoids rescanning the front, can spread allocations more evenly |
 | Best Fit | Smallest hole that fits | Minimizes immediate leftover, may create many tiny holes |
 | Worst Fit | Largest available hole | Leaves a large remainder, can consume scarce large holes |
 
 For holes `[100,500,200,300,600] KiB`, a 212 KiB request selects 500 by First Fit, 300 by Best Fit and 600 by Worst Fit. No policy is universally best. **Compaction** moves allocated regions together to merge holes; it costs movement and requires relocatability. Classic **swapping** moves whole processes out/in; modern usage often refers to paging anonymous memory to swap storage.
+
+Inside a kernel, two specialized allocators complement paging. The **buddy allocator** splits power-of-two regions and merges adjacent free buddies quickly, trading modest internal fragmentation for fast coalescing. The **slab allocator** (such as Linux `slub`) caches pools of fixed-size kernel objects (like task structs and inodes) on top of page frames, minimizing both internal fragmentation and repeated initialization cost.
 
 ## Memory protection: base-limit and page permissions
 
@@ -39,7 +42,7 @@ Paging divides virtual memory into fixed-size **pages** and RAM into same-sized 
 
 ## Segmentation
 
-Segmentation uses variable-size logical regions such as code and stack, each with base and limit. It supports logical protection/sharing but suffers external fragmentation. Modern general-purpose systems primarily rely on paged virtual memory; an address-space diagram's logical “segments” does not imply hardware segmentation is in use.
+Segmentation uses variable-size logical regions such as code and stack, each with base and limit. It supports logical protection/sharing but suffers external fragmentation. Modern general-purpose systems primarily rely on paged virtual memory (on x86-64, most segment bases are flattened to zero, leaving `FS`/`GS` for thread-local storage); an address-space diagram's logical “segments” does not imply hardware segmentation is in use.
 
 ## Paged segmentation
 
@@ -78,11 +81,11 @@ A page-table entry commonly contains frame information and present, writable, us
 
 ## Page tables and the TLB
 
-A 32-bit virtual space with 4 KiB pages has $2^{20}$ possible pages. At 4 bytes per entry, a flat table needs 4 MiB per address space, even when much of it is unused. **Multilevel page tables** divide the VPN into indices and allocate lower-level tables only for populated regions. They save space for sparse spaces at the cost of more lookups on a walk. Huge pages improve TLB reach and reduce table overhead but can increase internal waste and allocation difficulty.
+A 32-bit virtual space with 4 KiB pages has $2^{20}$ possible pages. At 4 bytes per entry, a flat table needs 4 MiB per address space, even when much of it is unused. **Multilevel page tables** divide the VPN into indices and allocate lower-level tables only for populated regions. On 48-bit x86-64, four 9-bit indices (512 eight-byte entries = one 4 KiB page per table) plus a 12-bit offset translate sparse 64-bit spaces without gigantic flat tables. They save space for sparse spaces at the cost of more lookups on a walk. An **inverted page table** instead keeps one entry per physical frame (tagged with PID and VPN), bounding table size by RAM rather than virtual space; it is usually paired with a hash table for lookup, though it complicates shared-memory mappings. Huge pages improve TLB reach (`TLB entries × page size`) and reduce table overhead but can increase internal waste and allocation difficulty.
 
-The **Translation Lookaside Buffer (TLB)** caches translations and permission information, not application bytes. A TLB hit avoids a page-table walk. On a miss, hardware or software consults the page tables; a resident, permitted page can be translated without a page fault. Address-space tags (ASIDs/PCIDs) help keep translations from different processes distinct.
+The **Translation Lookaside Buffer (TLB)** caches translations and permission information, not application bytes. A TLB hit avoids a page-table walk. On a miss, hardware or software consults the page tables; a resident, permitted page can be translated without a page fault. Address-space tags (ASIDs/PCIDs) help keep translations from different processes distinct. **Dynamic linking** relies on paging as well: read-only shared-library code pages (like `libc`) map into multiple processes simultaneously while writable data pages stay private via copy-on-write, unlike **static linking**, which embeds a separate copy in each binary.
 
-Simplified effective access time with TLB lookup `t`, RAM access `m`, hit rate `h`, a single-level table and no page faults/caches: $$\mathrm{EAT}=h(t+m)+(1-h)(t+2m)$$. With `t=1 ns`, `m=100 ns`, `h=.99`, EAT=102 ns. Real processors overlap work and cache page walks, so this is an exercise model, not a hardware timing prediction.
+Simplified effective access time with sequential TLB lookup `t`, RAM access `m`, hit rate `h`, a single-level table and no page faults/caches: $$\mathrm{EAT}=h(t+m)+(1-h)(t+2m)$$. For a $k$-level page table without paging-structure caches, a TLB miss needs $k+1$ memory accesses instead, giving $\mathrm{EAT}=h(t+m)+(1-h)(t+(k+1)m)$. With `t=1 ns`, `m=100 ns`, `h=.99` on a one-level table, EAT=102 ns. Real processors overlap work and cache page walks, so this is an exercise model, not a hardware timing prediction.
 
 **Interview check:** Does paging remove all fragmentation? No. Base pages avoid external fragmentation for their own frame allocation, but internal waste remains; huge-page allocation and other contiguous requirements can still encounter external fragmentation.
 

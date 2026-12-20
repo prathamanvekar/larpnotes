@@ -1,24 +1,28 @@
 ### Databases and DBMS
-A **database** is an organized collection of related data. A **Database Management System (DBMS)** defines, stores, queries, protects and manages that data. Applications use the DBMS to share information. The DBMS enforces rules and coordinates concurrent changes.
+A **database** is an organized collection of related data, and a **Database Management System (DBMS)** is the software that defines, stores, queries, protects, and manages it. Applications rely on the DBMS to share data safely while it enforces integrity rules and coordinates concurrent changes.
 
 ### File systems vs DBMS
-Files are simple and useful for documents or independent datasets. Separate application files can produce duplicated data, inconsistent formats and difficult recovery. A DBMS manages queries, constraints, access control and transactions in one system. A DBMS also requires administration and computing resources. Not every file needs a database.
+Plain files work well for documents and standalone datasets, but building shared applications directly on separate files leads to duplicated, inconsistent data, awkward ad-hoc querying, weak concurrency isolation, and fragile crash recovery. A DBMS centralizes queries, constraints, access control, and transactions in one system. That comes with real setup, memory, and administrative overhead, so not every file belongs in a database.
 
 ### DBMS vs RDBMS
-An **RDBMS** is a DBMS based on the relational model, usually with tables, relational constraints and SQL. DBMS is the broader category, including document and other models. A display that looks like a table does not prove that the system uses the relational model. These notes use PostgreSQL as the reference SQL dialect and identify important engine differences.
+An **RDBMS** is a DBMS built on the relational model, organizing data into tables with relational constraints and SQL, while **DBMS** is the broader umbrella that also includes document, key-value, wide-column, and graph systems. Showing data in a grid does not by itself make a store relational. These notes use **PostgreSQL** as the reference SQL dialect and call out key differences in other engines such as MySQL.
 
 ### Relations, tuples, attributes and domains
-A **relation** is a set of tuples over named attributes. A **tuple** is a row. An **attribute** is a column. A **domain** defines permitted values, such as positive integer employee IDs. Relations have no defined row order and no duplicate tuples. SQL tables and results can contain duplicates. Constraints or duplicate removal can prevent them.
+In the relational model, a **relation** is a mathematical set of **tuples** (rows) over named **attributes** (columns), where each attribute's **domain** restricts its permitted values (for example, positive integer employee IDs). True relations have no guaranteed row order and no duplicate tuples. SQL tables, by contrast, allow duplicates unless constraints or `DISTINCT` remove them.
 
-A relation's **degree** is its number of attributes. Its **cardinality** is its number of tuples. Employees with six columns and five rows has degree six and cardinality five. This differs from ER relationship cardinality.
+A relation's **degree** is its number of columns, and its **cardinality** is its number of rows. `Employees`, with six columns and five rows, has degree 6 and cardinality 5. (Do not confuse this with *relationship* cardinality in ER modeling, which counts how many entities participate in a link.)
 
 ### Schema vs instance
-A **schema** describes structure and rules, such as Employees(id, name, dept_id, salary, manager_id, email). An **instance** is the data at a particular time. Inserting an employee changes the instance. Adding a column changes the schema.
+A **schema** defines the database's structure and rules, such as `Employees(id, name, dept_id, salary, manager_id, email)`, whereas an **instance** is the actual snapshot of rows stored at a given moment. Inserting an employee updates the instance; adding a column changes the schema.
 
 ### Three-level architecture and abstraction
-The **external level** gives users and applications the views that they need. The **conceptual level** describes the overall logical database and relationships. The **internal level** describes storage and access structures. **Data abstraction** hides lower-level details behind these boundaries.
+The **ANSI/SPARC three-schema architecture** separates databases into three layers so lower-level details stay hidden behind clean boundaries (**data abstraction**):
+
+- **External (view) level:** tailored views exposing only what specific users or applications need.
+- **Conceptual (logical) level:** the overall schema of entities, relationships, and constraints across the database.
+- **Internal (physical) level:** how data is actually laid out on disk, including indexes and access paths.
 
 ### Logical and physical data independence
-**Physical data independence** permits storage changes, such as adding an index, without changing logical tables or application queries. **Logical data independence** permits conceptual schema changes while preserving external interfaces, for example using a compatible view after splitting a table. Logical independence is usually harder to achieve. A schema change does not automatically keep existing applications working.
+**Physical data independence** lets you change storage details (such as adding an index or reorganizing page layout) without rewriting tables or application queries. **Logical data independence** lets you alter the conceptual schema while keeping external views compatible (for instance, exposing a view after splitting a table). Logical independence is harder to achieve because views have to absorb structural and semantic changes, whereas physical tuning leaves the logical schema untouched. Even so, schema changes do not automatically keep every existing application working without careful planning.
 
 Sources: [Database concepts and architecture](https://codex.cs.yale.edu/avi/db-book/slides-dir/index.html), [PostgreSQL concepts](https://www.postgresql.org/docs/15/tutorial-concepts.html).

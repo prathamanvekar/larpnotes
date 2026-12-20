@@ -6,7 +6,7 @@ A **graph** has vertices and edges. Edges can be directed or undirected, weighte
 An **adjacency list** stores each vertex's neighbors in O(V+E) space and supports O(degree) neighbor scans. An **adjacency matrix** uses O(V²) space and O(1) edge lookup. An undirected adjacency list stores each edge twice. Parallel edges and self-loops can affect cycle detection and must match the problem's assumptions.
 
 ## Breadth-first search
-**BFS** explores increasing edge distance using a FIFO queue. Mark vertices when enqueuing, not when removing them, to avoid repeated queue entries. In an unweighted graph, first discovery gives shortest-path distance: all shorter layers have already been explored. Time is O(V+E), space O(V), excluding the graph.
+**BFS** explores increasing edge distance using a FIFO queue. Mark vertices when enqueuing, not when removing them, to avoid repeated queue entries. In an unweighted graph, first discovery gives shortest-path distance: all shorter layers have already been explored. Time is O(V+E), space O(V), excluding the graph. When edge weights are in `{0, 1}`, **0-1 BFS** uses a deque (pushing weight-0 neighbors to the front and weight-1 neighbors to the back) in $O(V + E)$. For known start and target vertices, **bidirectional BFS** expands from both ends to shrink the explored frontier. **Multi-source BFS** initializes the queue with all starting nodes at distance 0 (as in grid spreading problems).
 
 ```python
 from collections import deque

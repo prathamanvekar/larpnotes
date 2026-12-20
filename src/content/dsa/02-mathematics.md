@@ -36,7 +36,7 @@ def lcm(a, b):
 assert gcd(48, 18) == 6 and lcm(12, 18) == 36
 ```
 
-Python supplies math.gcd and math.lcm. Divide before multiplying in fixed-width languages to reduce overflow risk.
+Python supplies math.gcd and math.lcm. Divide before multiplying in fixed-width languages to reduce overflow risk. The **extended Euclidean algorithm** additionally finds integers $x, y$ satisfying $ax + by = \gcd(a, b)$, which yields modular inverses for any coprime modulus (not just primes).
 
 ### Prime numbers and primality testing
 A **prime** is an integer greater than 1 with exactly two positive divisors. A composite number has a factor at most its square root. Trial division therefore takes O(√n) time and O(1) space.
@@ -77,6 +77,8 @@ assert sieve(10) == [2, 3, 5, 7]
 
 <!-- diagram:sieve -->
 
+For large intervals $[L, R]$ where $R$ is too big for an $O(R)$ array but $R - L$ is small, a **segmented sieve** sieves base primes up to $\sqrt{R}$ and marks only multiples inside $[L, R]$.
+
 ### Modular arithmetic
 For positive $m$, Python returns a remainder in $[0,m)$. Reduce the result after addition, subtraction or multiplication.
 
@@ -87,7 +89,7 @@ For a prime modulus $p$, Fermat's theorem gives $a^{-1} \equiv a^{p-2} \pmod p$ 
 ### Permutations, combinations and counting
 The product rule multiplies the number of choices at each independent stage. The sum rule adds the counts for alternatives that do not overlap. **Permutations** choose ordered selections: n!/(n-r)!. **Combinations** ignore order: n!/(r!(n-r)!). A set of n items has 2ⁿ subsets, including the empty subset. Repeated items require adjustment. N! overcounts equal items.
 
-Use math.perm(n,r) and math.comb(n,r) for exact integer counts. Factorial tables plus inverse factorials help repeated queries modulo a prime, but require valid inverses. Do not apply that method across factorials divisible by the modulus.
+Use math.perm(n,r) and math.comb(n,r) for exact integer counts. Factorial tables plus inverse factorials help repeated queries modulo a prime, but require valid inverses. Do not apply that method across factorials divisible by the modulus. For prime $p$, **Legendre's formula** counts the exponent of $p$ in $n!$ as $\sum_{k \ge 1} \lfloor n / p^k \rfloor$ (with $p = 5$, this directly counts trailing zeroes of $n!$).
 
 Sources: [Euclid](https://cp-algorithms.com/algebra/euclid-algorithm.html), [Sieve](https://cp-algorithms.com/algebra/sieve-of-eratosthenes.html), [Python mathematics](https://docs.python.org/3/library/math.html).
 

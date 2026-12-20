@@ -1,24 +1,26 @@
 ### SQL vs NoSQL and document databases
-**SQL** is a query language commonly used with relational databases. **NoSQL** broadly describes document, key-value, graph and wide-column models. A **document database** groups nested fields and arrays into documents. Relational design represents facts through relations and constraints.
+**SQL** is the query language behind relational databases, whereas **NoSQL** covers four broad non-relational models: **document** (JSON-like aggregates for catalogs or profiles), **key-value** (low-latency caches and sessions), **wide-column** (high-write time-series or event logs keyed by partition), and **graph** (relationship-heavy traversals like social or fraud networks).
 
-Choose from access patterns, relationships, consistency needs and operations. Relational databases can store JSON and scale horizontally. Some NoSQL databases support multi-record ACID transactions. A flexible document structure does not remove the application's responsibility for schemas and validation.
+Pick based on access patterns, relationships, consistency needs, and operational maturity rather than hype: relational databases handle JSON and scale horizontally too, and some NoSQL systems offer multi-record ACID transactions. Schema flexibility still leaves your application responsible for validation.
 
 ### OLTP vs OLAP
-**OLTP** serves operational transactions, such as placing orders. These transactions often use short reads and writes that affect selected rows. **OLAP** supports analytical scans and aggregates such as monthly sales by region. Row-oriented operational and column-oriented analytical stores are common choices, not rigid definitions.
+**OLTP** powers everyday operational traffic (like placing an order) using short, targeted reads and writes, typically backed by row-oriented storage. **OLAP** powers analytical scans and aggregations (like monthly revenue by region), typically backed by column-oriented storage.
 
 ### Vertical vs horizontal scaling
-**Vertical scaling** adds resources to one machine. **Horizontal scaling** adds machines and distributes work or data. Distribution adds costs for coordination, routing and failure handling. Horizontal scaling is not limited to NoSQL. It does not automatically correct inefficient queries.
+**Vertical scaling** adds CPU, RAM, or disk to one machine; **horizontal scaling** spreads data and load across multiple machines, trading lower per-node limits for extra coordination, routing, and failure-handling complexity. Horizontal scaling is not exclusive to NoSQL, and adding servers rarely rescues a poorly written query.
 
 ### Replication vs sharding
-**Replication** keeps copies for availability, recovery or read capacity. Replication lag and the failover policy affect which data a read sees. **Sharding** divides different data across nodes, such as customer-ID partitions. Cross-shard work and uneven load need planning. A system can both shard and replicate each shard.
+**Replication** copies the *same* data across nodes for high availability, recovery, or read scale (using leader-follower, multi-leader, or leaderless setups). **Synchronous** replication waits for follower acknowledgment (stronger safety, higher write latency), while **asynchronous** replication acknowledges sooner at the risk of losing recent commits on leader failover and **read-your-own-writes** lag on followers.
+
+**Sharding** splits *different* subsets of data across nodes via **range**, **hash** (often **consistent hashing** to minimize reshuffling when nodes change), or **directory** partitioning. Plan ahead for cross-shard joins and **hot shards** (skewed keys like celebrity accounts). Production systems routinely shard *and* replicate every shard.
 
 ### CAP theorem
-During a **network partition**, a distributed system cannot guarantee both linearizable **consistency** and **availability** for every request as CAP defines them. Consistency means a single up-to-date ordering, not ACID validity rules. Availability means requests to non-failing nodes receive responses without waiting indefinitely for the partition to heal.
+During a **network partition**, a distributed store cannot guarantee both linearizable **consistency** (one up-to-date ordering across nodes, distinct from ACID validity rules) and **availability** (every non-failing node answers without waiting for the partition to heal). Contrast **linearizable/strong consistency** with **eventual consistency**, where replicas converge asynchronously after writes stop.
 
-CAP is not simply "pick any two" unrelated features. A partition forces a choice. Reject or delay some operations to preserve a consistent view. Alternatively, allow responses that can disagree. Outside partitions, latency and other trade-offs still exist.
+Rather than "pick any two," CAP says a partition forces a choice between C and A. **PACELC** finishes the thought for healthy operation: if **P**artition, trade **A**vailability vs **C**onsistency; **E**lse, trade **L**atency vs **C**onsistency.
 
 ### Connection pooling
-A **connection pool** reuses a bounded set of established connections. It reduces setup costs and limits server pressure. Requests borrow connections and return them promptly. Complete transactions and reset session state as necessary before reusing a connection. A pool does not make one connection run unlimited independent transactions simultaneously or fix slow queries by itself.
+A **connection pool** reuses a bounded set of open database connections to cut setup overhead and protect the server from connection storms. Always finish transactions and reset session state before returning a connection. Common modes include **session pooling** and **transaction pooling** (returning connections after each transaction saves slots, though `SET` state, temporary tables, and prepared statements need extra care). Size the pool to balance queueing (too small) against CPU/memory contention (too large).
 
 <details><summary>Interview recap</summary><p>Trace a join, including unmatched rows. Explain how COUNT and NOT IN handle NULL. Find a candidate key using closure. Explain the difference between 3NF and BCNF. Identify a cycle in a precedence graph.
 

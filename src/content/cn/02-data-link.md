@@ -1,153 +1,120 @@
 ### Data link layer responsibilities
 
-The **data link layer** carries frames between neighbors on a link or within a bridged LAN. It identifies frame boundaries, supplies link addresses, checks for corruption and coordinates use of a shared medium. Reliable delivery is technology-dependent: detecting a damaged frame does not automatically mean the link retransmits it.
+The **data link layer** carries frames between neighbors on a link or within a bridged LAN. It identifies frame boundaries (**framing** via byte/character stuffing with flag bytes, bit stuffing such as inserting a `0` after five consecutive `1`s, or a length field), supplies link addresses, checks for corruption and coordinates use of a shared medium. Reliable delivery is technology-dependent: detecting a damaged frame does not automatically mean the link retransmits it.
 
-Two questions organize this chapter: **who may transmit now?** and **what happens if a frame is lost or damaged?** Medium-access protocols answer the first. Error detection and ARQ help answer the second.
+Two questions organize this chapter: *who gets to transmit now?* (medium access) and *what happens when a frame is lost or corrupted?* (error detection and ARQ).
 
 ### Random access
 
-**Random access** lets stations compete for a shared channel without a fixed turn schedule. Each decides when to attempt transmission using the protocol's rules. When transmissions interfere, participants can retry after randomized delays, reducing the chance that the same stations collide repeatedly.
-
-Random does not mean there are no rules. ALOHA and CSMA are different rule sets. Contention is simple when traffic is light, but it cannot promise every sender a fixed maximum waiting time under all loads.
+**Random access** lets stations contend for a shared channel without fixed schedules: when collisions occur, nodes back off for randomized delays so they do not keep colliding in lockstep. ("Random" does not mean lawless: ALOHA and CSMA enforce distinct rules, trading simplicity at low load for no hard worst-case wait bound under congestion.)
 
 ### ALOHA
 
-**Pure ALOHA** lets a station transmit whenever it has a frame. It waits for acknowledgement or another indication of success. If no success is observed, it waits a random interval and retransmits.
-
-Two frames collide when their transmissions overlap at the receiver. With equal frame duration `T`, a frame is vulnerable to another start within roughly `T` before or after its own start: a total vulnerable interval of `2T`. Pure ALOHA requires no slot clock, but permits many overlapping attempts. Random backoff reduces repeated collisions. It cannot guarantee none occur.
+In **Pure ALOHA**, a station transmits immediately whenever it has a frame, waits for an acknowledgment, and retries after a random backoff if none arrives. For equal frame length `T`, another frame starting within `T` before or after causes overlap, creating a vulnerable window of **`2T`**. Under Poisson load $G$, throughput is $S = G e^{-2G}$, peaking at $\frac{1}{2e} \approx 18.4\%$ when $G = 0.5$. No slot clock is needed, though heavy contention causes frequent collisions.
 
 <!-- diagram:aloha -->
 
 ### Slotted ALOHA
 
-**Slotted ALOHA** divides time into frame-length slots and permits starts only at slot boundaries. Stations therefore need synchronization. Transmissions in different slots do not partially overlap. Stations choosing the same slot still collide.
-
-For equal-length frames, the vulnerable interval becomes one slot rather than the `2T` interval of pure ALOHA. This improves channel use under the ideal model, but does not assign a particular slot to each station. It is still random access, not scheduled time-division access.
+**Slotted ALOHA** divides time into synchronized frame-length slots so transmissions begin only on slot boundaries, eliminating partial overlaps and cutting the vulnerable window from `2T` to **`T`**. That doubles peak ideal throughput to $S = G e^{-G}$ ($\frac{1}{e} \approx 36.8\%$ at $G = 1$). Remember it is still random access: stations compete for slots rather than owning fixed turns.
 
 
 <!-- diagram:slotted-aloha -->
 
 ### CSMA: carrier sensing before sending
 
-**Carrier Sense Multiple Access** asks a station to listen to the medium before transmitting. If the channel is busy, it defers according to its persistence/backoff rule. This avoids some collisions that ALOHA would allow.
-
-Carrier sensing does not eliminate collisions: signals need time to propagate, so two stations can both sense idle before either hears the other's new transmission. In **1-persistent CSMA**, a waiting station transmits as soon as it senses idle; **nonpersistent CSMA** waits a random interval before sensing again. These illustrate how access policy trades delay against contention.
+**Carrier Sense Multiple Access (CSMA)** listens before transmitting and defers if the medium sounds busy. Collisions still happen because propagation delay lets two distant stations both hear "idle" before either signal arrives. In **1-persistent CSMA**, a waiting node sends the instant the channel clears; in **nonpersistent CSMA**, it waits a random interval before checking again, trading delay for fewer collisions.
 
 <!-- diagram:csma -->
 
 ### CSMA/CD: collision detection
 
-**CSMA/CD** adds collision detection to shared, half-duplex Ethernet. A station senses, transmits when allowed, and monitors for a collision. If one is detected it stops the attempt, sends the required collision indication and backs off before retrying. Binary exponential backoff expands the random waiting range after repeated collisions.
-
-Stopping a damaged attempt early saves channel time. Detection depends on the shared-medium timing assumptions. It is not an end-to-end delivery guarantee. **Modern full-duplex switched Ethernet does not use CSMA/CD**, because its send and receive paths do not contend in this way.
+**CSMA/CD** (used on legacy half-duplex Ethernet) listens *while* transmitting: on detecting a collision, the sender aborts early, sends a jam signal, and retries using **binary exponential backoff** (widening the random window after each collision). To detect a worst-case collision before finishing, a frame must stay on the wire for at least one round trip: $T_{\mathrm{trans}} \ge 2\,T_{\mathrm{prop}}$, giving $L_{\min} \ge 2\,T_{\mathrm{prop}} \cdot R$ (64 bytes in classic 10 Mb/s Ethernet). **Modern full-duplex switched Ethernet does not use CSMA/CD** because send and receive paths no longer share a wire.
 
 <!-- diagram:csma-cd -->
 
 ### CSMA/CA: collision avoidance
 
-**CSMA/CA** reduces collision probability before transmission and is associated with Wi-Fi. Stations sense the channel, observe required waiting intervals and use randomized backoff. Link acknowledgements help reveal missing transmissions. Optional RTS/CTS exchanges can reserve an opportunity to send.
+**CSMA/CA** reduces collisions before sending and is the access method used by Wi-Fi. Stations listen to the channel, wait required intervals, and back off randomly before transmitting, while link-level acknowledgments reveal missing frames and optional RTS/CTS exchanges reserve airtime for larger transfers.
 
-A wireless sender cannot reliably detect every collision while transmitting. Hidden stations may also be unable to hear one another even though they share a receiver. Avoidance handles these limitations. It reduces collisions rather than making them impossible. CD means detect an ongoing collision, while CA emphasizes avoiding conflicting attempts.
+Wireless radios cannot reliably detect collisions while transmitting because their own outgoing signal drowns out weaker incoming ones. Two classic problems follow: **hidden stations** cannot hear each other even though both transmit to the same receiver, while an **exposed station** needlessly defers to a neighbor that would not interfere with its own destination. Inter-frame spacings such as **SIFS** and **DIFS** give ACKs higher priority than new transmissions. Together these rules lower collision rates without making them impossible; unlike CSMA/CD, which detects collisions already underway, CSMA/CA works to avoid them beforehand.
 
 <!-- diagram:csma-ca -->
 
 ### Sliding window protocol
 
-A **sliding window protocol** allows several numbered frames to be outstanding before acknowledgements arrive. The sender's window bounds what it may send; ACKs move its lower edge forward and make room for more frames.
+A **sliding window protocol** lets a sender keep several numbered frames in flight before waiting for acknowledgments. The window bounds how many unacknowledged frames may be outstanding, and each arriving ACK slides the lower edge forward to free room for new frames.
 
-Suppose the allowed frames are 0-3. After frame 0 is acknowledged, the window can become 1-4. Compared with waiting after each frame, this keeps a high-delay link busier while bounding outstanding work. **Flow control** protects receiver capacity; **error control** recovers missing or damaged data. Windowing can support both, but they are different purposes.
+For example, if the sender's window covers frames `0`–`3`, acknowledging frame `0` shifts the window to `1`–`4`. Pipelining frames this way keeps high-delay links much busier than sending one frame at a time. Note that windowing can serve two distinct goals: **flow control** prevents overwhelming the receiver's buffer, while **error control** recovers missing or damaged frames.
 
 <!-- diagram:sliding-window -->
 
 ### Stop-and-Wait ARQ
 
-**Stop-and-Wait ARQ** sends one frame, then waits for its ACK before sending another. ARQ means **Automatic Repeat reQuest**: unsuccessful delivery is recovered through retransmission. If the timer expires, the sender resends the frame.
-
-An ACK can be lost even when its frame arrived. Sequence numbers let the receiver recognize the duplicate and acknowledge it again without delivering its contents twice. With one outstanding frame and appropriate lifetime assumptions, alternating sequence numbers 0 and 1 are enough. The simplicity comes at a cost: a long RTT leaves the sender idle between frames.
+**Stop-and-Wait ARQ** (Automatic Repeat reQuest) sends one frame and waits for its ACK before sending the next, retransmitting on timeout. Because an ACK itself can get lost after a frame arrives, alternating sequence numbers `0` and `1` let the receiver spot duplicates and re-ACK without delivering data twice. Its simplicity wastes bandwidth on high-RTT links: ignoring ACK size and processing, ideal utilization is $\eta = \frac{1}{1 + 2a}$ where $a = T_{\mathrm{prop}}/T_{\mathrm{trans}}$ (a window of $W$ frames improves this to $\min\!\left(1, \frac{W}{1 + 2a}\right)$).
 
 <!-- diagram:stop-wait -->
 
 ### Go-Back-N ARQ
 
-**Go-Back-N** permits multiple outstanding frames but normally accepts them in order at the receiver. ACKs are cumulative: they confirm a contiguous sequence of correctly received frames. A missing frame prevents later frames from completing that sequence.
-
-If frame 2 is lost, the receiver discards frames 3 and 4. When the timer for frame 2 expires, the sender retransmits frames 2, 3 and 4. This keeps the receiver simple but wastes bandwidth. With $m$ sequence bits, the sender window can hold at most $2^m - 1$ frames. The unused number prevents ambiguity when the sequence repeats.
+**Go-Back-N** pipelines multiple frames in flight while keeping the receiver simple: it accepts frames strictly in order and replies with **cumulative ACKs**. If frame 2 drops, the receiver discards 3 and 4, forcing the sender to retransmit 2, 3, and 4 on timeout (saving receiver state at the cost of wasted bandwidth). With $m$ sequence bits, the sender window caps at $2^m - 1$ so wrapped sequence numbers stay unambiguous.
 
 <!-- diagram:go-back-n -->
 
 ### Selective Repeat ARQ
 
-**Selective Repeat** acknowledges and buffers correctly received frames even when earlier frames are missing. The sender retransmits missing frames selectively, using per-frame tracking/timers as needed. Once a gap is filled, buffered data can be delivered in order.
-
-If frame 2 is lost, the receiver buffers and acknowledges frames 3 and 4. The sender retransmits only frame 2. This saves bandwidth but requires more receiver memory. With $m$ sequence bits, equal sender and receiver windows can each hold at most $2^{m-1}$ frames. This keeps old and new windows separate when sequence numbers repeat.
+**Selective Repeat** buffers out-of-order frames at the receiver so the sender retransmits *only* the missing frame (saving bandwidth at the cost of per-frame timers and receiver buffer memory). Once frame 2 arrives, buffered frames 3 and 4 flush in order. With $m$ sequence bits, window sizes must obey $W_s + W_r \le 2^m$, capping equal windows at $2^{m-1}$ each so old and new sequence cycles never overlap.
 
 <!-- diagram:selective-repeat -->
 
 ### Error handling
 
-**Error handling** detects, corrects or recovers from corrupted, missing and duplicate data. Added redundant bits can reveal corruption. **Forward error correction** supplies enough redundancy to reconstruct certain errors; **ARQ** instead obtains another copy through retransmission.
-
-Detection has limits: different data can produce the same check value. ACKs, sequence numbers and timers address loss and duplication in addition to corruption. A CRC is not encryption, and an ACK protocol does not itself correct the bits of a damaged frame.
+**Error handling** protects against corrupted, lost, or duplicated frames: **forward error correction (FEC)** adds enough redundancy to fix certain errors directly, while **ARQ** detects errors and requests retransmission. No check detects *every* possible corruption, CRCs are not encryption, and ACKs handle loss rather than repairing damaged bits.
 
 ### Parity check
 
-A **parity check** adds a bit so the total number of 1s is even or odd. With even parity, data `1011` contains three 1s, so its parity bit is 1. A single flipped bit makes the total odd and reveals an error.
-
-Simple parity detects any odd number of bit flips but can miss an even number. It does not identify which bit was wrong. More redundancy, such as the overlapping parity groups of a Hamming code, is needed to locate a single-bit error.
+A **parity bit** makes the total count of `1`s even (or odd): under even parity, `1011` gets bit `1`. It catches any odd number of bit flips, misses even counts, and cannot tell *which* bit flipped.
 
 ### Hamming codes
 
-A **Hamming code** adds overlapping parity checks so the pattern of failed checks identifies a single erroneous bit. In Hamming(7,4), four data bits use parity positions 1, 2 and 4, leaving positions 3, 5, 6 and 7 for data. Number positions from left to right in this example and use even parity:
+A **Hamming code** overlaps multiple parity checks so the pattern of failed checks pinpoints a single flipped bit. In **Hamming(7,4)** (positions numbered left to right, even parity), parity bits sit at positions `1`, `2`, and `4`, leaving `3, 5, 6, 7` for data: check 1 covers `1,3,5,7`, check 2 covers `2,3,6,7`, and check 4 covers `4,5,6,7`. If bit 6 flips, checks 2 and 4 fail while check 1 passes, producing syndrome `110` (= 6) so flipping bit 6 repairs the error.
 
-
-Check 1 covers positions 1,3,5,7. Check 2 covers 2,3,6,7. Check 4 covers 4,5,6,7. If bit 6 flips, checks 2 and 4 fail while check 1 passes. The syndrome is binary `110`, identifying position 6. Flip it back to correct the single error.
-
-The basic code corrects one-bit errors. It must not be assumed to safely correct arbitrary multiple errors. Adding an overall parity bit gives the familiar extended single-error-correction/double-error-detection form.
+In general, a code with minimum **Hamming distance** $d_{\min}$ can **detect** up to $d_{\min} - 1$ bit errors and **correct** up to $\lfloor(d_{\min} - 1)/2\rfloor$ bit errors (adding one overall parity bit gives SECDED: single-error correction, double-error detection).
 
 <!-- diagram:hamming -->
 
 ### Checksum
 
-A **checksum** is a compact arithmetic summary sent with data and recomputed by the receiver. The Internet checksum adds 16-bit words using one's-complement addition, including end-around carry, then complements the sum. If a carry goes beyond sixteen bits, add it back into the low sixteen bits before complementing.
-
-For words `0x1234` and `0x0001`, the sum is `0x1235`. The checksum is `0xEDCA`. Adding all three yields `0xFFFF`, the expected all-ones result. This catches many errors, but some changes cancel out. It is an accidental-corruption check, not protection against an attacker who can alter both data and checksum.
+The **Internet checksum** sums 16-bit words using one's-complement addition (wrapping carries beyond 16 bits back into the low end) and flips all bits. For `0x1234` and `0x0001`, the sum is `0x1235` and the checksum is `0xEDCA`; adding all three at the receiver yields `0xFFFF`. It catches accidental errors cheaply, yet certain edits cancel out and it offers zero defense against an attacker.
 
 ### CRC: cyclic redundancy check
 
-A **CRC** treats a bit string as a polynomial and appends the remainder from division by an agreed generator. Computation uses XOR rather than ordinary subtraction with carries. The receiver checks the received sequence using the same generator.
-
-In a small teaching example, data `1101` and generator `1011` require three appended zeros. XOR division of `1101000` gives remainder `001`, so transmit `1101001`. Dividing that codeword by `1011` gives zero remainder. A nonzero remainder indicates corruption. Zero is not a guarantee against every possible error. CRCs are especially useful for detecting bursts and are used in Ethernet's frame check sequence.
+A **CRC** treats bits as polynomials and appends the remainder from XOR division (no carries) by an agreed generator, which the receiver divides again looking for remainder zero. For data `1101` and generator `1011`, appending three zeros (`1101000`) gives remainder `001`, so the sender transmits `1101001`. CRCs excel at catching burst errors (such as Ethernet's FCS), though a zero remainder can never guarantee zero errors mathematically.
 
 ### Ethernet
 
-**Ethernet** is a family of LAN technologies defining link framing and physical communication. A frame carries destination/source MAC addresses, a type/length field, payload and a frame check sequence. A common MAC address is 48 bits. It supports local delivery rather than Internet routing.
+**Ethernet** is a family of LAN technologies defining link framing and physical signaling for local delivery rather than Internet routing. Each frame carries 48-bit destination and source MAC addresses, a type/length field, payload, and a frame check sequence (FCS).
 
-An Ethernet switch learns **source MAC → ingress port** and forwards according to the **destination MAC**. Known unicasts use the learned port. Unknown unicasts and broadcasts are flooded within the VLAN. A switch does not normally replace the frame's MAC pair. Modern switched full-duplex links avoid the collisions of old shared Ethernet. Broadcast domains remain a separate concern from collision domains.
+An Ethernet switch learns each sender's **source MAC → ingress port** mapping and forwards frames based on the **destination MAC**, leaving the MAC addresses unchanged. Known unicast destinations go out only their learned port, whereas unknown unicasts and broadcasts are flooded within the VLAN. Full-duplex switched links eliminate the shared-medium collisions of legacy Ethernet. Collision domains and broadcast domains are still separate: **VLANs** (IEEE 802.1Q tags) split a switch into distinct broadcast domains, and the **Spanning Tree Protocol (STP)** blocks redundant links to prevent layer-2 loops and broadcast storms.
 
 ### Token Bus
 
-**Token Bus** is a historical controlled-access LAN design, standardized as IEEE 802.4, with a physical bus and a **logical ring** of stations. A special control frame, the token, passes to the next logical participant. Its holder may transmit for a bounded opportunity.
-
-The token determines whose turn it is, rather than stations competing randomly. The logical successor need not be the next device along the cable. Token maintenance and station membership add complexity. It is important to distinguish token-based access from CSMA, even though both can use shared media.
+**Token Bus** (IEEE 802.4) is a historical controlled-access LAN wired as a physical bus whose stations form a **logical ring**. A control frame called the **token** circulates to each station's logical successor (which need not be its physical neighbor on the cable), granting a bounded turn to transmit. Unlike CSMA, where nodes contend randomly on shared media, token passing coordinates access explicitly at the cost of extra overhead to maintain the token and handle stations joining or leaving.
 
 ### Token Ring
 
-**Token Ring**, associated with IEEE 802.5, gives transmission permission through a token circulating around a logical ring. A sender uses its turn to inject a frame. The destination copies it and the sender removes the returning frame according to the protocol.
-
-Token passing avoids ordinary data-frame collisions among compliant stations, but token loss and failures require recovery mechanisms. The physical wiring can be a star through a central access unit while the logical path is still a ring. This is a historical alternative to Ethernet, not the mechanism used by ordinary modern Ethernet switches.
+**Token Ring** (IEEE 802.5) likewise passes a token around a logical ring to grant permission to send. A station transmits its frame during its turn, the destination copies it, and the sender removes the frame once it returns around the loop. Although physical wiring often forms a star through a central access unit, traffic still follows a logical ring. Token passing prevents ordinary data-frame collisions among compliant nodes, though it needs recovery procedures for lost tokens and failed stations, and it remains a historical alternative rather than how modern Ethernet switches operate.
 
 ### FDDI: Fiber Distributed Data Interface
 
-**FDDI** is a historical 100 Mb/s token-passing network commonly using optical fiber and dual counter-rotating rings. It was used for campus/backbone connections where distance and resilience mattered.
-
-The secondary ring provides redundancy: suitable nodes can wrap connections around a failure to keep a usable path. Redundancy does not mean every possible combination of faults is survivable. FDDI shares token-controlled access with Token Ring, but differs in standards, media and dual-ring architecture.
+**FDDI** is a historical 100 Mb/s token-passing network built primarily on optical fiber for campus and backbone links where range and resilience mattered. Unlike Token Ring's single loop, FDDI uses **dual counter-rotating rings**: if one link fails, neighboring nodes can wrap traffic onto the secondary ring to maintain a working path (though multiple simultaneous faults can still partition it).
 
 ### Manchester encoding
 
-**Manchester encoding** represents each data bit using a transition in the middle of its bit interval. This regular transition helps the receiver recover timing even during a long run of identical data bits.
+**Manchester encoding** places a voltage transition in the middle of every bit interval so the receiver can stay synchronized even through long runs of identical bits. Under the convention **0 = high-to-low** and **1 = low-to-high**, the bits `101` encode as `LH | HL | LH` across successive half-bit intervals, with extra boundary transitions inserted whenever needed. Because textbooks sometimes flip this polarity, always state which convention you are using before drawing a waveform.
 
-Using the convention **0 = high-to-low** and **1 = low-to-high**, data `101` becomes `LH | HL | LH` in successive half-bit levels. The mid-bit transition carries the bit value. Boundary transitions may also occur. Some sources use the opposite bit convention, so state yours before drawing a waveform. Manchester uses more signaling bandwidth than a simple one-level-per-bit encoding. It is line coding, not encryption.
+**Differential Manchester** keeps the mid-bit clock transition but encodes `0` or `1` by whether a transition occurs at the start of the bit interval, making it immune to swapped wire polarity. Manchester is purely line coding (not encryption) and uses more signaling bandwidth than simple one-level-per-bit schemes.
 
-<details><summary>Check yourself: why does Selective Repeat need more receiver memory?</summary><p>It keeps later frames while waiting for a missing earlier frame. Go-Back-N's basic receiver discards those later frames, saving buffer/state at the cost of repeating their transmission.</p></details>
+<details><summary>Check yourself: why does Selective Repeat need more receiver memory?</summary><p>Because it buffers out-of-order frames waiting behind a missing one so the sender retransmits only the gap. Basic Go-Back-N discards those later frames instead, saving buffer space at the cost of extra retransmissions.</p></details>
 
 Sources: [links and encoding](https://intronetworks.cs.luc.edu/current2/html/links.html), [token networks and other LANs](https://intronetworks.cs.luc.edu/current2/html/otherLANs.html), [Internet checksum](https://www.rfc-editor.org/rfc/rfc1071.html), [Hamming checks](https://www.cs.cornell.edu/courses/cs414/2007su/slides/hamming.html), [token-access mechanisms](https://cspages.ucalgary.ca/~unger/441/lectures/4.2/index.htm), [Ethernet switching](https://www.cloudflare.com/learning/network-layer/what-is-a-network-switch/).

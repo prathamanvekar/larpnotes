@@ -1,51 +1,57 @@
 ### Indexes and table scans
-An **index** is a data structure that helps a database find matching rows without scanning the entire table. A **full table scan** checks every row for a match. An index lookup uses a search key to locate the relevant rows. In some cases, the index itself supplies the data. The database engine determines when this is possible. Indexes use storage and cache space. Maintaining them can slow down writes. Indexes do not make every query faster.
+An **index** is an auxiliary structure that locates matching rows quickly instead of running a **full table scan** across every row. If an index already contains every column a query needs (**covering index**, via `INCLUDE` in PostgreSQL/SQL Server), the engine can run an **index-only scan** and skip table pages altogether. Because indexes consume disk/cache space and slow down writes, adding them only pays off for queries that actually benefit.
 
 <!-- diagram:db-index-scan -->
 
 ### Primary vs secondary indexes
-In textbook file organization, a **primary index** follows the primary search key of an ordered file. A **secondary index** uses another search key. Products also use "primary index" for the primary-key index. State the meaning: a PostgreSQL primary-key index does not physically order its table automatically.
+In textbook terminology, a **primary index** is built on the sort key of an ordered data file, while a **secondary index** uses any other column. Real engines often use "primary index" loosely to mean the primary-key index (a PostgreSQL primary-key index does not keep the table physically sorted).
 
 ### Clustered vs non-clustered indexes
-A **clustered organization** arranges table data by a chosen key order. A **non-clustered index** is separate and contains row locators. One table has one physical order at a time but can have many access paths. Implementations differ. PostgreSQL stores tables separately from indexes. CLUSTER reorders a table once. Later writes do not automatically maintain that order. Another engine's clustered-primary-key behavior is not universal.
+A **clustered** table stores its rows physically ordered by the index key (only one physical order per table), whereas a **non-clustered** index lives separately and stores row locators. **MySQL InnoDB** clusters rows right inside its primary-key B+ tree, so secondary indexes store the PK and do a second lookup back into that tree. **PostgreSQL** stores rows in an unordered heap where every index points to a physical tuple ID (`ctid`); running `CLUSTER` sorts the table once without preserving that order on future writes.
 
 ### Dense vs sparse indexes
-A **dense index** covers every search-key occurrence, possibly grouping locators for duplicate values. A **sparse index** covers selected keys/pages and relies on appropriate ordering to search onward between entries. It is not a smaller equivalent that works equally well on an unordered file.
+A **dense index** has an entry for every search-key value, while a **sparse index** stores entries only for selected keys or pages and scans locally from there (requiring the underlying file to be sorted by that key).
 
 ### Single-column, composite and unique indexes
-A **single-column index** uses one key; a **composite index** uses ordered key columns. A **unique index** also enforces the engine's uniqueness rules. PostgreSQL supports PRIMARY KEY/UNIQUE with unique indexes; it does not automatically index referencing foreign-key columns.
+Indexes can cover one column (**single-column**), an ordered tuple of columns (**composite**), or only rows matching a predicate (**partial index**, `CREATE INDEX ... WHERE ...`). A **unique index** enforces uniqueness alongside lookup speed. Note that PostgreSQL creates unique indexes for `PRIMARY KEY` and `UNIQUE` automatically, *not* for foreign-key columns.
 
 ```sql
 CREATE INDEX employees_dept_salary_idx ON Employees (dept_id, salary);
 ```
 
 ### Composite column order
-An ordered (dept_id, salary) index groups by department, then salary within it. Department equality followed by a salary range is a natural fit. A salary-only condition often benefits less. Access optimizations depend on the database engine and version. Some optimizations can use later columns without a condition on the first column.
+By the **leftmost prefix rule**, an ordered `(dept_id, salary)` index groups by `dept_id`, then `salary` within it, directly serving filters on `(dept_id)` or `(dept_id, salary)`. Place **equality columns before range columns** (often summarized as **ESR: Equality, Sort, Range**): `dept_id = 10 AND salary >= 80` fits naturally, while a `salary`-only condition benefits far less unless the engine uses an optimization such as index skip scan.
 
 ### Selectivity and useful indexes
-**Selectivity** describes how strongly a predicate narrows data. A highly selective filter returns relatively few rows. A low-cardinality boolean index can still help a rare-value predicate. Indexes often help selective filters, suitable joins and ordering aligned with their keys.
+**Selectivity** measures how narrowly a filter shrinks the table: high selectivity means very few matching rows. Even a low-cardinality boolean column can benefit from indexing (or a partial index) if one value is rare.
 
 ### B-tree vs B+ tree
-A **B-tree** is a balanced multiway search tree. Each node can have many children. This reduces the number of pages that a search visits. In the textbook distinction, record references may appear in internal nodes as well as leaves. A **B+ tree** keeps record or data references at its leaves. Internal separator keys guide searches. Links between leaves support ordered traversal. Product names differ. PostgreSQL's B-tree index belongs to this broad family of balanced trees.
+A **B-tree** is a balanced multiway search tree whose wide nodes keep height at $O(\log_b N)$, finding a row among millions in roughly 3 to 4 page reads (with upper levels usually cached in RAM). Textbooks distinguish classic B-trees (which store row pointers in internal nodes too) from **B+ trees** (which store row pointers *only* in linked leaf nodes). Databases favor B+ trees because internal nodes hold just separator keys and child pointers (higher **fan-out**, shorter height, fewer I/Os) and linked leaves make range scans sequential. Watch out for random insert keys like UUIDv4, which trigger frequent **page splits** and fragmentation compared with sequential keys or UUIDv7. (PostgreSQL labels its implementation "B-tree" even though it belongs to this B+ tree family.)
 
 ### B+ tree search and range queries
-For key 35, use the root separators to select a child. Continue to a leaf. Then find the entry. For a range 25 through 45, find the starting leaf and follow leaf links until exceeding the end. Balanced height and several keys per node suit page-oriented storage. Separator keys are not additional table records.
+To find key `35`, compare against separator keys from the root down until reaching the target leaf. For a range like `25` to `45`, descend to `25`'s leaf once and walk the horizontal leaf links until passing `45`.
 
 <!-- diagram:db-btree -->
 
 ### Hash indexes and limitations
-A **hash index** maps equality keys to buckets. It supports appropriate equality lookups but does not preserve order for ordinary range scans or ORDER BY. Tree indexes support ordered/range access as well as equality. Collisions still require key checks. Hashing does not remove every search cost.
+A **hash index** hashes equality keys straight to buckets, giving fast exact-match lookups while losing key order (so it cannot serve range scans or `ORDER BY`, and hash collisions still require verifying the key). For complex types, PostgreSQL adds specialized indexes such as **GIN** (inverted index for JSONB, arrays, and full-text search) and **GiST** (spatial and range queries).
 
 ### Why the optimizer may skip an index
-A scan can be cheaper on a tiny table or when most rows qualify. Statistics, estimated random I/O, column order and incompatible expressions affect the choice. An index on a column does not automatically support every function of that column. Indexing every column adds write and storage costs. It does not guarantee useful plans. Choose indexes from measured query patterns.
+A sequential scan often wins on tiny tables or low-selectivity filters where most rows match anyway. Other common index blockers include stale statistics, mismatched composite column order, leading wildcards (`LIKE '%abc'`), implicit type mismatches (text vs integer), and **non-sargable** predicates wrapping the column in a function (`WHERE LOWER(email) = 'a@b.com'` or `WHERE YEAR(created_at) = 2025`, which need either a range rewrite or an expression index).
 
 ### Reading EXPLAIN
-**EXPLAIN** reports the chosen plan and its estimates. Check the scan type, join strategy, row counts and filters. Costs are model units, not milliseconds. **EXPLAIN ANALYZE** executes the statement and reports the actual work. Be careful with statements that change data.
+`EXPLAIN` shows the optimizer's chosen plan and cost estimates (model units, not milliseconds). Check the scan type, row estimates, and filters, along with the join strategy:
+
+- **Nested Loop:** small outer input paired with indexed inner lookups.
+- **Hash Join:** large, unsorted equijoins.
+- **Sort-Merge Join:** pre-sorted inputs or queries needing sorted output.
+
+`EXPLAIN ANALYZE` actually executes the query to report real timings and row counts, so wrap data-modifying statements inside a rolled-back transaction.
 
 ```sql
 EXPLAIN SELECT id FROM Employees WHERE dept_id = 10 AND salary >= 80;
 ```
 
-Our five-row sample may correctly choose a sequential scan despite an index. A tiny example does not prove an index is faster, and a particular plan should not be promised across workloads.
+On our five-row table, the planner will sensibly pick a sequential scan even with an index present, so never judge indexing strategy from tiny samples.
 
 Sources: [Index types](https://www.postgresql.org/docs/15/indexes-types.html), [Composite indexes](https://www.postgresql.org/docs/15/indexes-multicolumn.html), [EXPLAIN](https://www.postgresql.org/docs/15/using-explain.html), [CLUSTER](https://www.postgresql.org/docs/15/sql-cluster.html).

@@ -1,7 +1,7 @@
 # Prefix and suffix
 
 ## Prefix sums and range queries
-A **prefix sum** stores the sum before each boundary. With pref[0]=0, the half-open range [left,right) sums to pref[right]-pref[left]. Construction takes O(n) time and O(n) space. Each static query takes O(1). A point update changes many later prefix values, so this structure suits mostly unchanged data.
+A **prefix sum** stores the sum before each boundary. With pref[0]=0, the half-open range [left,right) sums to pref[right]-pref[left]. Construction takes O(n) time and O(n) space. Each static query takes O(1). For **subarrays summing to K** (even with negative values), count prior prefix sums equal to `current - k` using a hash map initialized with `{0: 1}`. In 2D, build `pref[r][c]` for `[0,r) × [0,c)` and compute rectangle `[r1,r2) × [c1,c2)` by inclusion-exclusion: `pref[r2][c2] - pref[r1][c2] - pref[r2][c1] + pref[r1][c1]`. A point update changes many later prefix values, so this structure suits mostly unchanged data.
 
 ```python
 def prefix_sums(a):

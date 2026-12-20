@@ -21,7 +21,7 @@ assert chained_buckets([1, 5, 9])[1] == [1, 5, 9]
 ```
 
 ## Open addressing and linear probing
-**Open addressing** stores keys in the table itself. **Linear probing** checks successive slots after a collision, wrapping at the end. Search stops at a truly empty slot. Deletion needs a tombstone or repair; replacing a removed key with an empty slot can hide later keys. Probing can form clusters. Keep spare slots and limit the load factor.
+**Open addressing** stores keys in the table itself. **Linear probing** checks successive slots after a collision, wrapping at the end. Search stops at a truly empty slot. Deletion needs a tombstone or repair; replacing a removed key with an empty slot can hide later keys. Linear probing can produce **primary clustering** (long contiguous runs); **quadratic probing** avoids primary clustering but introduces secondary clustering, and **double hashing** diversifies probe steps with a second hash. Keep spare slots and limit the load factor. In C++ or Java, `%` can return negative indices, so normalize before indexing.
 
 This teaching set accepts integer keys and uses key % capacity. It keeps load at most one half and has no deletion operation. The membership and insertion scans have expected constant cost with well-distributed keys, but O(n) worst-case cost. Resizing rehashes keys because their slot depends on capacity. It is not Python's dict implementation.
 
@@ -62,7 +62,7 @@ assert 9 in table and 2 not in table and len(table.table) == 8
 ```
 
 ## Load factor and resizing
-The **load factor** is stored items divided by bucket count. Growing and rehashing costs O(n), but geometric growth spreads this cost across updates. Hash-table updates are expected amortized O(1) under suitable assumptions. These are not worst-case guarantees. Python uses its own open-addressed dictionary design; this chapter's linear-probing model is not a specification of CPython internals.
+The **load factor** is stored items divided by bucket count. Growing and rehashing costs O(n), but geometric growth spreads this cost across updates. Hash-table updates are expected amortized O(1) under suitable assumptions. These are not worst-case guarantees. Python uses its own open-addressed dictionary design (preserving insertion order since Python 3.7 and randomizing string hashes per process to defend against hash-collision attacks); this chapter's linear-probing model is not a specification of CPython internals.
 
 
 **Two Sum: earlier keys - selected execution states**

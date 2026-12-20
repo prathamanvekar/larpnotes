@@ -1,7 +1,7 @@
 # Tries
 
 ## Trie structure and insertion
-A **trie** stores keys along character paths. A terminal marker distinguishes a complete word from a prefix. Inserting or searching a word of length L takes expected O(L) with dictionary child maps. Space is O(S) nodes for total inserted characters S, with additional dictionary overhead. Shared prefixes reduce duplicated paths.
+A **trie** stores keys along character paths. A terminal marker distinguishes a complete word from a prefix. Inserting or searching a word of length L takes expected O(L) with dictionary child maps. Space is O(S) nodes for total inserted characters S, with additional dictionary overhead (fixed arrays such as `[None] * 26` trade unused slots for faster indexing on small alphabets). Shared prefixes reduce duplicated paths; **compressed tries (radix/Patricia trees)** collapse single-child chains to cut memory further.
 
 ```python
 class Trie:

@@ -17,11 +17,13 @@ A **prime attribute** belongs to at least one candidate key. A **non-prime attri
 ## Attribute closure and a candidate key
 The **closure** X⁺ contains all attributes determined by X using the supplied FDs. For R(A,B,C,D), assume A → B and BC → D. Start (AC)+ = {A,C}; add B using A → B, then D using BC → D. AC determines R, so it is a super key. A⁺ = {A,B} and C⁺ = {C} do not cover R, making AC minimal and therefore a candidate key. Since A and C cannot be derived from other attributes, every key must contain them; AC is the only candidate key here.
 
+Use **Armstrong's axioms** (sound and complete) to derive implied FDs: **reflexivity** (Y ⊆ X ⇒ X → Y), **augmentation** (X → Y ⇒ XZ → YZ) and **transitivity** (X → Y, Y → Z ⇒ X → Z), plus derived rules (union, decomposition, pseudotransitivity). To find all candidate keys quickly, group attributes into three sets: attributes appearing *only on the LHS or nowhere* must belong to every key; attributes appearing *only on the RHS* never belong to any minimal key; test combinations with the remaining attributes. A **canonical (minimal) cover** simplifies an FD set into singleton RHSs with no extraneous LHS attributes and no redundant FDs.
+
 ## Redundancy and modification anomalies
 **Normalization** organizes relations around dependencies to reduce avoidable duplication. Repeated department names create an **update anomaly** when copies disagree. An **insertion anomaly** prevents recording a department until an enrollment exists. A **deletion anomaly** loses the last department fact when its final enrollment is removed.
 
 ## First Normal Form (1NF)
-**1NF** requires a single value from each attribute's domain, without repeating groups in the relational representation. Atomicity is relative to the domain; it does not mean text can never contain spaces.
+**1NF** requires a single atomic value from each attribute's domain, without repeating groups (including comma-separated lists or multi-column `phone1, phone2` groups) in the relational representation. Atomicity is relative to the domain; it does not mean text can never contain spaces.
 
 Begin with Student(id, name, dept_id, dept_name, courses=[(course_id, grade), ...]). Represent one enrollment per row to reach 1NF:
 
@@ -52,13 +54,23 @@ For Teaching(student, course, instructor), assume (student, course) → instruct
 
 Split InstructorCourse(instructor, course) and StudentInstructor(student, instructor). This is a lossless BCNF decomposition. The original rule that each student has only one instructor per course cannot be checked using those tables' local keys alone, illustrating lost dependency preservation.
 
+| Form | Core rule | Always lossless? | Always dependency-preserving? |
+| --- | --- | --- | --- |
+| 1NF | Atomic values, no repeating groups | N/A | N/A |
+| 2NF | 1NF + no partial dependency of non-prime on candidate key | Yes | Yes |
+| 3NF | 2NF + every non-trivial X → A: X superkey or A prime | Yes | Yes |
+| BCNF | Every non-trivial X → A: X superkey | Yes | Not always |
+| 4NF | BCNF + no non-trivial multivalued dependency (X ↠ Y) | Yes | Not always |
+
+Beyond BCNF, **4NF** eliminates independent multivalued facts stored in one table (such as `(employee, skill)` and `(employee, language)` creating Cartesian redundancy), and **5NF** (project-join normal form) removes anomalies tied to join dependencies.
+
 ## Lossless decomposition
-A **lossless decomposition** reconstructs exactly the original valid relation through a join, without spurious combinations. For a binary decomposition under FDs, the shared attributes determining one component characterize losslessness with respect to those FDs. Merely splitting a table is not enough.
+A **lossless decomposition** reconstructs exactly the original valid relation through a join, without spurious tuples. Under FDs, splitting R into R1 and R2 is lossless if and only if (R1 ∩ R2) → R1 or (R1 ∩ R2) → R2 (the shared attributes form a super key for at least one side). Merely splitting a table is not enough.
 
 ## Dependency preservation
 **Dependency preservation** means the original FDs can be enforced through individual decomposed relations without joins to check them. It differs from losslessness. A suitable 3NF decomposition can provide both; BCNF decomposition may sacrifice preservation.
 
 ## Normalization vs denormalization
-**Denormalization** intentionally stores derived or repeated data to meet a measured read-performance need. It adds update/refresh responsibilities and inconsistency risk. Start with a correct logical design, then justify redundancy through workload measurements. More joins do not automatically make normalization too slow.
+**Denormalization** intentionally stores derived or repeated data (such as a cached `order_total` or `follower_count`) to meet a measured read-performance need. It adds update/refresh responsibilities and inconsistency risk. OLTP schemas typically target 3NF/BCNF for clean writes, whereas OLAP warehouses (star and snowflake schemas) intentionally denormalize for analytical reads. Start with a correct logical design, then justify redundancy through workload measurements. More joins do not automatically make normalization too slow.
 
 Sources: [Relational design](https://codex.cs.yale.edu/avi/db-book/slides-dir/index.html), [Normal-form definitions](https://www.cs.gordon.edu/courses/cs352/lectures-2008/Normalization.pdf).

@@ -1,6 +1,6 @@
 
 ### Bitwise operators and shifts
-Bitwise **AND** (&), **OR** (|), **XOR** (^) and **NOT** (~) operate on individual bits. A left shift x << k multiplies a nonnegative x by 2ᵏ. Right shift divides by 2ᵏ with floor rounding. Python shifts negative integers arithmetically and models bitwise operations with unlimited sign extension. Thus ~x equals -x-1, not a fixed-width complement. For width w, mask with (1 << w)-1.
+Bitwise **AND** (&), **OR** (|), **XOR** (^) and **NOT** (~) operate on individual bits. A left shift x << k multiplies a nonnegative x by 2ᵏ. Right shift divides by 2ᵏ with floor rounding. Signed two's-complement $w$-bit integers span $[-2^{w-1}, 2^{w-1} - 1]$. Python shifts negative integers arithmetically and models bitwise operations with unlimited sign extension. Thus ~x equals -x-1, not a fixed-width complement. For width w, mask with (1 << w)-1.
 
 ### Bit masks: set, clear, toggle and check
 A **mask** selects bit positions. Count bit positions from zero, starting at the right. Require 0 ≤ i < w for fixed-width inputs. The following functions work on nonnegative integers.
@@ -23,7 +23,7 @@ assert toggle_bit(10, 1) == 8 and check_bit(10, 3)
 ```
 
 ### XOR properties
-XOR is associative: grouping does not change the result. It is also commutative: operand order does not change the result. x ^ x = 0 and x ^ 0 = x. XORing all values finds the unique value when every other value occurs exactly twice. It does not solve arbitrary frequency patterns. Prefix XOR answers range XOR queries because a prefix cancels itself.
+XOR is associative: grouping does not change the result. It is also commutative: operand order does not change the result. x ^ x = 0 and x ^ 0 = x. XORing all values finds the unique value when every other value occurs exactly twice. It does not solve arbitrary frequency patterns (for triples, count each bit modulo 3; for two unique values, split by any set bit of their combined XOR via `x & -x`). Prefix XOR answers range XOR queries because a prefix cancels itself.
 
 ```python
 def single_number(values):
@@ -51,7 +51,7 @@ def count_bits(x):
 assert count_bits(13) == 3 and count_bits(0) == 0
 ```
 
-A positive x is a power of two exactly when x & (x-1) == 0. The check that x is positive excludes zero. Masks also represent small subsets. Enumerating all masks takes O(2ⁿ), before processing each subset.
+A positive x is a power of two exactly when x & (x-1) == 0. The check that x is positive excludes zero. `x & -x` isolates the lowest set bit (used in Fenwick trees). Masks also represent small subsets. Enumerating all masks takes O(2ⁿ), before processing each subset; enumerating all submasks of every mask with `sub = (sub - 1) & mask` totals $O(3^n)$.
 
 <!-- diagram:bits -->
 

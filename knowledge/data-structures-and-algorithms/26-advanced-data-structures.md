@@ -91,7 +91,13 @@ assert fw.prefix(4) - fw.prefix(1) == 8
 ```
 
 ## Segment tree vs Fenwick tree
-Fenwick trees are compact and simple for prefix sums and point additions. A range sum subtracts two prefixes. Converting a point assignment to an addition requires its old value. General range queries need an invertible operation for prefix subtraction. A segment tree supports a wider range of associative operations, including range minimum, without such an inverse. Lazy propagation supports some range updates but is outside this implementation's contract.
+Fenwick trees are compact and simple for prefix sums and point additions. A range sum subtracts two prefixes. Converting a point assignment to an addition requires its old value. General range queries need an invertible operation for prefix subtraction. A segment tree supports a wider range of associative operations, including range minimum, without such an inverse. **Lazy propagation** defers range updates at internal nodes and pushes them down only when visited, keeping both range updates and range queries $O(\log n)$ (outside this implementation's contract). For **static** arrays with idempotent operations (`min`, `max`, `gcd`), a **Sparse Table** builds in $O(n \log n)$ and answers range queries in **$O(1)$** with no updates allowed.
+
+| Structure | Build | Point update | Range query | Best suited for |
+| --- | --- | --- | --- | --- |
+| Sparse Table | $O(n \log n)$ | Not supported | $O(1)$ | Static idempotent queries (`min`, `max`, `gcd`) |
+| Fenwick (BIT) | $O(n \log n)$ ($O(n)$ alt) | $O(\log n)$ | $O(\log n)$ | Compact prefix sums and invertible ops |
+| Segment Tree | $O(n)$ | $O(\log n)$ | $O(\log n)$ | Dynamic general associative ops (range updates with lazy) |
 
 
 **Point additions and prefix query - selected execution states**

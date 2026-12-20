@@ -37,7 +37,7 @@ def lcm(a, b):
 assert gcd(48, 18) == 6 and lcm(12, 18) == 36
 ```
 
-Python supplies math.gcd and math.lcm. Divide before multiplying in fixed-width languages to reduce overflow risk.
+Python supplies math.gcd and math.lcm. Divide before multiplying in fixed-width languages to reduce overflow risk. The **extended Euclidean algorithm** also computes integers $x, y$ satisfying $ax + by = \gcd(a, b)$, yielding modular inverses for any coprime modulus rather than only primes.
 
 ## Prime numbers and primality testing
 A **prime** is an integer greater than 1 with exactly two positive divisors. A composite number has a factor at most its square root. Trial division therefore takes O(√n) time and O(1) space.
@@ -90,13 +90,15 @@ assert sieve(10) == [2, 3, 5, 7]
 | Complete. Result: [2, 3, 5, 7, 11, 13] | n = 16; prime = [false, false, true, true, false, true, false, true, false, false, false, true, false, true, false, false, false]; p = 5; multiple = 15 |
 
 
+For large ranges $[L, R]$ where $R$ exceeds what fits in an $O(R)$ array while $R - L$ is small, a **segmented sieve** generates base primes up to $\sqrt{R}$ and marks multiples only inside $[L, R]$.
+
 ## Modular arithmetic
 For positive m, Python x % m returns a value in [0,m). Reduce after addition, subtraction and multiplication. Modular division requires an inverse, not ordinary integer division. An inverse exists exactly when gcd(a,m)=1. Python pow(a,-1,m) computes it or raises ValueError. Fermat's a^(p-2) inverse formula requires a prime modulus p and a not divisible by p.
 
 ## Permutations, combinations and counting
 The product rule multiplies independent stage counts. The sum rule adds disjoint alternatives. **Permutations** choose ordered selections: n!/(n-r)!. **Combinations** ignore order: n!/(r!(n-r)!). A set of n items has 2ⁿ subsets, including the empty subset. Repeated items require adjustment; n! overcounts equal items.
 
-Use math.perm(n,r) and math.comb(n,r) for exact integer counts. Factorial tables plus inverse factorials help repeated queries modulo a prime, but require valid inverses. Do not apply that method across factorials divisible by the modulus.
+Use math.perm(n,r) and math.comb(n,r) for exact integer counts. Factorial tables plus inverse factorials help repeated queries modulo a prime, but require valid inverses. Do not apply that method across factorials divisible by the modulus. For prime $p$, **Legendre's formula** gives the exponent of $p$ in $n!$ as $\sum_{k \ge 1} \lfloor n / p^k \rfloor$ (choosing $p = 5$ counts trailing zeroes of $n!$).
 
 Sources: [Euclid](https://cp-algorithms.com/algebra/euclid-algorithm.html), [Sieve](https://cp-algorithms.com/algebra/sieve-of-eratosthenes.html), [Python mathematics](https://docs.python.org/3/library/math.html).
 

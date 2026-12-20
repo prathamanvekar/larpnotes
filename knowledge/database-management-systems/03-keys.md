@@ -49,7 +49,7 @@ INSERT INTO Employees VALUES
 A **super key** is any attribute set that uniquely identifies a row under the intended data rules. If id is unique, {id} and {id, name} are both super keys. Uniqueness in today's small sample is insufficient: it must hold for every valid instance.
 
 ## Candidate key
-A **candidate key** is a minimal super key: removing any attribute destroys the guarantee. Minimal means no unnecessary attribute, not necessarily the fewest columns among all candidate keys. If id and mandatory unique email each identify an employee, each is a candidate key. Our email is UNIQUE and NOT NULL for that reason.
+A **candidate key** is a minimal super key: removing any attribute destroys the guarantee. Here *minimal* means no redundant attribute, not necessarily the fewest columns overall: a 1-column key and a 2-column key can both be candidate keys. If id and mandatory unique email each identify an employee, each is a candidate key. Our email is UNIQUE and NOT NULL for that reason.
 
 ## Primary and alternate keys
 The **primary key** is the candidate key chosen as the principal identifier. Other candidate keys are **alternate keys**. Choosing id does not stop email being a candidate key. One primary key constraint can contain several columns.
@@ -61,10 +61,10 @@ A **composite key** contains several attributes. Enrollment(student_id, course_i
 A **natural key** has domain meaning, such as an officially unique employee code. A **surrogate key** is introduced as an identifier, such as a generated integer. Surrogates can provide stable references but do not remove the need to enforce business uniqueness separately.
 
 ## Foreign keys
-A **foreign key** requires a referencing value to match an eligible key in another or the same table. Employees.dept_id references Departments.dept_id. Repeated department IDs in Employees are expected: foreign keys need not be unique. A nullable foreign key can mean no department. manager_id references another employee row.
+A **foreign key** requires a referencing value to match a `PRIMARY KEY` or `UNIQUE` key in another or the same table (a self-referencing foreign key, such as `manager_id` referencing `Employees.id`). Employees.dept_id references Departments.dept_id. Repeated department IDs in Employees are expected: foreign keys need not be unique. A nullable foreign key can mean no department.
 
 ## PRIMARY KEY vs UNIQUE
-PRIMARY KEY enforces uniqueness and non-nullness. A table has one primary key but can have several UNIQUE constraints. PostgreSQL's ordinary UNIQUE allows multiple NULLs; behavior differs across engines. UNIQUE alone on nullable email would not provide the mandatory identifier assumed above.
+PRIMARY KEY enforces uniqueness and non-nullness. A table has one primary key but can have several UNIQUE constraints. Standard SQL, PostgreSQL and MySQL (InnoDB) allow multiple NULLs in an ordinary UNIQUE column (PostgreSQL 15+ adds `UNIQUE NULLS NOT DISTINCT` to forbid them). SQL Server historically allows only one NULL in a standard UNIQUE constraint. UNIQUE alone on nullable email would not provide the mandatory identifier assumed above.
 
 ## Domain, entity and referential integrity
 **Domain integrity** restricts values to types and permitted ranges. **Entity integrity** makes primary keys unique and non-null. **Referential integrity** keeps references valid. They address different problems and complement transaction logic.
@@ -73,6 +73,6 @@ PRIMARY KEY enforces uniqueness and non-nullness. A table has one primary key bu
 NOT NULL rejects missing values. CHECK validates a condition, such as salary >= 0. In PostgreSQL, CHECK evaluating to unknown because of NULL is not a violation, so NOT NULL may also be needed. DEFAULT supplies a value when omitted or requested with DEFAULT; it does not replace an explicit NULL.
 
 ## CASCADE, SET NULL and RESTRICT
-On referenced-row deletion, **CASCADE** deletes corresponding referencing rows; **SET NULL** clears nullable foreign keys; **RESTRICT** rejects deletion while references remain. Choose based on ownership and retention rules. Deleting a department should not casually delete employees. PostgreSQL's default NO ACTION can differ from RESTRICT when checking is deferred. Similar actions can apply to key updates.
+On referenced-row deletion, **CASCADE** deletes corresponding referencing rows; **SET NULL** clears nullable foreign keys; **SET DEFAULT** assigns the column's default value (which must still satisfy the reference); **RESTRICT** rejects deletion immediately while references remain. In PostgreSQL, the default **NO ACTION** also rejects deletion, but unlike RESTRICT it can be deferred until statement or transaction end so another action may clear the reference first. Choose based on ownership and retention rules. Deleting a department should not casually delete employees. Similar actions can apply to key updates.
 
 Sources: [Constraints and referential actions](https://www.postgresql.org/docs/15/ddl-constraints.html), [Relational keys](https://codex.cs.yale.edu/avi/db-book/slides-dir/index.html).

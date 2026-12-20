@@ -1,12 +1,12 @@
 ### Compile-time and runtime polymorphism
 
-**Polymorphism** lets different types respond to the same operation in different ways. With **compile-time polymorphism**, the compiler chooses the implementation from the types it knows. Function overloading and operator overloading use this form. With **runtime polymorphism**, the object's dynamic type determines which override a virtual call invokes.
+**Polymorphism** lets different types respond to the same operation in their own ways. With **compile-time polymorphism**, the compiler picks the implementation from types known before the program runs: function and operator overloading handle ad-hoc cases, while **templates** (`template <typename T>`) provide parametric polymorphism, as in `std::sort` and `std::vector<T>`. With **runtime polymorphism**, the actual dynamic type of the object decides which `virtual` override runs.
 
-Two functions can have the same name without using runtime polymorphism. Identify what selects the implementation. Does selection use static types and parameters, or does it use the object's dynamic type?
+Sharing a function name does not by itself imply runtime polymorphism, so always ask what picks the target: static types and parameter lists (compile time), or the object's dynamic type (runtime)?
 
 ### Function overloading
 
-**Function overloading** gives the same name to functions with different parameter lists. The compiler uses argument types and conversion rules to select an applicable overload. A different return type alone cannot define another overload. Additional overloads can make calls ambiguous and make the interface harder to use.
+**Function overloading** lets multiple functions share a name as long as their parameter lists differ. The compiler picks the best match using argument types and conversion rules, then encodes parameter types into symbol names (**name mangling**) so the linker keeps them distinct. A different return type alone cannot overload a function, nor can top-level `const` on a by-value parameter (`void f(int)` and `void f(const int)` declare the same function). By contrast, `T&` vs `const T&` and `const`-qualified member functions *do* form distinct overloads. Be careful with default arguments, since adding `f(int, int = 0)` alongside `f(int)` makes `f(1)` ambiguous; too many overloads can also hurt readability.
 
 ```cpp
 #include <iostream>
@@ -29,9 +29,9 @@ decimal
 
 ### Operator overloading
 
-**Operator overloading** defines how an existing operator works with a user-defined type. At least one operand must have a class or enumeration type. You cannot create a new operator. You also cannot change its precedence or number of operands.
+**Operator overloading** defines how existing C++ operators behave on user-defined types, as long as at least one operand is a class or enum. You cannot invent new operators, alter precedence, or change arity, and five operators (`::`, `.`, `.*`, `?:`, `sizeof`) cannot be overloaded at all. Assignment (`=`), subscripting (`[]`), call (`()`), and member access (`->`) must be non-static members, while stream operators (`<<`, `>>`) must be non-members because their left operand is `std::ostream` or `std::istream`. Making symmetric binary operators like `operator+` non-members also lets implicit conversions apply equally to both operands.
 
-Give operators their expected meaning. This addition operator adds the corresponding coordinates and returns a new point. It leaves both operands unchanged:
+Stick to intuitive semantics: the `operator+` below adds coordinates and returns a fresh `Point` without mutating either operand:
 
 ```cpp
 struct Point {
@@ -43,15 +43,13 @@ Point operator+(const Point& a, const Point& b) {
 }
 ```
 
-The expression `Point{1, 2} + Point{3, 4}` produces `{4, 6}`. Use small examples like this in interviews. Unusual operator behavior usually makes a public API harder to understand.
+`Point{1, 2} + Point{3, 4}` evaluates to `{4, 6}`. Small, obvious examples like this work well in interviews; surprising operator behavior mostly confuses callers.
 
 ### Overriding, base references and dynamic dispatch
 
-**Function overriding** supplies a derived implementation of an inherited virtual function. The name and parameters must match. Qualifiers, including `const`, must also match. Add `override` to make the compiler check these requirements.
+**Function overriding** lets a derived class replace an inherited `virtual` function using the same name, parameter types, `const` qualifier, and ref-qualifiers (with one exception: a **covariant return type** may return a pointer or reference to a more derived type, which is handy for a virtual `clone()` method). Always add `override` so the compiler catches signature mismatches immediately.
 
-A **base pointer or reference** can refer to the base part of a derived object without copying it. The conversion requires an accessible, unambiguous base.
-
-The **static type** is the type the compiler sees for an expression. The **dynamic type** is the type of the most-derived object that the expression identifies. In this example, `*pointer` has static type `Payment` and dynamic type `CardPayment`. The pointer itself has type `Payment*`.
+A **base pointer or reference** can bind directly to the base subobject of a derived object with no copying, provided the base is accessible and unambiguous. This brings out two distinct types for the same expression: the **static type** is what the compiler sees in the declaration, while the **dynamic type** is the actual most-derived object at runtime. Below, `pointer` has type `Payment*`, while `*pointer` has static type `Payment` and dynamic type `CardPayment`.
 
 ```cpp
 #include <iostream>
@@ -84,29 +82,29 @@ card payment
 card payment
 ```
 
-The non-virtual function `category()` uses **static binding**. The base-typed expression selects the base function. The virtual function `pay()` uses **dynamic binding**. The actual card object selects the override. The compiler can optimize a call when it knows the target, but it must preserve this behavior.
+Because `category()` is non-virtual, it uses **static binding**: the base-typed `reference` calls `Payment::category()`. Because `pay()` is `virtual`, it uses **dynamic binding**: the underlying `CardPayment` object selects `CardPayment::pay()`. One subtle trap is that **default arguments on virtual functions are statically bound**. Calling through a `Payment&` picks `Payment`'s default argument even while running `CardPayment::pay`, so avoid changing default values in overrides. Qualified calls like `reference.Payment::pay()` bypass dynamic dispatch explicitly, and compilers may devirtualize a call whenever they can prove the target statically.
 
-**Overloading vs overriding:** overloads have different parameters, and the compiler selects them at compile time. Overrides belong to a virtual hierarchy and must preserve the base operation's contract. A function with different parameters can hide a base function instead of overriding it. An override stays virtual even if its declaration omits `virtual`.
+**Overloading vs overriding:** overloads live in the same scope with different parameter lists and resolve at compile time, whereas overrides replace a base `virtual` function with a matching signature and resolve at runtime (staying `virtual` even if the derived declaration omits the keyword). Changing parameters in a derived class hides the base function instead of overriding it.
 
 ### Vtables and vptrs: a conceptual model
 
-Compilers commonly implement dispatch with a **virtual table (vtable)**. This table contains function targets. A hidden **virtual pointer (vptr)** connects a polymorphic object to this information. A virtual call uses it to select the correct override.
+Most C++ compilers implement dynamic dispatch with a **virtual table (vtable)**: a table of function pointers, typically one per polymorphic class, shared by all instances and stored in read-only memory. Each polymorphic object then carries a hidden **virtual pointer (vptr)** pointing to its class's vtable (which usually increases `sizeof` by one pointer). On a virtual call, runtime code follows the object's `vptr` into the vtable and jumps to the right override.
 
-In the card example, the reference still identifies the same card object. Dispatch selects `CardPayment::pay`. The reference keeps its declared type. A virtual member does not make the other, non-virtual members use dynamic dispatch.
+In the payment example, `reference` stays typed as `Payment&`, yet it points to the `CardPayment` object whose `vptr` selects `CardPayment::pay`. Adding one `virtual` function does not make unrelated non-virtual members dispatch dynamically.
 
 <!-- diagram:oop-dispatch -->
 
-This model explains a common implementation. C++ does not require this layout. Do not assume one vptr per object, a fixed memory offset, or a fixed vtable layout. Virtual dispatch can require an indirect call and additional object storage. Compilers can use different implementations and optimizations.
+Remember that the vtable/vptr layout is a *common implementation model*, not a mandate of the C++ standard: do not assume exactly one `vptr`, a fixed byte offset, or a specific table layout. Its practical trade-offs are one extra pointer of storage per object and an indirect call that can inhibit inlining.
 
 ### Pure virtual functions and abstract classes
 
-A **pure virtual function** declares an operation with `= 0`. A class is an **abstract class** if any final overrider is pure virtual. You cannot create an object of that class directly. You can use pointers and references to it. A derived class becomes concrete only when every required pure virtual operation has a non-pure final overrider.
+A **pure virtual function** is declared with `= 0`, and any class with at least one unimplemented pure virtual function is **abstract**: you cannot instantiate it directly, though you can hold pointers or references to it. A derived class becomes concrete only once it overrides every inherited pure virtual function with a real implementation.
 
-An abstract class can contain constructors, data members, and functions with implementations. Some of its functions can have bodies.
+Abstract classes can still have constructors (called by derived classes to initialize base subobjects), data members, and concrete helper methods. In fact, even a regular pure virtual function can carry an out-of-class definition invoked via `Base::fn()`, and a pure virtual destructor (`virtual ~Base() = 0;`) *must* have a definition because derived destructors always invoke their base destructor.
 
 ### Interfaces in C++
 
-C++ does not have an `interface` keyword. An **interface-style abstract base class** usually contains public pure virtual operations and a virtual destructor. It usually has no instance state. Other abstract base classes can share state and implementations. These are design conventions within the same language category.
+Unlike Java or C#, C++ has no `interface` keyword. Instead, an **interface-style abstract base class** holds only public pure virtual methods and a virtual destructor (with no instance state), while other abstract base classes share state or default helpers. Both are design conventions built on the same language feature.
 
 ```cpp
 #include <iostream>
@@ -136,21 +134,19 @@ Expected output:
 email: ready
 ```
 
-The function `announce` uses the sending contract. Another implementation can supply that contract without a change to the call. Runtime polymorphism makes this possible.
+Here `announce` depends only on the `Notifier` contract, so any new notification channel can plug in via runtime polymorphism without changing `announce`.
 
 ### Virtual destructors
 
-A **virtual destructor** gives the correct destruction sequence when deletion uses a base pointer to a derived object. For ordinary C++17 deletion, the base destructor must be virtual. Otherwise, this deletion causes **undefined behavior**. The result can be more serious than a missing message or a memory leak.
-
-Use a public virtual destructor if owners can delete derived objects through the base interface. A protected non-virtual destructor can prevent deletion through that interface. Ordinary value types do not need a virtual destructor if they do not support this use.
+Deleting a derived object through a base pointer without a `virtual` base destructor is **undefined behavior** (worse than just skipping derived cleanup or leaking memory). Give polymorphic base classes either a **`public virtual` destructor** (when callers delete through the base pointer) or a **`protected` non-virtual destructor** (when deletion through the base interface should be forbidden). Keep in mind that writing `virtual ~Base() = default;` counts as a user-declared destructor and suppresses implicit move operations (covered under the Rule of Five). Plain value types not meant for polymorphic deletion need no virtual destructor.
 
 ### override and final
 
-The keyword `override` makes a signature mismatch a compile error. Omitting a required `const` is one example. The keyword `final` prevents further overrides of a virtual function. On a class, it prevents inheritance from that class. The `EmailNotifier` example checks the override and prevents further inheritance.
+Marking a derived function **`override`** turns accidental signature mismatches (such as forgetting `const`) into compile errors. Marking a virtual function **`final`** forbids further overrides in subclasses, and marking a class `final` forbids inheriting from it altogether, as in `EmailNotifier` above.
 
 ### Object slicing
 
-**Object slicing** occurs when a copy by value puts a derived object into a base object. The copy includes only the base subobject. The result is a base object. Virtual dispatch cannot recover the derived state that the copy excluded.
+**Object slicing** happens when a derived object is copied *by value* into a base object: only the base subobject fits in the destination, so derived state and behavior are stripped away permanently and virtual dispatch can no longer recover them.
 
 ```cpp
 #include <iostream>
@@ -182,21 +178,19 @@ alert
 
 <!-- diagram:oop-slicing -->
 
-Use pointers or references to preserve polymorphic behavior. A `std::vector<Message>` stores base values, so inserting an alert slices it. A collection of suitable owning base pointers can keep the derived objects intact.
+Always pass and store polymorphic objects via pointers or references: a `std::vector<Message>` slices every `Alert` pushed into it, whereas a container of smart base pointers (like `std::unique_ptr<Message>`) keeps each derived object intact. Making a base class abstract (or making its copy operations `protected` or `= delete`) prevents accidental slicing at compile time.
 
 ### Upcasting and downcasting
 
-**Upcasting** accesses a derived object through an accessible base type. The declaration `Payment& reference = card` is an example. **Downcasting** tries to access a more specific derived type through a base pointer or reference.
+**Upcasting** views a derived object through an accessible base type (such as `Payment& reference = card`), whereas **downcasting** attempts the reverse through a base pointer or reference.
 
-For a checked downcast, `dynamic_cast<Derived*>(basePointer)` requires a suitable polymorphic base. It returns `nullptr` if the object has no matching accessible target. A failed reference cast throws `std::bad_cast`. Check a pointer result before use. A downcast with `static_cast` does not check the type at runtime. An incorrect assumption about the derived type can cause undefined behavior.
-
-Frequent downcasts can indicate a missing operation in the shared interface. Consider a suitable virtual operation before adding another cast.
+For a safe downcast, `dynamic_cast<Derived*>(basePointer)` checks **Run-Time Type Information (RTTI)** on a polymorphic base class (one with at least one virtual function). It returns `nullptr` on a pointer mismatch, throws `std::bad_cast` on a reference mismatch, and can even cross-cast between sibling bases in multiple inheritance. By contrast, `static_cast` skips the runtime check (causing undefined behavior if you guess wrong). Avoid C-style casts too, because they can silently combine `static_cast`, `const_cast`, and `reinterpret_cast`. If you find yourself downcasting often, the base interface is probably missing a virtual operation.
 
 ### Interview follow-ups: construction and destruction
 
-**Why cannot a constructor be virtual?** A constructor creates an object of the selected concrete type. Runtime dispatch cannot select it from an existing derived object because that object does not yet exist. C++ therefore does not permit virtual constructors. A separate factory can select the concrete type to create.
+**Why cannot a constructor be virtual?** Virtual dispatch relies on an existing object's dynamic type, and during construction that object does not exist yet. To select a concrete type at runtime, use a factory function; to duplicate an existing polymorphic object, expose a virtual `clone()` method (the "virtual copy constructor" or Prototype idiom).
 
-**What if a constructor or destructor calls a virtual function?** Dispatch on that object uses the class whose constructor or destructor is running. It does not select a more-derived override. Derived state is not ready during base construction. Base destruction occurs after destruction of the derived state. Do not use these calls as extension hooks. A virtual call to a pure virtual function this way causes undefined behavior.
+**What if a constructor or destructor calls a virtual function?** While a base constructor or destructor runs, the object's dynamic type *is* that base class (conceptually, its `vptr` still points to the base vtable because the derived part is either unbuilt or already torn down). As a result, virtual calls resolve to the current class rather than a derived override, and calling a pure virtual function there is undefined behavior. Avoid relying on virtual calls inside constructors or destructors as extension hooks.
 
 ```cpp
 #include <iostream>
@@ -224,8 +218,8 @@ derived
 base
 ```
 
-This example demonstrates the dispatch rule. Avoid virtual calls during construction in normal designs.
+This output is shown only to illustrate the dispatch rule; avoid virtual calls during construction and destruction in real code.
 
-<details><summary>Check yourself: does making a function virtual prevent slicing?</summary><p>No. Virtual dispatch uses the object that exists. A copy into a base value creates a base object. Use a pointer or reference to the original derived object to preserve polymorphism.</p></details>
+<details><summary>Check yourself: does making a function virtual prevent slicing?</summary><p>No. Virtual dispatch inspects the object that actually exists; copying a derived object into a base value constructs a brand-new base object with the derived part stripped away. Pass or store pointers or references to preserve polymorphism.</p></details>
 
 Sources: [Overload resolution](https://en.cppreference.com/w/cpp/language/overload_resolution), [Operators](https://en.cppreference.com/w/cpp/language/operators), [Virtual dispatch](https://learn.microsoft.com/en-us/cpp/cpp/virtual-functions), [Vtable model and constructor questions](https://isocpp.org/wiki/faq/virtual-functions), [Abstract classes](https://en.cppreference.com/w/cpp/language/abstract_class), [Virtual destruction and construction rules](https://en.cppreference.com/w/cpp/language/virtual), [Checked casts](https://en.cppreference.com/w/cpp/language/dynamic_cast).

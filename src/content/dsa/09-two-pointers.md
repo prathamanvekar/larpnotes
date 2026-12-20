@@ -18,7 +18,7 @@ def sorted_pair(a, target):
 assert sorted_pair([1, 2, 4, 7], 6) == (1, 2)
 ```
 
-The input must be sorted for this method. This movement rule requires sorted input. It is not valid for an arbitrary unsorted array. Preserve original indices if the problem requires them.
+The input must be sorted for this method. This movement rule requires sorted input. It is not valid for an arbitrary unsorted array. Preserve original indices if the problem requires them. For `3Sum` or `4Sum`, sort first and skip adjacent duplicate values after finding a match so unique tuples are emitted without an extra set.
 
 ### Same-direction pointers
 A read pointer scans input while a write pointer maintains a valid output prefix. This supports compaction, duplicate removal in sorted data and partitioning. Each pointer advances at most n times, giving O(n) time and O(1) space.

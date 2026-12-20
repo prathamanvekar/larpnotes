@@ -10,6 +10,6 @@ The **session layer** manages a logical conversation between applications: start
 
 ## Checkpoints and recovery
 
-A **checkpoint** records progress in a long exchange so work can resume from an agreed point after an interruption. For example, a transfer might resume after its last confirmed chunk instead of starting over. Recovery requires support from the communicating software; the OSI model does not make every application resumable.
+A **checkpoint** records progress in a long exchange so work can resume from an agreed point after an interruption. For example, a transfer might resume after its last confirmed chunk instead of starting over. In practice, systems implement session-style semantics through **TLS session resumption**, **RPC/SMB conversations**, and **application-level login/token sessions** rather than a standalone OSI layer 5 protocol. Recovery requires support from the communicating software; the OSI model does not make every application resumable.
 
 Sources: [OSI session-layer responsibilities](https://www.cloudflare.com/learning/ddos/glossary/open-systems-interconnection-model-osi/).

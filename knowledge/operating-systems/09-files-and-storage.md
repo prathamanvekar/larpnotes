@@ -12,7 +12,7 @@ A single-level directory shares one namespace; a two-level structure gives users
 
 ## Descriptors, inodes and links
 
-On a typical Unix filesystem, an **inode** records metadata and data-block mappings, but not the filename stored in a directory entry. A **file descriptor** is a small process-local integer indexing an open-resource table. It refers to an **open file description**, which carries state such as current offset and access mode. That description references the underlying file/inode. Descriptors can also refer to sockets and pipes.
+On a typical Unix filesystem, an **inode** records metadata and data-block mappings, but not the filename stored in a directory entry. Three kernel tables sit behind open files: the per-process **file descriptor table** (small integers indexing open-resource entries), the system-wide **open file table** (open file descriptions storing current offset and access mode) and the in-memory **inode table** referencing the underlying file. Descriptors can also refer to sockets and pipes.
 
 ```text
 process fd 3 ──> open file description (offset, flags) ──> inode ──> data
@@ -23,6 +23,13 @@ directory entry "notes.txt" ─────────────────�
 
 A **hard link** is another directory entry for the same inode; normally it cannot cross filesystem boundaries, and directories are restricted. A **symbolic link** is a distinct object storing a target path; it can cross filesystems and dangle when the path disappears. Unlinking removes a name. A file with no directory links can remain accessible through open references until those references are released; disk space is then reclaimable.
 
+| Property | Hard link | Symbolic (soft) link |
+| --- | --- | --- |
+| Target reference | Same inode number (increments link count) | Pathname string in its own inode |
+| Cross-filesystem | No | Yes |
+| Links to directories | Disallowed for normal users (prevents cycles) | Allowed |
+| Deleting original name | Data stays intact until link count and open FDs reach zero | Link becomes dangling (broken) |
+
 ## File allocation methods
 
 | Allocation | Layout | Trade-off |
@@ -31,7 +38,12 @@ A **hard link** is another directory entry for the same inode; normally it canno
 | Linked | Each block points to the next; FAT keeps links in a table | Easy growth, slow traversal for random access, pointer/corruption overhead |
 | Indexed | An index or inode maps block positions to disk locations | Efficient direct lookup, index overhead; indirect levels support large files |
 
-Modern filesystems often combine indexed metadata with extents describing ranges.
+Modern filesystems often combine indexed metadata with extents describing ranges. A classic Unix/ext2 inode combines **12 direct**, **1 single-indirect**, **1 double-indirect** and **1 triple-indirect** block pointers so small files stay fast while large files still scale. With 4 KiB blocks and 4-byte block pointers (1,024 pointers per indirect block), maximum addressable size is:
+
+- Direct: $12 \times 4\text{ KiB} = 48\text{ KiB}$
+- Single indirect: $1024 \times 4\text{ KiB} = 4\text{ MiB}$
+- Double indirect: $1024^2 \times 4\text{ KiB} = 4\text{ GiB}$
+- Triple indirect: $1024^3 \times 4\text{ KiB} = 4\text{ TiB}$ (total $\approx 4.004\text{ TiB}$ before filesystem format limits)
 
 ## Free-space management
 
@@ -59,13 +71,13 @@ Path -> file metadata
 Block map -> driver -> device
 ```
 
-The filesystem knows how file positions map to storage; the driver carries out device operations. Cached data can satisfy a read without reaching the device. This separation explains why an open descriptor's state is not the same as persistent inode metadata.
+The filesystem knows how file positions map to storage; the driver carries out device operations. On Linux, the **Virtual File System (VFS)** sits above concrete filesystems (ext4, XFS, Btrfs, tmpfs, `/proc`, NFS) and presents uniform system calls via operation tables (`super_operations`, `inode_operations`, `file_operations`), while the **dentry cache** and inode cache speed up pathname lookup. Cached data can satisfy a read without reaching the device. This separation explains why an open descriptor's state is not the same as persistent inode metadata.
 
 ## Caching, journaling and durability
 
 The page cache keeps file data in RAM; metadata caches accelerate lookup. Writes may first dirty memory and reach storage later. A successful `write` or `close` does not generally promise crash durability. `fsync` requests persistence of file data and relevant metadata; making a new/renamed directory entry durable may also require syncing its parent directory according to the filesystem/API contract.
 
-Journaling records planned changes before applying their final updates so recovery can restore consistency after interruption. Metadata-only and data-journaling modes give different guarantees. Journaling is not a backup and does not automatically make all recent application data durable or an arbitrary multi-file update atomic. Copy-on-write filesystems offer another approach to consistent updates. Crash consistency, application-level transactions and backup are separate concerns.
+Journaling records planned changes before applying their final updates so recovery replays the log instead of scanning the entire volume (`fsck`). Three modes trade durability against throughput: **data journaling** logs both data and metadata (double write cost), **ordered metadata journaling** (the Linux ext4 default) flushes data blocks *before* committing metadata so crashes never expose stale bytes, and **writeback metadata journaling** logs only metadata (fastest, but may expose old data after a crash). Journaling is not a backup and does not automatically make all recent application data durable or an arbitrary multi-file update atomic. A common crash-safe update pattern writes a temporary file, calls `fsync` on it, performs an atomic same-filesystem `rename`, and calls `fsync` on the parent directory. Copy-on-write filesystems offer another approach to consistent updates. Crash consistency, application-level transactions and backup are separate concerns.
 
 ## HDDs, SSDs and disk scheduling
 
@@ -142,7 +154,7 @@ Head paths from cylinder 50: FCFS 10,20,80,90 (120); SSTF 20,10,80,90 (120); SCA
 
 <details><summary>Optional: flash and filesystem implementation details</summary>
 
-SSDs erase larger units than they write. A flash translation layer maps logical blocks to physical flash, and background garbage collection can add extra writes, called write amplification. TRIM/discard identifies blocks the filesystem no longer needs. These explain why an SSD still has device-level performance trade-offs despite having no seek head.
+SSDs erase larger units than they write, and each flash cell endures finite program/erase cycles. A flash translation layer (FTL) maps logical blocks to physical flash, runs **wear leveling** to distribute writes evenly, and performs background garbage collection that can add extra writes (**write amplification**). TRIM/discard identifies blocks the filesystem no longer needs. Modern **NVMe** SSDs operate over PCIe with deep parallel command queues, removing legacy SATA/AHCI bottlenecks. These explain why an SSD still has device-level performance trade-offs despite having no seek head.
 
 Modern filesystems often use extents, which describe contiguous ranges, together with indexed metadata. ACLs supplement basic permissions. Exact persistence of a newly created or renamed path can require syncing the parent directory as well as the file; follow the filesystem/API contract when implementing crash-safe storage. These details extend the core file, permission and journaling concepts rather than replacing them.
 
@@ -160,6 +172,6 @@ Assume N equal-sized disks of capacity S; capacities omit metadata and spare dis
 | RAID 6 | Distributed double parity, N≥4 | $(N-2)\times S$ | Any two disks |
 | RAID 10 | Stripe over mirrored pairs, even N≥4 | $\frac{N}{2}\times S$ | One per pair; losing both in a pair loses data |
 
-Parity updates add write cost, especially small writes; rebuilds consume bandwidth and expose remaining disks to risk. RAID improves availability/performance according to its level, but does not protect against accidental deletion, malware, site loss or every corruption mode. Keep independent backups.
+Parity updates add write cost, especially small writes: updating one block in RAID 5 incurs a **read-modify-write penalty of 4 I/Os** (read old data, read old parity, write new data, write new parity). With four disks, **RAID 10 (stripe of mirrors)** tolerates 4 of the 6 possible two-disk failure pairs (failing only when both disks in one mirrored pair die), whereas **RAID 01 (mirror of stripes)** fails on 4 of the 6 pairs. Rebuilds consume bandwidth and expose remaining disks to risk. RAID improves availability/performance according to its level, but does not protect against accidental deletion, malware, site loss or every corruption mode. Keep independent backups.
 
 Sources: [OSTEP filesystem implementation](https://pages.cs.wisc.edu/~remzi/OSTEP/file-implementation.pdf), [journaling](https://pages.cs.wisc.edu/~remzi/OSTEP/file-journaling.pdf), [disks](https://pages.cs.wisc.edu/~remzi/OSTEP/file-disks.pdf), [RAID](https://pages.cs.wisc.edu/~remzi/OSTEP/file-raid.pdf), [inode](https://man7.org/linux/man-pages/man7/inode.7.html), [file interfaces and sharing](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/11_FileSystemInterface.html), [free-space management](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/12_FileSystemImplementation.html).

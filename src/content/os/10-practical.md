@@ -1,14 +1,14 @@
-The I/O subsystem exposes interfaces, queues work, buffers transfers and enforces access. A **device driver** implements the device-specific protocol: configure registers/queues, submit work, handle completion and recover from errors. CPU and device activity can overlap.
+The I/O subsystem exposes uniform interfaces, queues requests, buffers data, and enforces permissions, while each **device driver** speaks its hardware's specific registers, queues, completion events, and error recovery so CPU and device work can overlap.
 
 ### Polling, interrupts and DMA
 
-**Polling** checks device status repeatedly, spending CPU to avoid notification overhead. **Interrupt-driven I/O** lets the device request CPU attention, reducing idle polling but adding handler costs. High-rate systems often combine interrupts, batching and polling.
+**Polling** loops over device status (trading CPU cycles for lower notification latency), whereas **interrupt-driven I/O** lets hardware tap the CPU only when work finishes. To keep interrupt handlers short, kernels split them into an urgent **top half** (acknowledge hardware, schedule follow-up) and a deferred **bottom half** (softirqs, tasklets, or workqueues). Devices expose registers via either **port-mapped I/O** (special CPU instructions) or **memory-mapped I/O (MMIO)** (uncacheable physical addresses); high-rate stacks often blend interrupts, batching, and polling.
 
-**Direct Memory Access (DMA)** lets a device/controller transfer data to or from memory without the CPU copying every unit. The CPU still configures descriptors, coordinates ownership and handles completion/errors. DMA can use an interrupt to report completion: these mechanisms solve different parts of I/O.
+**Direct Memory Access (DMA)** lets hardware transfer buffers straight to or from RAM while the CPU only sets up descriptors and handles completion interrupts. **Zero-copy** paths push that further: serving a file to a socket with `read`/`write` incurs four context switches and four copies (round-tripping through user space), whereas `sendfile()` streams directly from the kernel page cache to the socket/NIC (skipping user-space copies altogether with scatter-gather DMA).
 
 ### Blocking, non-blocking and asynchronous I/O
 
-Blocking/non-blocking concerns whether a call waits when progress is unavailable. Synchronous/asynchronous concerns how completion is reported. Terminology varies by API, so describe behavior explicitly.
+Two separate axes describe I/O APIs: **blocking vs non-blocking** asks whether the call waits when data is not ready, while **synchronous vs asynchronous** asks how completion gets reported. Because API names vary, describe the actual behavior explicitly:
 
 | Model | Caller behavior |
 | --- | --- |
@@ -19,15 +19,22 @@ Blocking/non-blocking concerns whether a call waits when progress is unavailable
 
 Non-blocking sockets do not make an entire algorithm asynchronous. Readiness is not completion, and partial results/errors must be handled. Regular-file reads can wait for storage. On Linux O_NONBLOCK does not provide a meaningful non-blocking storage-I/O guarantee for ordinary files.
 
-**Buffering** smooths producer/consumer speed or size mismatches. **Caching** retains reusable content to avoid fetching it again. **Spooling** queues jobs for a serial shared device, such as a printer. These roles can overlap in one memory area, but the purposes differ.
+| Linux I/O API | Mechanism and scaling | Triggering / role |
+| --- | --- | --- |
+| `select` | Fixed-size FD bitmask (`FD_SETSIZE`, often 1024); scans all bits each call ($O(n)$) | Level-triggered readiness |
+| `poll` | Dynamic `pollfd` array; removes fixed FD limit, still scans array each call ($O(n)$) | Level-triggered readiness |
+| `epoll` | Kernel red-black tree + ready list; returns only ready descriptors ($O(1)$ per ready event) | Level- or edge-triggered readiness |
+| `io_uring` | Shared user/kernel submission and completion ring buffers | True async I/O, including regular files, with fewer syscalls |
+
+**Buffering** absorbs speed or chunk-size mismatches between producer and consumer, **caching** keeps reusable copies nearby to skip repeated reads, and **spooling** queues jobs for an exclusive serial device such as a printer. One memory region can serve more than one role, yet the goals stay distinct.
 
 ### Virtual machines, containers and isolation
 
-A **virtual machine** exposes virtual hardware to a guest OS, normally with a separate kernel. A **hypervisor** manages this boundary. Type 1 runs as the virtualization layer on hardware. Type 2 is hosted on an OS, with real implementations sometimes blurring the classification. Hardware assistance allows much guest execution directly on the CPU while controlling privileged effects.
+A **virtual machine (VM)** runs its own guest OS and kernel atop virtualized hardware managed by a **hypervisor** (Type 1 on bare metal, Type 2 hosted on an OS, though real stacks blur the line). Hardware virtualization extensions let most guest instructions run directly on the CPU while trapping privileged ops.
 
-A **container** isolates processes sharing a host kernel. Linux containers on another host OS commonly run inside a Linux VM. Containers tend to start faster with less per-instance OS memory, but have a shared-kernel boundary. Neither VMs nor containers automatically guarantee security.
+A **container** isolates ordinary processes that share one host kernel (which is why Linux containers on macOS/Windows run inside a lightweight Linux VM). Containers start faster with less memory overhead than VMs, trading away a separate kernel boundary (and neither VMs nor containers guarantee security automatically). Container images layer immutable directories via copy-on-write filesystems like **OverlayFS**.
 
-Linux **namespaces** control views of resources: PID, mount, network, IPC, UTS, user, cgroup and time namespaces isolate different aspects. **cgroups** account for and limit CPU use, memory use, I/O and process counts. Think “what can it see?” versus “how much can it consume?” A cgroup namespace changes the visible hierarchy. It does not limit the speedup by itself. Permissions, capabilities and seccomp add separate controls.
+On Linux, **namespaces** (PID, mount, network, IPC, UTS, user, cgroup, time) isolate *what a process can see*, while **cgroups** meter and cap *how much CPU, memory, I/O, or PIDs it can consume*. (A cgroup namespace only changes the visible hierarchy; it sets no resource limits on its own.) Permissions, capabilities, and `seccomp` layer additional controls.
 
 ### Linux process and resource inspection commands
 
@@ -46,12 +53,12 @@ Replace PID/PATH with actual values. Tools and permissions vary by distribution.
 | Which sockets listen? | `ss -tuln` | TCP/UDP listeners, numeric output |
 | Where is storage used? | `df -h` and `du -sh PATH` | Filesystem usage versus reachable files |
 
-`kill -TERM PID` requests termination; `kill -KILL PID` prevents user-space cleanup and is a last resort. Use these only for work you intend to stop. `nice`/`renice` adjust niceness: smaller values are more favorable, not a CPU reservation. Some changes require privileges. Linux load average includes runnable and uninterruptible tasks, so it is not CPU utilization and must be compared with CPU count.
+`kill -TERM PID` requests termination; `kill -KILL PID` prevents user-space cleanup and is a last resort. Use these only for work you intend to stop. `nice`/`renice` adjust niceness: smaller values are more favorable, not a CPU reservation. Some changes require privileges. In `ps` output, common Linux states are `R` (running/runnable), `S` (interruptible sleep), `D` (uninterruptible sleep, typically storage I/O; even `SIGKILL` waits until the kernel call returns), `T`/`t` (stopped or traced) and `Z` (zombie). Linux load average includes runnable and uninterruptible tasks, so it is not CPU utilization and must be compared with CPU count.
 
 ### Diagnosing CPU, memory and I/O bottlenecks
 
-High CPU and a long run queue suggest CPU contention. Major faults and swap traffic suggest memory pressure. Low CPU with high latency can indicate I/O, locks or downstream waits. A large virtual size alone does not prove a leak: examine resident growth and allocations. More workers can reduce throughput through context switches, contention and memory pressure. Bound concurrency, form a hypothesis, and measure the limiting resource.
+High CPU paired with a long run queue points to CPU contention, while major page faults and swap activity point to memory pressure. Low CPU paired with high latency usually means tasks are stuck waiting on I/O, locks, or downstream services (and a huge virtual size alone rarely proves a leak; watch resident growth instead). Adding workers can actually *lower* throughput once context switches, lock contention, and memory pressure dominate, so bound concurrency, form a hypothesis, and measure the bottleneck directly.
 
-<details><summary>Check your understanding: why can a service be slow while CPU usage is low?</summary><p>It may spend time blocked on storage, a lock, a remote service or a queue. Low CPU means the processor is not the bottleneck at that moment. It does not mean the system has no bottleneck.</p></details>
+<details><summary>Check your understanding: why can a service be slow while CPU usage is low?</summary><p>Because its threads spend their time blocked on disk/network I/O, contended locks, queues, or downstream services. Low CPU only shows the processor is idle, not that the service is healthy.</p></details>
 
 Sources: [UIC I/O](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/13_IOSystems.html), [namespaces](https://man7.org/linux/man-pages/man7/namespaces.7.html), [cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html), [open](https://man7.org/linux/man-pages/man2/open.2.html).

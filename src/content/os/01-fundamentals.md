@@ -1,14 +1,14 @@
-An **operating system (OS)** is software that manages hardware resources and provides services to programs. Programs work with processes, virtual addresses and files. The OS schedules CPUs, manages memory and storage, coordinates devices, enforces permissions and records resource use. The **kernel** is its privileged core. A shell or desktop environment normally runs in user space.
+An **operating system (OS)** manages a computer's hardware and exposes usable abstractions (processes, virtual memory, and files) to applications. It schedules CPUs, allocates and protects memory, organizes storage, drives devices, enforces permissions, and tracks resource usage. Its privileged core is the **kernel**, whereas programs like a shell or desktop environment normally run in user space.
 
 ### OS goals, components and services
 
-The main goals are **convenience** (usable abstractions), **efficiency** (effective resource use) and **protection** (controlled sharing and isolation). They can conflict: increasing throughput to its maximum does not necessarily give every user a quick response.
+An OS balances three goals that sometimes pull against each other: **convenience** (clean abstractions), **efficiency** (making full use of hardware), and **protection** (safe sharing and isolation). Maximizing batch throughput, for example, can worsen interactive response time.
 
-Process management creates processes and schedules their execution. Memory management allocates and protects address spaces. File and storage management organizes persistent data. The I/O subsystem and drivers coordinate devices. Protection, communication, error handling and resource accounting support these components. Applications use services such as program execution, file operations and IPC rather than managing hardware directly.
+Core subsystems divide that work cleanly: process management creates and schedules tasks, memory management allocates and isolates address spaces, file and storage management handles persistent data, and the I/O subsystem coordinates devices through drivers. Protection, communication, error handling, and accounting tie those pieces together so applications call OS services rather than touching hardware directly.
 
 ### User mode, kernel mode and system calls
 
-**User space and kernel space** describe protected environments and memory regions. **User mode and kernel mode** describe CPU privilege levels. A user process cannot directly execute privileged instructions or read kernel memory without permission. Hardware protection and kernel validation enforce this separation.
+**User space** and **kernel space** refer to separate memory regions and runtime environments, while **user mode** and **kernel mode** refer to the CPU privilege levels enforcing them. User code cannot run privileged instructions or read kernel memory directly; hardware checks and kernel validation guard the boundary.
 
 | Event | Where it comes from | Why control changes |
 | --- | --- | --- |
@@ -17,11 +17,11 @@ Process management creates processes and schedules their execution. Memory manag
 | Exception | The executing instruction | Division by zero, a page fault or another synchronous condition |
 | Trap | Architecture-dependent terminology | Often an intentional synchronous exception; sometimes a broad term for kernel entry |
 
-A system call enters through a controlled interface, saves state, validates arguments and calls the requested service. A timer interrupt lets the OS regain control and preempt a task. Returning from a handler restores state and privileges. A kernel entry can return to the **same thread**: a mode switch does not imply a context switch.
+A system call crosses into the kernel through a controlled gate (such as a trap or `syscall` instruction), saves CPU state, validates its arguments, and runs the requested service. Timer interrupts let the OS reclaim the CPU and preempt a running task. Returning from a handler restores the saved state and drops back to user mode; because the kernel can return straight to the **same thread**, a mode switch does not imply a context switch.
 
-A library call is not necessarily a system call. `strlen` normally stays in user space. Buffered `printf` may eventually invoke `write`. A page fault is synchronous with an instruction. A keyboard interrupt is asynchronous relative to it.
+CPUs track privilege with a **mode bit** (or rings, such as ring 0 for kernel and ring 3 for user mode on x86). If user code attempts a privileged instruction, the hardware traps with an exception instead of running it. Parameters pass from user space to the kernel in three classic ways: in **CPU registers** (fastest, used on x86-64 Linux), in a **memory block** whose address travels in a register, or on the **stack**. Common Linux system calls cover process control (`fork`, `execve`, `waitpid`, `_exit`), files (`openat`, `read`, `write`, `close`), memory (`mmap`, `brk`), and communication (`pipe`, `socket`, `epoll_wait`).
 
-A **CLI or GUI** is a user interface. An **API** is a programming interface, such as a library's `open` function. A **system call** is the controlled kernel entry that may implement that request. These are different layers of interface, not synonyms.
+Do not confuse library functions with system calls: `strlen` stays entirely in user space, while buffered `printf` invokes `write` only when flushing. Similarly, a page fault happens *synchronously* because of the executing instruction, whereas a keyboard interrupt arrives *asynchronously* from hardware. And keep interface layers distinct: a **CLI/GUI** is a user interface, an **API** (such as libc's `open`) is a programming interface, and a **system call** is the kernel entry that implements it underneath.
 
 ### Kernel architectures
 
@@ -33,15 +33,25 @@ A **CLI or GUI** is a user interface. An **API** is a programming interface, suc
 
 A modular design is not necessarily a microkernel: a loadable Linux module still runs with kernel privileges.
 
+### Booting a system
+
+When power is applied, the CPU starts executing firmware (**BIOS** or **UEFI**), which runs hardware checks (POST) and locates a bootable device. A **bootloader** (such as GRUB) loads the kernel image (and, on Linux, an initial RAM filesystem `initramfs`) into memory and transfers control to it. The kernel initializes core subsystems, mounts the root filesystem, and launches the first user-space process (**PID 1**, such as `systemd` or `init`), which starts system services and login environments.
+
 ### Layered OS structure
 
-A **layered design** organizes services into levels, each using lower-level interfaces. For example, file operations can use block I/O, which uses device drivers. Defined boundaries make the design easier to understand and test. However, strict layers can add overhead. Choosing their boundaries can be difficult. Layers describe dependencies, not necessarily privilege boundaries. A monolithic kernel can also be layered.
+A **layered design** stacks services into levels where each layer builds only on the one below it (for example, file operations calling block I/O, which calls device drivers). Clean boundaries aid understanding and testing, though strict layering can add overhead and boundaries are hard to draw. Layers express *dependency* rather than CPU privilege, so even a monolithic kernel can be layered.
 
 ### OS types and concurrency models
 
-Batch systems process queued jobs with little interaction. Time-sharing systems give priority to interactive response. Real-time systems care about deadlines: a missed **hard** deadline violates correctness. A missed **soft** deadline makes the result less useful. Embedded systems perform specific tasks with limited resources. Distributed systems coordinate machines. Network operating systems expose network services without necessarily presenting a single unified machine. A system can belong to more than one category.
+Operating systems are often grouped by their primary goal (and a real OS can span several categories):
 
-An **interactive** system responds to ongoing user input; **time sharing** uses short CPU turns to give tasks and users a quick response. A **multiuser** system lets several users share resources with separate identities and permissions. Multiuser describes who shares the system. Multiprocessing describes the execution hardware.
+- **Batch:** processes queued jobs with little user interaction.
+- **Time-sharing / interactive:** gives tasks short CPU turns to respond promptly to ongoing input.
+- **Real-time:** prioritizes deadlines, where missing a **hard** deadline breaks correctness while missing a **soft** deadline only degrades usefulness.
+- **Embedded:** runs dedicated tasks under tight hardware constraints.
+- **Distributed vs network OS:** a distributed OS coordinates machines to appear as one system, whereas a network OS exposes remote services while keeping machines distinct.
+
+Keep **multiuser** (multiple accounts sharing a system with separate permissions) distinct from **multiprocessing** (hardware with multiple CPUs or cores).
 
 | Term | Precise meaning |
 | --- | --- |
@@ -50,8 +60,8 @@ An **interactive** system responds to ongoing user input; **time sharing** uses 
 | Multiprocessing | Execute using multiple processors or cores |
 | Multithreading | Maintain multiple execution streams inside a process |
 
-**Concurrency** is overlapping progress. One core can switch between tasks. **Parallelism** is simultaneous execution on multiple resources. More workers do not guarantee a speedup: serial work, synchronization and memory bandwidth limit the speedup. With parallelizable fraction `p` and `n` workers, ideal Amdahl speedup is $\frac{1}{(1-p)+p/n}$, before overhead.
+**Concurrency** means tasks make overlapping progress (even a single core interleaves them), whereas **parallelism** means tasks execute *simultaneously* on multiple cores. Adding workers never guarantees linear speedup because serial code, synchronization, and memory bandwidth get in the way: with parallelizable fraction `p` and `n` workers, Amdahl's ideal upper bound before overhead is $\frac{1}{(1-p)+p/n}$.
 
-<details><summary>Check your understanding: how can a single core keep several applications responsive?</summary><p>Timer-driven scheduling interleaves runnable threads, and I/O waits leave opportunities for other work. The applications make concurrent progress without executing simultaneously on that core.</p></details>
+<details><summary>Check your understanding: how can a single core keep several applications responsive?</summary><p>Timer-driven preemption quickly interleaves runnable threads, and I/O waits free the core for other work. Applications make concurrent progress without literally running at the same instant.</p></details>
 
 Sources: [OSTEP introduction](https://pages.cs.wisc.edu/~remzi/OSTEP/intro.pdf), [UIC OS structures](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/2_Structures.html).

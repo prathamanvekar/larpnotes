@@ -40,7 +40,7 @@ When fractions of an item are allowed, take items by decreasing value/weight rat
 
 
 ## Recognizing failure
-Taking the largest coin first fails for denominations {1,3,4} and amount 6: 4+1+1 uses three coins, while 3+3 uses two. Taking the largest immediate stock gain can also overlook future choices. Test small counterexamples before trusting a plausible rule. Use DP when decisions interact through reusable states and no safe greedy rule is established.
+Taking the largest coin first fails for denominations {1,3,4} and amount 6: 4+1+1 uses three coins, while 3+3 uses two. Taking the largest immediate stock gain can also overlook future choices. Other standard greedy patterns (such as **job sequencing with deadlines**, placing highest-profit jobs into the latest free slot) likewise rely on exchange arguments. Test small counterexamples before trusting a plausible rule. Use DP when decisions interact through reusable states and no safe greedy rule is established.
 
 Sources: [Greedy algorithms](https://cp-algorithms.com/schedules/schedule-with-completion-duration.html), [Huffman reference](https://opendatastructures.org/ods-python/).
 

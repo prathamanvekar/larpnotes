@@ -58,7 +58,7 @@ assert knapsack([(2, 3), (3, 4), (4, 5)], 5) == 7
 ```
 
 ## Unbounded knapsack
-Items can be reused. Iterate capacities upward so dp[c-weight] may already contain the current item. Positive weights ensure progress. Time is O(nW), space O(W). For coin-change counting, loop order also decides whether different orders of the same coins count separately. Define whether you count combinations, permutations or a minimum before selecting a recurrence.
+Items can be reused. Iterate capacities upward so dp[c-weight] may already contain the current item. Positive weights ensure progress. Time is O(nW), space O(W). For coin-change counting, loop order also decides whether different orders of the same coins count separately: iterating **coins in the outer loop** counts **combinations** (order ignored), whereas iterating **amounts in the outer loop** counts **permutations** (order matters). Define whether you count combinations, permutations or a minimum before selecting a recurrence.
 
 ```python
 def unbounded_knapsack(items, capacity):
@@ -95,7 +95,7 @@ assert lis_length([10, 9, 2, 5, 3, 7, 101, 18]) == 4
 Time is O(n log n), space O(n). The tails array is not necessarily an actual LIS; reconstruction needs predecessor indices.
 
 ## Longest Common Subsequence
-**LCS** finds the longest sequence occurring in both strings in order. For prefixes of lengths i,j, matching final characters extend dp[i-1][j-1]. Otherwise take max(dp[i-1][j],dp[i][j-1]). Empty prefixes have length zero. Time is O(nm), space O(nm), reducible to one row with careful diagonal preservation.
+**LCS** finds the longest sequence occurring in both strings in order. (The **Longest Palindromic Subsequence** of `s` equals `LCS(s, reversed(s))`.) For prefixes of lengths i,j, matching final characters extend dp[i-1][j-1]. Otherwise take max(dp[i-1][j],dp[i][j-1]). Empty prefixes have length zero. Time is O(nm), space O(nm), reducible to one row with careful diagonal preservation.
 
 ```python
 def lcs(a, b):
@@ -164,7 +164,7 @@ assert matrix_chain([10, 30, 5, 60]) == 4500
 ```
 
 ## Stock-based DP
-Stock problems need states for day, holding status and any remaining transaction limit, fee or cooldown. For unlimited transactions without fees, cash is best profit without a share; hold is best profit while holding one. Update both from the previous day's states. Each day costs O(1), giving O(n) time and O(1) space. A fee, cooldown or transaction bound changes transitions; it cannot simply be ignored.
+Stock problems need states for day, holding status and any remaining transaction limit, fee or cooldown. For unlimited transactions without fees, cash is best profit without a share; hold is best profit while holding one. Update both from the previous day's states. Each day costs O(1), giving O(n) time and O(1) space. A fee, cooldown or transaction bound changes transitions; it cannot simply be ignored. Other common interview DP families follow the same state-design approach: **DP on trees** (combining child subtrees bottom-up), **bitmask DP** (encoding visited subsets, e.g. TSP in $O(n^2 2^n)$), and **digit DP** (counting integers up to $N$ under digit constraints).
 
 ```python
 def stock_profit(prices):
