@@ -33,7 +33,7 @@ test('home opens the complete CN route, search and local chapter links work',asy
   await page.goto('/');
   await page.getByRole('link',{name:'Open Computer Networks notes'}).click();
   await expect(page).toHaveURL(/\/computer-networks\/$/);
-  await expect(page).toHaveTitle('Computer Networks - larpmax');
+  await expect(page).toHaveTitle('Computer Networks - larpnotes');
   await expect(page.locator('[data-chapter]')).toHaveCount(8);
   expect(await page.locator('[data-chapter]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-chapter')))).toEqual([
     'network-fundamentals','physical-layer','data-link','ip-routing','transport','session-layer','presentation-layer','application',

@@ -37,7 +37,7 @@ test('home opens the complete OOP module; index, anchors, search and code highli
  await page.goto('/');
  await page.getByRole('link',{name:'Open OOPs notes',exact:true}).click();
  await expect(page).toHaveURL(/\/object-oriented-programming\/$/);
- await expect(page).toHaveTitle('Object-Oriented Programming - larpmax');
+ await expect(page).toHaveTitle('Object-Oriented Programming - larpnotes');
  await expect(page.locator('[data-chapter]')).toHaveCount(8);
  await expect(page.locator('.motion-figure')).toHaveCount(12);
  await expect(page.locator('[data-static-figure]')).toHaveCount(5);

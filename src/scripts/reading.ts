@@ -17,7 +17,7 @@ const rail = $(".contents-rail");
 const chapterList = $(".contents", rail);
 const railToggle = $<HTMLButtonElement>(".rail-toggle", rail);
 const quietMotion = matchMedia("(prefers-reduced-motion: reduce)");
-const sectionKey = "larpmax-section:" + location.pathname.replace(/\/$/, "");
+const sectionKey = "larpnotes-section:" + location.pathname.replace(/\/$/, "");
 function saved(key: string) {
   try { return localStorage.getItem(key); } catch { return null; }
 }

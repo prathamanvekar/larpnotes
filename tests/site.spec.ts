@@ -10,11 +10,11 @@ test("notes route delivers the complete module, valid local anchors and no runti
   const failed: string[] = [];
   page.on("requestfailed", (r) => failed.push(r.url()));
   await page.goto("/operating-systems/");
-  await expect(page).toHaveTitle("Operating Systems - larpmax");
+  await expect(page).toHaveTitle("Operating Systems - larpnotes");
   await expect(page.locator(".skip-link")).toHaveCount(0);
   await page.keyboard.press("Tab");
   await expect(
-    page.getByRole("link", { name: "larpmax.", exact: true }),
+    page.getByRole("link", { name: "larpnotes.", exact: true }),
   ).toBeFocused();
   await expect(
     page.getByRole("heading", {

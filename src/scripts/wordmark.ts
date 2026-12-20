@@ -1,6 +1,6 @@
 const hoverQuery = matchMedia('(any-hover: hover)');
 const reducedQuery = matchMedia('(prefers-reduced-motion: reduce)');
-const STORAGE_KEY = 'larpmax-dot';
+const STORAGE_KEY = 'larpnotes-dot';
 
 function clearRootVars() {
   const rs = document.documentElement.style;

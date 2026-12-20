@@ -1,11 +1,23 @@
 <script is:inline>
   let savedTheme;
-  try { savedTheme = localStorage.getItem('larpmax-theme'); } catch {}
+  try {
+    // Migrate only this route's reading position and the shared theme.
+    const section = 'section:' + location.pathname.replace(/\/$/, '');
+    for (const suffix of ['theme', section]) {
+      const oldKey = 'larpmax-' + suffix;
+      const key = 'larpnotes-' + suffix;
+      const previous = localStorage.getItem(oldKey);
+      if (previous !== null && localStorage.getItem(key) === null) {
+        localStorage.setItem(key, previous);
+      }
+    }
+    savedTheme = localStorage.getItem('larpnotes-theme');
+  } catch {}
   const dark = savedTheme === 'dark' || (!savedTheme && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#202020' : '#ffffff');
   try {
-    const raw = sessionStorage.getItem('larpmax-dot');
+    const raw = sessionStorage.getItem('larpnotes-dot');
     if (raw) {
       const s = JSON.parse(raw);
       if (s && Date.now() - s.ts < 1500 && matchMedia('(any-hover: hover)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -16,7 +28,7 @@
         rs.setProperty('--bsy', String(s.sy ?? 1));
         rs.setProperty('--ba', (s.a ?? 0).toFixed(1) + 'deg');
       } else {
-        sessionStorage.removeItem('larpmax-dot');
+        sessionStorage.removeItem('larpnotes-dot');
       }
     }
   } catch {}

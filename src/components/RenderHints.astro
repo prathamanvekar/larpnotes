@@ -9,7 +9,7 @@ import font from '../assets/fonts/google-sans-latin-normal.woff2?url';
     const root = document.documentElement;
     root.classList.add("has-script");
     if (!location.hash && performance.getEntriesByType("navigation")[0]?.type === "navigate"
-        && localStorage.getItem("larpmax-section:" + location.pathname.replace(/\/$/, ""))) {
+        && localStorage.getItem("larpnotes-section:" + location.pathname.replace(/\/$/, ""))) {
       root.setAttribute("data-resuming", "");
       setTimeout(() => root.removeAttribute("data-resuming"), 1500);
     }

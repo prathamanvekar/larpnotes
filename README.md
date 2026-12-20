@@ -1,6 +1,6 @@
-<h1 align="center">larpmax.</h1>
+<h1 align="center">larpnotes.</h1>
 
-larpmax is a collection of study notes for software engineering interviews.
+larpnotes is a collection of study notes for software engineering interviews.
 
 I want readers to understand how things work and explain trade-offs in their own words. I use plain language, keep the technical details accurate, and design each page to keep distractions to a minimum.
 

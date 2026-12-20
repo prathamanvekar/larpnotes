@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-07T20:30:20.995235+00:00",
-  "title": "Design System: larpmax",
+  "title": "Design System: larpnotes",
   "extensions": {
     "colorMeta": {
       "paper": {
@@ -199,8 +199,8 @@
       "search": "#00000088"
     },
     "codeRendering": {
-      "light": "larpmax-light",
-      "dark": "larpmax-dark",
+      "light": "larpnotes-light",
+      "dark": "larpnotes-dark",
       "highlighter": "Shiki",
       "math": "build-time KaTeX with local fonts",
       "source": "src/themes/syntax.mjs",

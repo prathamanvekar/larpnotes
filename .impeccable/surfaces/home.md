@@ -1,4 +1,4 @@
-# larpmax home
+# larpnotes home
 
 Mode: Read. Route: /. Code-led; no image comp.
 

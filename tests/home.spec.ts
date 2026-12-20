@@ -6,7 +6,7 @@ test("home has five notes destinations and shares the selected theme with the no
   page,
 }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("larpmax");
+  await expect(page).toHaveTitle("larpnotes");
   await expect(page.locator("main a")).toHaveCount(5);
   await expect(page.locator(".home-destination")).toHaveCount(6);
   const destination = page.getByRole("link", {
@@ -18,7 +18,7 @@ test("home has five notes destinations and shares the selected theme with the no
   await expect(page).toHaveURL(/\/operating-systems\/$/);
   await expect(page.locator("[data-chapter]")).toHaveCount(10);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await page.getByRole("link", { name: "larpmax.", exact: true }).click();
+  await page.getByRole("link", { name: "larpnotes.", exact: true }).click();
   await expect(page).toHaveURL(/4322\/$/);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });

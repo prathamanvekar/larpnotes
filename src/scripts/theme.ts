@@ -16,7 +16,7 @@ button?.addEventListener("click", () => {
     document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = theme;
   try {
-    localStorage.setItem("larpmax-theme", theme);
+    localStorage.setItem("larpnotes-theme", theme);
   } catch {}
   updateThemeLabel();
 });

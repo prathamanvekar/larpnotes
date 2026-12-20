@@ -21,7 +21,7 @@ Black-and-white neutrals in light and dark modes, sparse light-green accents, no
 
 ## Naming and editorial requirements
 
-Use the lowercase site name larpmax throughout. Dark mode uses a neutral dark grey background (#202020) with sufficient contrast. Headings name their technical topics directly. Use ASCII hyphens instead of em dashes in all website strings and notes.
+Use the lowercase site name larpnotes throughout. Dark mode uses a neutral dark grey background (#202020) with sufficient contrast. Headings name their technical topics directly. Use ASCII hyphens instead of em dashes in all website strings and notes.
 
 ## Content depth revision
 

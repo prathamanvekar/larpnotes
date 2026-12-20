@@ -1,6 +1,6 @@
-# Setting up larpmax
+# Setting up larpnotes
 
-larpmax is a static Astro site. You only need Node.js, npm and a browser to run it locally. Some checks for the examples require additional tools.
+larpnotes is a static Astro site. You only need Node.js, npm and a browser to run it locally. Some checks for the examples require additional tools.
 
 ## Run locally
 
@@ -66,7 +66,7 @@ There are no estimated revision times. Core algorithms have individual explanati
 
 ## Code and mathematics
 
-Astro uses the official unified Markdown processor with remark-math and rehype-katex. Mathematical expressions use standard dollar delimiters in each edition. KaTeX renders at build time with locally bundled fonts; there is no client-side math service. Shiki uses the custom larpmax-light and larpmax-dark themes from src/themes/syntax.mjs, and CSS follows the selected theme. C, C++, Python and SQL fences are highlighted; plain text fences intentionally remain neutral for diagrams and timelines.
+Astro uses the official unified Markdown processor with remark-math and rehype-katex. Mathematical expressions use standard dollar delimiters in each edition. KaTeX renders at build time with locally bundled fonts; there is no client-side math service. Shiki uses the custom larpnotes-light and larpnotes-dark themes from src/themes/syntax.mjs, and CSS follows the selected theme. C, C++, Python and SQL fences are highlighted; plain text fences intentionally remain neutral for diagrams and timelines.
 
 ## Typography
 

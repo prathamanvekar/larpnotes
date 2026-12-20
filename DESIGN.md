@@ -1,5 +1,5 @@
 ---
-name: larpmax
+name: larpnotes
 description: Minimal technical notes with a typographic entry surface.
 colors:
   paper: "#ffffff"
@@ -109,7 +109,7 @@ components:
     width: "min(650px, calc(100% - 32px))"
 ---
 
-# Design System: larpmax
+# Design System: larpnotes
 
 ## Overview
 
@@ -162,4 +162,4 @@ Each ink subject label has the same typography, stagger, small accent SVG arrow,
 - Preserve accessible controls and meaningful diagram edges.
 - Keep home motion small, transform-only and responsive to reduced-motion preference.
 
-Code tokens use the custom Shiki larpmax-light and larpmax-dark themes from src/themes/syntax.mjs, wired globally in astro.config.mjs. Syntax-only blue, green and violet roles replace red/orange tokens across supported grammars. Light-mode shades are darker for contrast; dark mode uses soft pastel shades. The syntax-light-* and syntax-dark-* frontmatter colors map directly to the source palette roles; the existing code and dark-code tokens remain the code backgrounds. Every source role exceeds 4.5:1 contrast on its actual background, with minimums of 4.61:1 in light mode and 5.72:1 in dark mode. Syntax colors do not extend the interface palette, typography, layout or interaction rules. Formula fonts are locally bundled KaTeX; display equations scroll locally when necessary. New educational labs inherit the same neutral surfaces, understated controls and restrained green active state.
+Code tokens use the custom Shiki larpnotes-light and larpnotes-dark themes from src/themes/syntax.mjs, wired globally in astro.config.mjs. Syntax-only blue, green and violet roles replace red/orange tokens across supported grammars. Light-mode shades are darker for contrast; dark mode uses soft pastel shades. The syntax-light-* and syntax-dark-* frontmatter colors map directly to the source palette roles; the existing code and dark-code tokens remain the code backgrounds. Every source role exceeds 4.5:1 contrast on its actual background, with minimums of 4.61:1 in light mode and 5.72:1 in dark mode. Syntax colors do not extend the interface palette, typography, layout or interaction rules. Formula fonts are locally bundled KaTeX; display equations scroll locally when necessary. New educational labs inherit the same neutral surfaces, understated controls and restrained green active state.

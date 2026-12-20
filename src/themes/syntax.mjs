@@ -16,7 +16,7 @@ function makeTheme(mode) {
   const p = syntaxPalettes[mode];
   const rule = (scope, foreground, fontStyle = '') => ({ scope, settings: { foreground, fontStyle } });
   return {
-    name: `larpmax-${mode}`, type: mode,
+    name: `larpnotes-${mode}`, type: mode,
     colors: { 'editor.background': p.background, 'editor.foreground': p.foreground },
     tokenColors: [
       rule(['comment', 'punctuation.definition.comment'], p.comment),
