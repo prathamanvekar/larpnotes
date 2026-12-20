@@ -1,0 +1,37 @@
+
+### Base cases and recursive calls
+**Recursion** solves a problem through smaller instances of the same problem. A base case stops further recursive calls. Each recursive call must move toward a base case. An invariant or induction argument explains why combining correct smaller results produces the required answer.
+
+```python
+def factorial(n):
+    if n < 0:
+        raise ValueError('require n >= 0')
+    if n == 0:
+        return 1
+    return n * factorial(n - 1)
+
+assert factorial(0) == 1 and factorial(5) == 120
+```
+
+This performs O(n) multiplications with O(n) stack depth. Big-integer multiplication costs grow with the result size, so this is not a bit-complexity bound.
+
+### Call stack and Python limits
+Each active call stores its parameters, local variables and return position. Returning removes its frame. Auxiliary stack space depends on the maximum number of calls active at once. It does not depend on the total number of calls. Python does not eliminate tail calls. Deep recursion can raise RecursionError. Raising the limit without checking stack safety can crash a process. An explicit stack is often safer for long chains.
+
+<!-- diagram:recursion -->
+
+### Recursion trees and complexity
+A **recursion tree** shows calls and their subproblems. Add the work across each level. Binary branching does not automatically mean exponential time: balanced merge sort has two half-sized calls and O(n) work per level, giving O(n log n).
+
+Naive Fibonacci uses F(n)=F(n-1)+F(n-2). It repeats subproblems, taking Θ(φⁿ) time and O(n) stack depth. O(2ⁿ) is a valid looser upper bound. Memoization reduces repeated states to O(n) arithmetic steps.
+
+### Divide and conquer
+**Divide and conquer** splits a problem into smaller independent parts, solves each part, then combines results. Binary search follows one half: T(n)=T(n/2)+O(1), giving O(log n). Merge sort follows both halves: T(n)=2T(n/2)+O(n). A recurrence must include partitioning, merging and copying costs. Passing a slice at each binary-search call adds copying that an index-based implementation avoids.
+
+Sources: [Python recursion limit](https://docs.python.org/3/library/sys.html#sys.setrecursionlimit), [Divide and conquer](https://cp-algorithms.com/num_methods/binary_search.html).
+
+### Practice problems: Recursion
+
+- [Maximum Depth of Binary Tree](https://leetcode.com/problems/maximum-depth-of-binary-tree/) · LeetCode · Easy
+- [Letter Combinations of a Phone Number](https://leetcode.com/problems/letter-combinations-of-a-phone-number/) · LeetCode · Medium
+- [Construct Quad Tree](https://leetcode.com/problems/construct-quad-tree/) · LeetCode · Medium

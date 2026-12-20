@@ -1,0 +1,16 @@
+---
+import traces from '../data/dsa-traces.json';
+import {dsaFrame,type Scenario} from '../lib/dsa-visuals';
+import '../styles/dsa.css';
+import ResetAnimation from './ResetAnimation.astro';
+interface Props{kind:string}
+const {kind}=Astro.props;
+const scenarios:Scenario[]=(traces as unknown as Record<string,Scenario[]>)[kind];
+const initial=scenarios[0],frame=initial.frames[0];
+---
+<figure class="diagram dsa-figure" data-dsa={kind} data-mode={initial.mode} data-source={`${import.meta.env.BASE_URL}dsa/${kind}.json`}>
+ <div class="figure-heading"><strong data-dsa-title>{initial.title}</strong><div class="dsa-controls" hidden><label>Speed <select data-speed><option value="1600">0.5×</option><option value="800" selected>1×</option><option value="400">2×</option></select></label><ResetAnimation title={initial.title}/></div></div>
+ {scenarios.length>1&&<label class="dsa-choice">Example <select data-scenario disabled>{scenarios.map((s,i)=><option value={i}>{s.title}</option>)}</select></label>}
+ <div class="dsa-stage"><div class="dsa-canvas" role="region" tabindex="0" aria-label={`${initial.title}. Scroll horizontally if needed.`}><div data-dsa-body set:html={dsaFrame(initial,frame)}/></div></div>
+</figure>
+<script src="../scripts/dsa.ts"></script>

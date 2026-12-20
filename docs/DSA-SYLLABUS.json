@@ -1,0 +1,218 @@
+{
+  "01-fundamentals": [
+    "Algorithms and data structures",
+    "Time and space complexity",
+    "Big-O, Big-Omega and Big-Theta",
+    "Best, average and worst cases",
+    "Amortized complexity",
+    "Python cost model"
+  ],
+  "02-mathematics": [
+    "Logarithms, exponents and factorials",
+    "GCD and LCM",
+    "Prime numbers and primality testing",
+    "Sieve of Eratosthenes",
+    "Modular arithmetic",
+    "Permutations, combinations and counting",
+    "Practice problems: Mathematics"
+  ],
+  "03-bit-manipulation": [
+    "Bitwise operators and shifts",
+    "Bit masks: set, clear, toggle and check",
+    "XOR properties",
+    "Counting set bits",
+    "Practice problems: Bit manipulation"
+  ],
+  "04-arrays-and-matrices": [
+    "Arrays and dynamic arrays",
+    "Array reversal and rotation",
+    "Subarrays, subsequences and subsets",
+    "Matrix traversal",
+    "Kadane's algorithm",
+    "Practice problems: Arrays and matrices"
+  ],
+  "05-strings": [
+    "String operations, palindromes and anagrams",
+    "Pattern matching and KMP",
+    "Rabin-Karp rolling hash",
+    "Z-algorithm",
+    "Practice problems: Strings"
+  ],
+  "06-sorting": [
+    "Stability, in-place work and comparison costs",
+    "Bubble sort",
+    "Selection sort",
+    "Insertion sort",
+    "Merge sort",
+    "Quick sort",
+    "Heap sort",
+    "Counting sort",
+    "Radix sort",
+    "Practical comparison and Python sorting",
+    "Practice problems: Sorting"
+  ],
+  "07-searching": [
+    "Linear search",
+    "Binary search and lower bounds",
+    "Upper bounds",
+    "Rotated sorted arrays",
+    "Binary search on answer",
+    "Practice problems: Searching"
+  ],
+  "08-hashing": [
+    "Hash maps, sets and hash functions",
+    "Collisions and separate chaining",
+    "Open addressing and linear probing",
+    "Load factor and resizing",
+    "Frequency counting and grouping",
+    "Practice problems: Hashing"
+  ],
+  "09-two-pointers": [
+    "Opposite-direction pointers",
+    "Same-direction pointers",
+    "Fast and slow pointers",
+    "Practice problems: Two pointers"
+  ],
+  "10-sliding-window": [
+    "Fixed-size windows",
+    "Variable-size windows",
+    "Recognizing valid window conditions",
+    "Practice problems: Sliding window"
+  ],
+  "11-prefix-and-suffix": [
+    "Prefix sums and range queries",
+    "Suffix sums",
+    "Difference arrays",
+    "Prefix XOR",
+    "Practice problems: Prefix and suffix"
+  ],
+  "12-recursion": [
+    "Base cases and recursive calls",
+    "Call stack and Python limits",
+    "Recursion trees and complexity",
+    "Divide and conquer",
+    "Practice problems: Recursion"
+  ],
+  "13-backtracking": [
+    "Choices, constraints and undo",
+    "Subsets and combinations",
+    "Permutations",
+    "N-Queens",
+    "Sudoku and pruning",
+    "Practice problems: Backtracking"
+  ],
+  "14-linked-lists": [
+    "Singly, doubly and circular lists",
+    "Reversal and pointer reassignment",
+    "Merging sorted lists",
+    "Middle node and Floyd cycle detection",
+    "Practice problems: Linked lists"
+  ],
+  "15-stacks": [
+    "LIFO and stack operations",
+    "Balanced parentheses",
+    "Expression evaluation",
+    "Monotonic stacks and next elements",
+    "Practice problems: Stacks"
+  ],
+  "16-queues": [
+    "FIFO and deques",
+    "Circular queues",
+    "Monotonic queues and window maxima",
+    "Practice problems: Queues"
+  ],
+  "17-binary-trees": [
+    "Tree terminology and binary-tree types",
+    "Preorder, inorder and postorder",
+    "Level-order traversal",
+    "Height, diameter and balance",
+    "Lowest Common Ancestor",
+    "Tree construction",
+    "Practice problems: Binary trees"
+  ],
+  "18-binary-search-trees": [
+    "BST properties and searching",
+    "Insertion and deletion",
+    "Validation, predecessor and successor",
+    "AVL trees and rotations",
+    "Red-black trees",
+    "Practice problems: Binary search trees"
+  ],
+  "19-heaps": [
+    "Min-heaps, max-heaps and array representation",
+    "Heapify, insertion and removal",
+    "Python priority queues",
+    "Top-K elements",
+    "Running median",
+    "Practice problems: Heaps"
+  ],
+  "20-tries": [
+    "Trie structure and insertion",
+    "Prefix matching and autocomplete",
+    "Bitwise tries",
+    "Practice problems: Tries"
+  ],
+  "21-greedy-algorithms": [
+    "Greedy choice and optimal substructure",
+    "Activity selection",
+    "Fractional knapsack",
+    "Huffman coding",
+    "Recognizing failure",
+    "Practice problems: Greedy algorithms"
+  ],
+  "22-intervals": [
+    "Overlap conventions",
+    "Merging intervals",
+    "Inserting intervals",
+    "Non-overlapping selections and meetings",
+    "Sweep line",
+    "Practice problems: Intervals"
+  ],
+  "23-graphs": [
+    "Terminology and representations",
+    "Breadth-first search",
+    "Depth-first search",
+    "Components and flood fill",
+    "Cycle detection",
+    "Bipartite graphs",
+    "Practice problems: Graphs"
+  ],
+  "24-graph-algorithms": [
+    "Topological sorting: DFS and Kahn",
+    "Relaxation and Dijkstra",
+    "Bellman-Ford",
+    "Floyd-Warshall",
+    "Minimum spanning trees and Prim",
+    "Disjoint Set Union",
+    "Kruskal",
+    "Strongly connected components",
+    "Practice problems: Graph algorithms"
+  ],
+  "25-dynamic-programming": [
+    "States, transitions and base cases",
+    "Memoization and tabulation",
+    "One-dimensional DP and space optimization",
+    "Two-dimensional and grid DP",
+    "0/1 knapsack",
+    "Unbounded knapsack",
+    "Longest Increasing Subsequence",
+    "Longest Common Subsequence",
+    "Edit distance",
+    "Partition DP",
+    "Stock-based DP",
+    "Practice problems: Dynamic programming"
+  ],
+  "26-advanced-data-structures": [
+    "Segment trees: construction and combination",
+    "Fenwick trees and low bits",
+    "Segment tree vs Fenwick tree",
+    "Practice problems: Advanced data structures"
+  ],
+  "27-computational-complexity": [
+    "Polynomial and exponential time",
+    "P and NP",
+    "Polynomial-time reductions",
+    "NP-hard and NP-complete",
+    "Optional reading"
+  ]
+}

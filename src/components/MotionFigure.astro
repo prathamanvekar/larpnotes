@@ -1,0 +1,26 @@
+---
+import { scene, titles } from '../lib/visual-scenes';
+import ResetAnimation from './ResetAnimation.astro';
+import { networkTraces } from '../data/networks';
+import { oopScene, oopTitles } from '../lib/oop-scenes';
+import '../styles/motion.css';
+interface Props { kind: string; still?: boolean }
+const { kind, still = false } = Astro.props;
+const trace = kind.startsWith('trace:') ? networkTraces[kind.slice(6)] : null;
+const title = trace?.title || titles[kind] || oopTitles[kind] || kind;
+const initial = kind.startsWith('oop-') ? oopScene(kind, 0) : scene(kind, 0);
+const changing = ['osi','aloha','slotted-aloha','csma','csma-cd','csma-ca','stop-wait','go-back-n','selective-repeat','disk-scheduling','replacement','process','process-seven','page-fault','oop-lifetime','oop-raii','oop-copy','oop-dispatch','oop-slicing','oop-ownership'].includes(kind)
+  || (kind.startsWith('trace:') && kind !== 'trace:dns');
+const compact = still && ['oop-hierarchies','oop-uml'].includes(kind) ? oopScene(kind,0,'',true) : null;
+const options = kind === 'oop-diamond' ? ['Non-virtual','Virtual'] : kind === 'disk-scheduling' ? ['FCFS','SSTF','SCAN','C-SCAN','LOOK','C-LOOK'] : kind === 'replacement' ? ['FIFO','LRU','Optimal','Clock'] : kind === 'race' ? ['Race','Mutex'] : kind === 'page-fault' ? ['resident','absent','invalid'] : [];
+const optionLabels: Record<string,string> = {resident:'TLB miss, page resident',absent:'Page on disk',invalid:'Invalid / forbidden'};
+---
+<figure class="diagram motion-figure" data-motion={still ? undefined : kind} data-static-figure={still ? kind : undefined}>
+  <div class="figure-heading"><strong>{title}</strong>{!still && <ResetAnimation title={title}/>}</div>
+  {options.length > 0 && <div class="lab-controls"><label>{kind === 'oop-diamond' ? 'Inheritance' : kind === 'race' ? 'Mode' : kind === 'page-fault' ? 'Access' : 'Policy'} <select data-motion-option disabled={kind.startsWith('oop-')} aria-label={`${title} ${kind === 'oop-diamond' ? 'inheritance mode' : kind === 'race' ? 'mode' : 'policy'}`}>{options.map(o=><option value={o}>{optionLabels[o] || o}</option>)}</select></label>{kind === 'replacement' && <label>Frames <select data-motion-capacity aria-label="Number of page frames"><option>3</option><option>4</option></select></label>}</div>}
+  <svg class:list={['motion-canvas',{'oop-wide':!!compact}]} viewBox={`0 0 600 ${initial.height || 200}`} role="img" aria-label={title}><g data-scene set:html={initial.body}/></svg>
+  {compact && <svg class="motion-canvas oop-narrow" viewBox={`0 0 ${compact.width} ${compact.height}`} role="img" aria-label={title}><g set:html={compact.body}/></svg>}
+  {!changing && <figcaption data-motion-caption>{initial.caption}</figcaption>}
+  <noscript><p class="motion-fallback">Static illustration. The surrounding notes explain the sequence.</p></noscript>
+</figure>
+<script src="../scripts/motion.ts"></script>

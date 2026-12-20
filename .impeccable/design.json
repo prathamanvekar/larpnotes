@@ -1,0 +1,383 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-07T20:30:20.995235+00:00",
+  "title": "Design System: larpmax",
+  "extensions": {
+    "colorMeta": {
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink"
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Muted"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "Accent"
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Line"
+      },
+      "wash": {
+        "role": "neutral",
+        "displayName": "Wash"
+      },
+      "soft-accent": {
+        "role": "primary",
+        "displayName": "Soft Accent"
+      },
+      "code": {
+        "role": "neutral",
+        "displayName": "Code"
+      },
+      "dark-paper": {
+        "role": "neutral",
+        "displayName": "Dark Paper"
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Dark Ink"
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Dark Muted"
+      },
+      "dark-accent": {
+        "role": "primary",
+        "displayName": "Dark Accent"
+      },
+      "dark-line": {
+        "role": "neutral",
+        "displayName": "Dark Line"
+      },
+      "dark-wash": {
+        "role": "neutral",
+        "displayName": "Dark Wash"
+      },
+      "dark-soft-accent": {
+        "role": "primary",
+        "displayName": "Dark Soft Accent"
+      },
+      "dark-code": {
+        "role": "neutral",
+        "displayName": "Dark Code"
+      },
+      "syntax-light-foreground": {
+        "displayName": "Syntax light foreground",
+        "purpose": "Light Shiki foreground role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-light-comment": {
+        "displayName": "Syntax light comment",
+        "purpose": "Light Shiki comment role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-light-keyword": {
+        "displayName": "Syntax light keyword",
+        "purpose": "Light Shiki keyword role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-light-function": {
+        "displayName": "Syntax light function",
+        "purpose": "Light Shiki function role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-light-type": {
+        "displayName": "Syntax light type",
+        "purpose": "Light Shiki type role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-light-string": {
+        "displayName": "Syntax light string",
+        "purpose": "Light Shiki string role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-light-literal": {
+        "displayName": "Syntax light literal",
+        "purpose": "Light Shiki literal role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-light-operator": {
+        "displayName": "Syntax light operator",
+        "purpose": "Light Shiki operator role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-light-punctuation": {
+        "displayName": "Syntax light punctuation",
+        "purpose": "Light Shiki punctuation role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-dark-foreground": {
+        "displayName": "Syntax dark foreground",
+        "purpose": "Dark Shiki foreground role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-dark-comment": {
+        "displayName": "Syntax dark comment",
+        "purpose": "Dark Shiki comment role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-dark-keyword": {
+        "displayName": "Syntax dark keyword",
+        "purpose": "Dark Shiki keyword role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-dark-function": {
+        "displayName": "Syntax dark function",
+        "purpose": "Dark Shiki function role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-dark-type": {
+        "displayName": "Syntax dark type",
+        "purpose": "Dark Shiki type role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-dark-string": {
+        "displayName": "Syntax dark string",
+        "purpose": "Dark Shiki string role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-dark-literal": {
+        "displayName": "Syntax dark literal",
+        "purpose": "Dark Shiki literal role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-dark-operator": {
+        "displayName": "Syntax dark operator",
+        "purpose": "Dark Shiki operator role from src/themes/syntax.mjs; syntax only."
+      },
+      "syntax-dark-punctuation": {
+        "displayName": "Syntax dark punctuation",
+        "purpose": "Dark Shiki punctuation role from src/themes/syntax.mjs; syntax only."
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Chapter heading",
+        "purpose": "Major reading sections."
+      },
+      "body": {
+        "displayName": "Reading prose",
+        "purpose": "Sustained explanation."
+      },
+      "home-destination": {
+        "displayName": "Home destination",
+        "purpose": "Equal-weight subject entries across native link and button semantics; does not alter notes headings."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Shared compact site identity; 29px at the mobile breakpoint."
+      }
+    },
+    "shadows": [
+      {
+        "name": "search-overlay",
+        "value": "0 18px 70px #0003",
+        "purpose": "Lift the temporary search dialog."
+      }
+    ],
+    "motion": [
+      {
+        "name": "home-destination-transform",
+        "value": "transform 600ms cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Small independent line/arrow shifts on fine-pointer hover and keyboard focus; disabled with reduced motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "wide",
+        "value": "1600px"
+      },
+      {
+        "name": "compact-desktop",
+        "value": "1000px"
+      },
+      {
+        "name": "single-column",
+        "value": "760px"
+      },
+      {
+        "name": "narrow",
+        "value": "380px"
+      }
+    ],
+    "focus": {
+      "outline": "2px solid var(--accent)",
+      "outlineOffset": "4px"
+    },
+    "backdrop": {
+      "search": "#00000088"
+    },
+    "codeRendering": {
+      "light": "larpmax-light",
+      "dark": "larpmax-dark",
+      "highlighter": "Shiki",
+      "math": "build-time KaTeX with local fonts",
+      "source": "src/themes/syntax.mjs",
+      "configuration": "astro.config.mjs",
+      "lightBackground": "{colors.code}",
+      "darkBackground": "{colors.dark-code}",
+      "roleTokens": {
+        "light": {
+          "foreground": "{colors.syntax-light-foreground}",
+          "comment": "{colors.syntax-light-comment}",
+          "keyword": "{colors.syntax-light-keyword}",
+          "function": "{colors.syntax-light-function}",
+          "type": "{colors.syntax-light-type}",
+          "string": "{colors.syntax-light-string}",
+          "literal": "{colors.syntax-light-literal}",
+          "operator": "{colors.syntax-light-operator}",
+          "punctuation": "{colors.syntax-light-punctuation}"
+        },
+        "dark": {
+          "foreground": "{colors.syntax-dark-foreground}",
+          "comment": "{colors.syntax-dark-comment}",
+          "keyword": "{colors.syntax-dark-keyword}",
+          "function": "{colors.syntax-dark-function}",
+          "type": "{colors.syntax-dark-type}",
+          "string": "{colors.syntax-dark-string}",
+          "literal": "{colors.syntax-dark-literal}",
+          "operator": "{colors.syntax-dark-operator}",
+          "punctuation": "{colors.syntax-dark-punctuation}"
+        }
+      },
+      "minimumContrast": {
+        "light": 4.61,
+        "dark": 5.72
+      },
+      "scope": "Syntax colors only; blue, green and violet replace red/orange. Existing interface colors, backgrounds, typography, layout and interactions are preserved."
+    },
+    "typographyScale": {
+      "body": "1rem",
+      "chapter": "clamp(1.75rem, 2.6vw, 2.25rem)",
+      "section": "clamp(1.125rem, 1.8vw, 1.25rem)",
+      "subsection": "1.0625rem",
+      "ui": "0.8125rem",
+      "table": "0.875rem",
+      "caption": "0.75rem",
+      "code": "0.8125rem"
+    },
+    "homeResponsive": {
+      "mobile": {
+        "maxWidth": "760px",
+        "destinationSize": "clamp(2.7rem, 10.1vw, 4rem)",
+        "wordmarkSize": "29px",
+        "secondLineInset": "0.36em",
+        "focusOffset": "14px"
+      },
+      "narrow": {
+        "maxWidth": "380px",
+        "destinationSize": "clamp(2.3rem, 10.4vw, 2.7rem)"
+      },
+      "shortLandscape": {
+        "maxHeight": "500px",
+        "orientation": "landscape",
+        "destinationSize": "2.5rem"
+      }
+    },
+    "homeLayout": {
+      "desktop": {
+        "columns": 2,
+        "maxWidth": "1040px",
+        "gap": "clamp(70px, 9svh, 110px) 80px"
+      },
+      "mobile": {
+        "columns": 1,
+        "gap": "42px"
+      },
+      "narrow": {
+        "gap": "36px"
+      },
+      "shortLandscape": {
+        "columns": 2,
+        "gap": "35px 60px"
+      },
+      "status": {
+        "minHeight": "3.2em",
+        "purpose": "Reserve two caption lines for polite unavailable feedback without layout shift."
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "Outlined control",
+      "kind": "button",
+      "refersTo": "button",
+      "description": "Standard action within teaching tools.",
+      "html": "<button class=\"ds-button\">Next operation</button>",
+      "css": ".ds-button{font-family:var(--sans);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:8px 13px;font-size:.8rem;line-height:1.5;cursor:pointer}.ds-button:hover{border-color:var(--accent)}.ds-button:focus-visible{outline:2px solid var(--accent);outline-offset:4px}.ds-button:disabled{opacity:.45;cursor:default}"
+    },
+    {
+      "name": "Quiet reset",
+      "kind": "button",
+      "description": "Secondary reset action in an educational figure.",
+      "html": "<button class=\"ds-reset\">Reset</button>",
+      "css": ".ds-reset{font-family:var(--sans);color:var(--ink);color:var(--muted);background:transparent;border:1px solid transparent;border-radius:4px;padding:7px 10px;font-size:.67rem;cursor:pointer}.ds-reset:hover{border-color:var(--accent)}.ds-reset:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+    },
+    {
+      "name": "Technical input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Labeled address input from the translation figure.",
+      "html": "<label class=\"ds-field\">Virtual address (hex)<input value=\"2ABC\" aria-label=\"Virtual address in hexadecimal\"></label>",
+      "css": ".ds-field{font-family:var(--sans);font-size:.65rem;color:var(--muted)}.ds-field input{display:block;margin-top:6px;width:100%;padding:10px;font:.85rem var(--mono);color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:4px}.ds-field input:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+    },
+    {
+      "name": "Marginal index",
+      "kind": "nav",
+      "description": "Chapter links with an explicit current location.",
+      "html": "<nav class=\"ds-index\" aria-label=\"Contents\"><a href=\"#processes\" aria-current=\"location\">02 <span>Processes and threads</span></a><a href=\"#scheduling\">03 <span>CPU scheduling</span></a></nav>",
+      "css": ".ds-index{font-family:var(--sans);padding-left:30px}.ds-index a{display:flex;gap:13px;padding:8px 0;color:var(--muted);font-size:.75rem;line-height:1.5;text-decoration:none}.ds-index a:hover,.ds-index a[aria-current]{color:var(--accent)}.ds-index a[aria-current]{font-weight:650}.ds-index a:focus-visible{outline:2px solid var(--accent);outline-offset:4px}"
+    },
+    {
+      "name": "Educational panel",
+      "kind": "custom",
+      "refersTo": "educational-panel",
+      "description": "Tonal container for an explanation and its status.",
+      "html": "<figure class=\"ds-panel\"><strong>Follow a virtual address</strong><p>Page 2 \u2192 frame 9</p><figcaption>The offset is unchanged.</figcaption></figure>",
+      "css": ".ds-panel{font-family:var(--sans);color:var(--ink);margin:0;padding:22px 24px;background:var(--wash);border-radius:5px;font-size:.75rem;line-height:1.6}.ds-panel strong{font-size:.77rem;font-weight:650}.ds-panel p{font-family:var(--mono)}.ds-panel figcaption{font-size:.67rem;line-height:1.7;color:var(--muted);margin-top:20px;padding-top:14px}"
+    },
+    {
+      "name": "Retrieval disclosure",
+      "kind": "custom",
+      "description": "Native retrieval prompt bounded by rules.",
+      "html": "<details class=\"ds-retrieval\"><summary>Check your understanding</summary><p>Explain the mechanism and its trade-off.</p></details>",
+      "css": ".ds-retrieval{font-family:var(--sans);color:var(--ink);padding:17px 0;font-size:.82rem}.ds-retrieval summary{font-weight:600;cursor:pointer;line-height:1.6;color:var(--accent)}.ds-retrieval summary:focus-visible{outline:2px solid var(--accent);outline-offset:4px}.ds-retrieval p{color:var(--muted)}"
+    },
+    {
+      "name": "Home destination",
+      "kind": "nav",
+      "refersTo": "home-destination",
+      "description": "Shared typographic subject entry: identical styling for available native links and planned-subject native buttons.",
+      "html": "<a class=\"ds-home-destination\" href=\"/operating-systems/\" aria-label=\"Open Operating Systems notes\"><span class=\"ds-destination-first\" aria-hidden=\"true\">Operating</span><span class=\"ds-destination-second\" aria-hidden=\"true\"><span class=\"ds-destination-name\">Systems</span><svg class=\"ds-destination-arrow\" viewBox=\"0 0 72 72\" fill=\"none\" aria-hidden=\"true\"><path d=\"M12 36h46M42 20l16 16-16 16\" stroke=\"currentColor\" stroke-width=\"2.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg></span></a>",
+      "css": ".ds-home-destination {\n  display: block;\n  width: max-content;\n  max-width: 100%;\n  color: var(--ink);\n  text-decoration: none;\n  font: 500 clamp(2.5rem, 4.5vw, 4.25rem)/1.03 var(--sans);\n  text-align: left;\n  background: none;\n  border: 0;\n  padding: 0;\n  cursor: pointer;\n  appearance: none;\n  letter-spacing: -0.035em;\n  border-radius: 3px;\n  outline-offset: 22px;\n}\n.ds-destination-first,\n.ds-destination-name,\n.ds-destination-arrow {\n  transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);\n}\n.ds-destination-first {\n  display: block;\n}\n.ds-destination-second {\n  display: flex;\n  align-items: center;\n  gap: 0.38em;\n  padding-left: 0.62em;\n  margin-top: 0.06em;\n}\n.ds-destination-name {\n  display: block;\n}\n.ds-destination-arrow {\n  flex: none;\n  width: 0.66em;\n  height: 0.66em;\n  margin-top: 0.1em;\n  color: var(--accent);\n}\n.ds-home-destination:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 22px;\n}\n.ds-home-destination:focus-visible .ds-destination-first {\n  transform: translateX(-0.055em);\n}\n.ds-home-destination:focus-visible .ds-destination-name {\n  transform: translateX(-0.16em);\n}\n.ds-home-destination:focus-visible .ds-destination-arrow {\n  transform: translateX(0.13em);\n}\n@media (hover: hover) and (pointer: fine) {\n  .ds-home-destination:hover .ds-destination-first {\n    transform: translateX(-0.055em);\n  }\n  .ds-home-destination:hover .ds-destination-name {\n    transform: translateX(-0.16em);\n  }\n  .ds-home-destination:hover .ds-destination-arrow {\n    transform: translateX(0.13em);\n  }\n}\n@media(max-width:760px){.ds-home-destination{font-size:clamp(2.7rem,10.1vw,4rem)}.ds-destination-second{padding-left:.36em;gap:.28em}.ds-home-destination:focus-visible{outline-offset:14px}}@media(max-width:380px){.ds-home-destination{font-size:clamp(2.3rem,10.4vw,2.7rem)}}@media(max-height:500px) and (orientation:landscape){.ds-home-destination{font-size:2.5rem}}@media(prefers-reduced-motion:reduce){.ds-destination-first,.ds-destination-name,.ds-destination-arrow{transition:none;transform:none!important}}"
+    }
+  ],
+  "narrative": {
+    "rules": [
+      {
+        "name": "Notes First",
+        "text": "The notes route opens directly on its first chapter; the root home presents four equally styled typographic subjects.",
+        "section": "layout"
+      },
+      {
+        "name": "Monochrome with Sparse Green",
+        "text": "Neutral white/black surfaces; pale green only for selection and active states.",
+        "section": "colors"
+      },
+      {
+        "name": "Hierarchy without Rules",
+        "text": "Use spacing and typography instead of separator lines.",
+        "section": "layout"
+      },
+      {
+        "name": "Home Destination Motion",
+        "body": "Only transforms transition, over (600ms) with cubic-bezier(0.16, 1, 0.3, 1). The anchor's layout box stays fixed and navigation is immediate. Reduced-motion preference removes both transition and transform.",
+        "section": "components"
+      },
+      {
+        "name": "Equal Subject Treatment",
+        "body": "Availability changes semantics, not styling.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "Preserve contrast in both themes.",
+      "Keep semantic diagram arrows and accessible control outlines."
+    ],
+    "donts": [
+      "Do not introduce decorative section or table dividers.",
+      "Do not restore an introductory block on the notes route."
+    ]
+  }
+}

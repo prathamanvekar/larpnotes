@@ -1,0 +1,52 @@
+---
+import { schedules, type SchedulePolicy } from '../lib/models';
+interface Props { kind: string; }
+const { kind }=Astro.props;
+const scheduleNames:Record<string,SchedulePolicy>={fcfs:'FCFS',sjf:'SJF',srtf:'SRTF',rr:'RR',priority:'Priority'};
+const policy=scheduleNames[kind.replace('schedule-','')];
+---
+{policy && <figure class="diagram schedule-example" data-example={policy}>
+  <div class="figure-heading"><strong>{policy === 'RR' ? 'Round Robin, quantum 2' : policy === 'Priority' ? 'Preemptive priority' : policy} timeline</strong></div>
+  <div class="timeline">{schedules[policy].map(([id,start,end])=><div class:list={['time-block',`job-${id.slice(1)}`]} style={`flex:${end-start}`}><b>{id}</b><small>{start}-{end}</small></div>)}</div>
+  <figcaption>P1 arrives at 0 and needs 5 units; P2 arrives at 1 and needs 3; P3 arrives at 2 and needs 1. Time labels show the boundaries of each execution interval.</figcaption>
+</figure>}
+
+
+
+
+
+{kind==='philosophers' && <figure class="diagram teaching-lab" data-teaching="philosophers">
+  <div class="figure-heading"><strong>Dining philosophers: deadlock and lock ordering</strong></div>
+  <label class="lab-select">Acquisition rule <select data-mode aria-label="Dining philosophers acquisition rule"><option value="naive">Each takes its own fork first</option><option value="ordered">Global fork-number order</option></select></label>
+  <svg class="philosopher-ring" viewBox="0 0 500 390" role="img" aria-label="Five philosophers P0 to P4 share forks F0 to F4. Each Pi needs Fi and F(i+1 modulo 5).">
+    {[[250,55],[435,155],[365,310],[135,310],[65,155]].map(([x,y],i)=><g class="state-node" data-philosopher={i}><circle cx={x} cy={y} r="29"/><text x={x} y={y+5}>P{i}</text></g>)}
+    {[[345,70],[435,250],[250,355],[65,250],[155,70]].map(([x,y],i)=><text class="fork-label" x={x} y={y} data-fork={i}>F{(i+1)%5}: free</text>)}
+  </svg>
+  <div class="philosopher-statuses" data-philosopher-statuses>{[0,1,2,3,4].map(i=><span>P{i}: Thinking</span>)}</div>
+  <div class="lab-controls"><button data-step>Next transition</button><button data-reset class="quiet">Reset</button><span data-step-count>0 / 6</span></div>
+  <figcaption data-status aria-live="polite">Step through five first-fork acquisitions. In the naive mode, each philosopher then waits for a neighbor's fork. The ordered mode shows one possible safe execution.</figcaption>
+</figure>}
+
+{kind==='banker' && <figure class="diagram teaching-lab" data-teaching="banker">
+  <div class="figure-heading"><strong>Banker's safety test: who can finish next?</strong></div>
+  <label class="lab-select">Allocation <select data-mode aria-label="Banker allocation scenario"><option value="safe">Original allocation, Available=3</option><option value="unsafe">Trial: grant 2 more units to P0</option></select></label>
+  <p class="banker-work" data-work>Work = 3</p>
+  <table aria-label="Banker process allocations and remaining needs"><thead><tr><th>Process</th><th>Allocated</th><th>Need</th><th>Test status</th></tr></thead><tbody data-banker-rows><tr><td>P0</td><td>3</td><td>4</td><td>Wait</td></tr><tr><td>P1</td><td>2</td><td>2</td><td>Can finish</td></tr><tr><td>P2</td><td>2</td><td>3</td><td>Can finish</td></tr></tbody></table>
+  <div class="banker-history" data-history>3</div>
+  <div class="lab-controls"><button data-step>Finish an eligible process</button><button data-reset class="quiet">Reset</button></div>
+  <figcaption data-status aria-live="polite">Choose an unfinished process whose Need is no greater than Work. Pretend it finishes and returns its current Allocation to Work.</figcaption>
+</figure>}
+
+{kind==='memory-placement' && <figure class="diagram teaching-lab" data-teaching="memory">
+  <div class="figure-heading"><strong>Total free memory versus a usable allocation</strong></div>
+  <div class="translation-inputs"><label>Allocation policy<select data-policy aria-label="Memory placement policy"><option>First Fit</option><option>Best Fit</option><option>Worst Fit</option><option>Paging</option></select></label><label>Request size (KiB)<input data-request type="number" min="25" max="450" step="25" value="200" /></label></div>
+  <div class="hole-layout" data-holes><div>100 KiB free</div><span>Used</span><div>150 KiB free</div><span>Used</span><div>150 KiB free</div></div>
+  <div class="paging-frames" data-memory-frames hidden>{Array.from({length:8},(_,i)=><span>F{i}</span>)}</div>
+  <div class="lab-facts"><span>Total free: 400 KiB</span><span>Largest hole: 150 KiB</span></div>
+  <figcaption data-status aria-live="polite">The 200 KiB contiguous request cannot fit any hole, despite 400 KiB total free. Switch to Paging to place four 50 KiB pages across separate free frames.</figcaption>
+</figure>}
+
+
+
+
+<script src="../scripts/teaching.ts"></script>

@@ -1,0 +1,29 @@
+# Visuals implementation review - 15 December 2026
+
+The Computer Networks and Operating Systems reading surfaces now use compact SVG teaching scenes that play when scrolled into view. This extends the approved Read surface: palette, typography, theme synchronization, bounded reading column and contents navigation remain intact. No dependencies or copied external diagram assets were added.
+
+## Implemented behavior
+
+`MotionFigure.astro` renders a useful initial SVG and one caption on the server. `visual-scenes.ts` supplies shared still/playback geometry; `motion.ts` runs one requestAnimationFrame loop for visible, unpaused figures. IntersectionObserver uses a 20% threshold. Offscreen players stop advancing; a hidden document stops playback. Pause is available per figure. Reduced motion starts with still figures and an explicit Play action. Policy changes restart the selected scene. No-script and print retain the initial illustration and surrounding explanation.
+
+Computer Networks includes bus, star, ring, mesh, tree and hybrid topologies; LAN/MAN/WAN; sender and receiver stacks covering all seven OSI layers; ALOHA, slotted ALOHA, CSMA, CSMA/CD and CSMA/CA timelines/signals; a successful sliding-window pipeline and three ARQ loss/recovery models. Generic protocol traces move messages between actors; DNS has dedicated resolver/root/TLD/authority referrals. DES illustrates a Feistel round, symmetric encryption illustrates AES-128, and asymmetric/RSA/transposition scenes explain keys and transformations. RPC sends serialized arguments to the server and a serialized result back. TCP, IPv4 and IPv6 headers share proportional field layouts, simple topic headings and one total-size caption. Delay, subnet, Hamming and tiny-RSA exercises remain available.
+
+Operating Systems includes a moving disk head for FCFS, SSTF, SCAN, C-SCAN, LOOK and C-LOOK; FIFO/LRU/Optimal/Clock replacement with three or four frames; TLB, resident-page, disk-page and invalid-access routes; race versus mutex; and five/seven process states. Small SVG diagrams replace conceptual flow fences in paging, segmentation, file paths, queues and synchronization. Buffer/readers teaching panels were removed. Explanatory prose, standalone knowledge files, real source-code examples and worked numeric Gantt examples are preserved; website conceptual flow blocks and associated citations were adjusted locally.
+
+`RenderHints.astro` preloads the Latin Google Sans font and provides moderate-eagerness HTML speculation prefetch. The native cross-document transition uses a 110 ms opacity blend and disables it for reduced motion. Existing theme synchronization, home hover behavior and immediate destination visibility remain. These changes do not establish a new design world.
+
+## Review evidence and limits
+
+The full second review requested four teaching fixes: an idle Stop-and-Wait timeout, a separately successful sliding-window ACK/pipeline, a true RPC reply, and full-contrast channel-access labels. The scoped follow-up verdict was SHIP for those four fixes. Evidence is in `.impeccable/review/motion-round2/` (24 captures) and `.impeccable/review/motion-fixes/` (16 actual-clock playback-phase captures). This scoped verdict does not certify the whole site as finding-free.
+
+Source review supports the observer/RAF scheduling strategy. Screenshots establish visible states and labels; they cannot certify smooth frame pacing or zero cumulative layout shift. Final validation passed all 49 tests, Astro check with zero errors/warnings/hints, and the isolated website build independent of knowledge/. Regular-motion home-to-CN/search-to-home-to-OS navigation produced no JavaScript errors. A controlled Chrome desktop measurement (`.work/measure-motion.mjs`) observed no layout-shift entries on initial CN load or during 120 CSMA/CD animation frames; update intervals averaged 8.33 ms with an 8.9 ms maximum on this host at 120 Hz. Programmatic scrolling produced a shift associated with existing active-contents rail behavior. These limited measurements do not establish globally zero CLS or universal smoothness; the shared loop follows the browser RAF refresh rate.
+
+## Teaching references
+
+Technical shapes and timing are instructional models, not packet captures or production cryptography. Sources include [IBM OSI](https://www.ibm.com/think/topics/osi-model), [TCP RFC9293](https://www.rfc-editor.org/rfc/rfc9293.html), [IPv4 RFC791](https://www.rfc-editor.org/rfc/rfc791.html), [IPv6 RFC8200](https://www.rfc-editor.org/rfc/rfc8200.html), [Washington University media access lecture](https://www.cse.wustl.edu/~jain/cse473-25/ftp/i_6lanz.pdf), [NIST DES FIPS46-3](https://csrc.nist.gov/pubs/fips/46-3/final), [NIST AES FIPS197](https://csrc.nist.gov/pubs/fips/197/final) and [RSA RFC8017](https://www.rfc-editor.org/rfc/rfc8017.html). DES is obsolete; tiny raw RSA and transposition remain explicitly educational.
+
+
+## Dot synchronization refinement - 15 December 2026
+
+Atomic test-and-set exposed separate highlight (1.6 s) and dot (6 s) clocks. Generic flows now share one clock and node centers: the spring reaches its destination around 0.2 s with restrained overshoot and settles by 0.55 s, including wraparound. The shared packet helper adds an oriented ellipse with up to 22% travel stretch and a circle at route endpoints while preserving packet position and delivery timing. No CSS, dependencies, content or system tokens changed. Four desktop-dark/mobile-light actual-clock captures in `.impeccable/review/dot-spring/` were reviewed by the parent and a fresh reviewer. The review returned SHIP conditional on motion regression tests; all six targeted motion tests subsequently passed, with a clean check and successful build. The prior full run passed the other 49 tests before the new test's floating-point boundary tolerance was corrected (1e-9 at 0.55 s); this is not evidence of one combined 50-test green run.
+

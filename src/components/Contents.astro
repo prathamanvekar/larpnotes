@@ -1,0 +1,12 @@
+---
+import '../styles/illustrations.css';
+interface Props { mobile?: boolean; chapters: {id: string; short: string}[]; headings: { chapter: string; slug: string; text: string }[]; }
+const { mobile = false, chapters } = Astro.props;
+---
+<nav aria-label={mobile ? 'Mobile table of contents' : 'Table of contents'} class:list={['contents', { 'mobile-contents': mobile }]}>
+  <ol>
+    {chapters.map((chapter, i) => <li class="toc-chapter" data-toc-group={chapter.id}>
+      <a href={`#${chapter.id}`} data-toc={chapter.id} aria-current={!mobile && i === 0 ? 'location' : undefined}><span class="toc-number">{String(i + 1).padStart(2, '0')}</span><span class={mobile ? undefined : 'index-label'}>{chapter.short}</span></a>
+    </li>)}
+  </ol>
+</nav>

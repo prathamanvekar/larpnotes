@@ -1,0 +1,7 @@
+---
+interface Props { title: string }
+const {title} = Astro.props;
+---
+<button type="button" class="animation-reset" data-reset hidden title="Reset animation" aria-label={`Reset ${title} animation`}>
+  <span aria-hidden="true"></span>
+</button>

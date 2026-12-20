@@ -1,0 +1,45 @@
+---
+import MotionFigure from './MotionFigure.astro';
+import { titles } from '../lib/visual-scenes';
+import TeachingLab from "./TeachingLab.astro";
+interface Props { kind: string; }
+const originalKind = Astro.props.kind;
+const animated = !!titles[originalKind];
+const kind = animated ? '__replaced__' : originalKind;
+---
+{animated && <MotionFigure kind={originalKind}/>}
+
+
+{kind === 'address-space' && <figure class="diagram address-diagram">
+  <div class="figure-heading"><strong>A process's virtual address space</strong><span>Conceptual layout</span></div>
+  <div class="memory-layout"><div class="memory-direction">Higher addresses</div><div class="memory-band"><b>Stack</b><span>Call frames · one per thread</span></div><div class="memory-band"><b>Mappings</b><span>Files, libraries, anonymous regions</span></div><div class="memory-gap">Unmapped space · placement varies</div><div class="memory-band"><b>Heap</b><span>Dynamic allocations</span></div><div class="memory-band"><b>Data + BSS</b><span>Initialized and zeroed globals</span></div><div class="memory-band"><b>Text + constants</b><span>Instructions and read-only data</span></div><div class="memory-direction">Lower addresses</div></div>
+  <figcaption>Virtual order is illustrative. ASLR and platform conventions vary; these regions need not be adjacent in physical RAM.</figcaption>
+</figure>}
+{kind === 'scheduling' && <figure class="diagram" data-lab="scheduling">
+  <div class="figure-heading"><strong>CPU scheduling comparison</strong><label>Policy <select data-policy aria-label="CPU scheduling policy"><option value="FCFS">FCFS</option><option value="SJF">SJF</option><option value="SRTF">SRTF</option><option value="RR">Round Robin · q=2</option><option value="Priority">Priority · preemptive</option></select></label></div>
+  <div class="timeline" data-timeline><div class="time-block job-1" style="flex:5"><b>P1</b><small>0-5</small></div><div class="time-block job-2" style="flex:3"><b>P2</b><small>5-8</small></div><div class="time-block job-3" style="flex:1"><b>P3</b><small>8-9</small></div></div>
+  <div class="timeline-scale"><span>0</span><span>CPU time →</span><span>9</span></div>
+  <div class="schedule-metrics" data-metrics><span>Mean waiting <b>3.33</b></span><span>Mean response <b>3.33</b></span><span>Mean turnaround <b>6.33</b></span></div>
+  <figcaption data-status aria-live="polite">FCFS runs each job to completion in arrival order. No I/O or switch overhead.</figcaption>
+</figure>}
+
+{kind === 'deadlock' && <figure class="diagram" data-lab="deadlock">
+  <div class="figure-heading"><strong>Resource allocation and deadlock</strong><button data-toggle aria-pressed="false">Compare ordered acquisition</button></div>
+  <svg viewBox="0 0 640 200" role="img" aria-label="Deadlock: R1 assigned to P1, P1 requests R2, R2 assigned to P2, P2 requests R1">
+    <defs><marker id="d-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 10 5 0 10Z" fill="currentColor"/></marker></defs>
+    <g class="diagram-lines" marker-end="url(#d-arrow)"><path d="M120 100H210"/><path d="M280 100H370" data-edge="request"/><path d="M440 100H530" data-edge="assignment"/><path d="M565 135V175H85V135" data-edge="cycle"/></g>
+    <g class="diagram-labels"><text x="165" y="85">assigned</text><text x="325" y="85" data-edge-label="request">requests</text><text x="485" y="85" data-edge-label="assignment">assigned</text><text x="325" y="166" data-cycle-label>requests R1</text></g>
+    <g class="state-node"><rect x="50" y="65" width="70" height="70" rx="2"/><text x="85" y="106">R1</text><circle cx="245" cy="100" r="35"/><text x="245" y="106">P1</text><rect x="370" y="65" width="70" height="70" rx="2"/><text x="405" y="106">R2</text><circle cx="565" cy="100" r="35"/><text x="565" y="106">P2</text></g>
+  </svg>
+  <figcaption data-status aria-live="polite">One instance of R1 and R2. Each process holds one resource and waits for the other: a deadlock.</figcaption>
+</figure>}
+{kind === 'translation' && <figure class="diagram" data-lab="translation">
+  <div class="figure-heading"><strong>Virtual-to-physical address translation</strong><span>4 KiB pages</span></div>
+  <div class="translation-inputs"><label>Virtual address (hex)<input data-address type="text" value="2ABC" spellcheck="false" maxlength="8" aria-describedby="translation-help" /></label><label>Mapped physical frame<input data-frame type="number" min="0" max="255" step="1" value="9" /></label></div>
+  <p id="translation-help" class="lab-hint">Try another address from 0x0000 to 0xFFFF. This model assumes the page is present and access is permitted.</p>
+  <div class="translation-flow"><div><span>Virtual address</span><b data-virtual>0x2 | ABC</b></div><span class="flow-arrow" aria-hidden="true">→</span><div><span>Page table maps</span><b data-mapping>Page 2 → frame 9</b></div><span class="flow-arrow" aria-hidden="true">→</span><div><span>Physical address</span><b data-physical>0x9ABC</b></div></div>
+  <figcaption data-status aria-live="polite">Offset 0xABC (2748) is unchanged. 9 × 4096 + 2748 = 39612.</figcaption>
+</figure>}
+
+
+{(kind.startsWith("schedule-") || ["philosophers", "banker", "memory-placement"].includes(kind)) && <TeachingLab kind={kind} />}

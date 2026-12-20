@@ -1,0 +1,23 @@
+<script is:inline>
+  let savedTheme;
+  try { savedTheme = localStorage.getItem('larpmax-theme'); } catch {}
+  const dark = savedTheme === 'dark' || (!savedTheme && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#202020' : '#ffffff');
+  try {
+    const raw = sessionStorage.getItem('larpmax-dot');
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && Date.now() - s.ts < 1500 && matchMedia('(any-hover: hover)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const rs = document.documentElement.style;
+        rs.setProperty('--bx', s.x.toFixed(2) + 'px');
+        rs.setProperty('--by', s.y.toFixed(2) + 'px');
+        rs.setProperty('--bsx', String(s.sx ?? 1));
+        rs.setProperty('--bsy', String(s.sy ?? 1));
+        rs.setProperty('--ba', (s.a ?? 0).toFixed(1) + 'deg');
+      } else {
+        sessionStorage.removeItem('larpmax-dot');
+      }
+    }
+  } catch {}
+</script>

@@ -1,0 +1,13 @@
+### Presentation layer responsibilities
+
+The **presentation layer** handles how exchanged data is represented. This lets both endpoints understand the data. The application decides what a message means. Presentation functions determine how that message is encoded, transformed and reconstructed.
+
+### Data formats and character encoding
+
+Endpoints must agree on a **data format** and how values are represented. For text, a **character encoding** such as UTF-8 maps characters to bytes. Reading those bytes with the wrong encoding can produce incorrect characters even when the network delivered every byte correctly.
+
+### Compression and encryption
+
+**Compression** reduces the data needed to represent information; **encryption** protects its contents. The receiver applies the corresponding decompression or decryption before interpreting the result. Their algorithms are covered in the Transport chapter, so only their representation role matters here. Real systems do not necessarily package these functions into a separate OSI layer.
+
+Sources: [OSI presentation-layer responsibilities](https://www.ibm.com/think/topics/osi-model).

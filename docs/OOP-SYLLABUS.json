@@ -1,0 +1,76 @@
+{
+  "01-fundamentals": [
+    "Object-oriented programming and its purpose",
+    "Procedural programming vs OOP",
+    "Classes, objects, state, behavior and identity",
+    "The four pillars",
+    "Benefits and limitations"
+  ],
+  "02-lifecycle": [
+    "Defining a class and creating objects",
+    "Class vs struct and access specifiers",
+    "Instance members, static members and this",
+    "Constructors: default, parameterized and overloaded",
+    "Member initializer lists",
+    "Destructors, scope and lifetime",
+    "Copy construction vs copy assignment",
+    "Shallow copy vs deep copy",
+    "Move semantics: transferring resources"
+  ],
+  "03-encapsulation": [
+    "Encapsulation and data hiding",
+    "Getters, setters and valid object state",
+    "Abstraction and implementation hiding",
+    "Encapsulation vs abstraction",
+    "Friend functions and friend classes"
+  ],
+  "04-inheritance": [
+    "Base classes, derived classes and IS-A",
+    "Single, multiple, multilevel, hierarchical and hybrid inheritance",
+    "Public, protected and private inheritance",
+    "Constructor and destructor execution order",
+    "Overriding vs name hiding",
+    "Diamond problem and virtual inheritance"
+  ],
+  "05-polymorphism": [
+    "Compile-time and runtime polymorphism",
+    "Function overloading",
+    "Operator overloading",
+    "Overriding, base references and dynamic dispatch",
+    "Vtables and vptrs: a conceptual model",
+    "Pure virtual functions and abstract classes",
+    "Interfaces in C++",
+    "Virtual destructors",
+    "override and final",
+    "Object slicing",
+    "Upcasting and downcasting",
+    "Interview follow-ups: construction and destruction"
+  ],
+  "06-relationships": [
+    "Association: a lasting connection",
+    "Aggregation: independently owned parts",
+    "Composition: owned parts",
+    "Dependency: using something for an operation",
+    "IS-A vs HAS-A and inheritance vs composition",
+    "Coupling and cohesion",
+    "Reading a basic UML class diagram"
+  ],
+  "07-resources": [
+    "Automatic vs dynamic storage duration",
+    "new, delete, pointers and references",
+    "Passing objects and const member functions",
+    "Memory leaks and dangling pointers",
+    "RAII: bind cleanup to object lifetime",
+    "unique_ptr: exclusive ownership",
+    "shared_ptr and weak_ptr",
+    "Rule of Three, Five and Zero"
+  ],
+  "08-design": [
+    "Single Responsibility Principle",
+    "Open/Closed Principle",
+    "Liskov Substitution Principle",
+    "Interface Segregation Principle",
+    "Dependency Inversion Principle",
+    "Favor composition over inheritance"
+  ]
+}

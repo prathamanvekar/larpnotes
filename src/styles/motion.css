@@ -1,0 +1,32 @@
+.motion-figure { contain: layout style; }
+.motion-figure .figure-heading { gap: 12px; align-items: center; min-height: 36px; }
+.animation-reset:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.diagram.motion-figure { overflow: visible; }
+.diagram.motion-figure::after { display: none; }
+.diagram .motion-canvas { width: 100%; max-width: 600px; min-width: 0; height: auto; margin: 15px auto 8px; overflow: visible; }
+.motion-canvas text { font-family: var(--sans); fill: var(--ink); font-size: 13px; font-weight: 500; text-anchor: middle; }
+.motion-canvas text.small { fill: var(--muted); font-size: 12px; font-weight: 400; }
+.motion-canvas .wire { fill: none; stroke: var(--muted); stroke-width: 1.3; opacity: .65; }
+.motion-canvas .dashed { stroke-dasharray: 4 5; opacity: .3; }
+.motion-canvas .v-node rect { fill: var(--paper); }
+.motion-canvas .v-node.is-active rect { fill: var(--soft-accent); }
+.motion-canvas .v-node.is-active text { fill: var(--accent); }
+.motion-canvas .packet, .motion-canvas .disk-head { fill: var(--accent); }
+.motion-canvas .station { fill: var(--paper); stroke: var(--muted); stroke-width: 1.5; }
+.motion-canvas .hub { fill: var(--soft-accent); stroke: var(--accent); stroke-width: 2; }
+.motion-canvas .scope-area { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 4 5; }
+.motion-canvas .frame-bar, .motion-canvas .served { fill: var(--soft-accent); stroke: var(--accent); stroke-width: 1; }
+.motion-canvas .playhead { stroke: var(--accent); opacity: 1; stroke-width: 2; }
+.motion-canvas .head-trail { fill: none; stroke: var(--accent); stroke-width: 2; }
+.motion-canvas .damaged .frame-bar { fill: var(--paper); stroke: var(--ink); stroke-dasharray: 4 3; }
+.motion-canvas .waiting .frame-bar { fill: none; stroke: var(--muted); stroke-dasharray: 3 4; }
+.motion-canvas .lost-packet { fill: var(--ink); }
+.motion-canvas .loss { fill: var(--ink); font-size: 22px; }
+.motion-fallback { font-size: var(--text-caption); color: var(--muted); }
+@media(max-width: 600px) {
+ .motion-figure { padding: 18px 12px; }
+ .motion-canvas text { font-size: 20px; }
+ .motion-canvas text.small { font-size: 18px; }
+ .motion-figure[data-motion^="process"] .motion-canvas text.small { font-size: 15px; }
+}
+@media print { .prose .diagram .animation-reset,.motion-figure .lab-controls { display:none; } .motion-figure { break-inside:avoid; } }

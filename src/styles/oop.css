@@ -1,0 +1,8 @@
+.motion-canvas .uml-triangle { fill: var(--wash); stroke: var(--muted); stroke-width: 1.3; }
+.motion-canvas .uml-diamond { fill: var(--ink); }
+.oop-narrow { display: none; }
+@media(max-width:600px) {
+ .oop-wide { display:none; }
+ .oop-narrow { display:block; }
+}
+@media print { .oop-narrow { display:none; } .oop-wide { display:block; } }

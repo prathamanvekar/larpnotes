@@ -1,0 +1,643 @@
+{
+  "setup": "CREATE TABLE Departments (\n  dept_id integer PRIMARY KEY,\n  dept_name text NOT NULL UNIQUE\n);\nCREATE TABLE Employees (\n  id integer PRIMARY KEY,\n  name text NOT NULL,\n  dept_id integer REFERENCES Departments(dept_id) ON DELETE SET NULL,\n  salary integer NOT NULL CHECK (salary >= 0),\n  manager_id integer REFERENCES Employees(id),\n  email text NOT NULL UNIQUE\n);\nINSERT INTO Departments VALUES (10,'Engineering'),(20,'Sales'),(30,'Support');\nINSERT INTO Employees VALUES\n (1,'Ana',10,100,NULL,'ana@example.com'),\n (2,'Ben',10,80,1,'ben@example.com'),\n (3,'Cara',NULL,70,NULL,'cara@example.com'),\n (4,'Dev',20,80,NULL,'dev@example.com'),\n (5,'Esha',10,80,1,'esha@example.com');",
+  "cases": {
+    "selection": {
+      "sql": "SELECT id, name, salary FROM Employees WHERE salary >= 80 ORDER BY id;",
+      "columns": [
+        "id",
+        "name",
+        "salary"
+      ],
+      "rows": [
+        [
+          1,
+          "Ana",
+          100
+        ],
+        [
+          2,
+          "Ben",
+          80
+        ],
+        [
+          4,
+          "Dev",
+          80
+        ],
+        [
+          5,
+          "Esha",
+          80
+        ]
+      ]
+    },
+    "projection": {
+      "sql": "SELECT DISTINCT dept_id FROM Employees WHERE dept_id IS NOT NULL ORDER BY dept_id;",
+      "columns": [
+        "dept_id"
+      ],
+      "rows": [
+        [
+          10
+        ],
+        [
+          20
+        ]
+      ]
+    },
+    "union": {
+      "sql": "WITH A(x) AS (VALUES (10),(20)), B(x) AS (VALUES (20),(30))\nSELECT x FROM A UNION SELECT x FROM B ORDER BY x;",
+      "columns": [
+        "x"
+      ],
+      "rows": [
+        [
+          10
+        ],
+        [
+          20
+        ],
+        [
+          30
+        ]
+      ]
+    },
+    "difference": {
+      "sql": "WITH A(x) AS (VALUES (10),(20)), B(x) AS (VALUES (20),(30))\nSELECT x FROM A EXCEPT SELECT x FROM B ORDER BY x;",
+      "columns": [
+        "x"
+      ],
+      "rows": [
+        [
+          10
+        ]
+      ]
+    },
+    "intersection": {
+      "sql": "WITH A(x) AS (VALUES (10),(20)), B(x) AS (VALUES (20),(30))\nSELECT x FROM A INTERSECT SELECT x FROM B ORDER BY x;",
+      "columns": [
+        "x"
+      ],
+      "rows": [
+        [
+          20
+        ]
+      ]
+    },
+    "product": {
+      "sql": "WITH A(x) AS (VALUES (10),(20)), B(y) AS (VALUES (20),(30))\nSELECT x, y FROM A CROSS JOIN B ORDER BY x, y;",
+      "columns": [
+        "x",
+        "y"
+      ],
+      "rows": [
+        [
+          10,
+          20
+        ],
+        [
+          10,
+          30
+        ],
+        [
+          20,
+          20
+        ],
+        [
+          20,
+          30
+        ]
+      ]
+    },
+    "rename": {
+      "sql": "SELECT e.name AS employee FROM Employees AS e WHERE e.id = 1;",
+      "columns": [
+        "employee"
+      ],
+      "rows": [
+        [
+          "Ana"
+        ]
+      ]
+    },
+    "division": {
+      "sql": "WITH Taken(student,course) AS (VALUES ('Ana','DB'),('Ana','OS'),('Ben','DB')),\nRequired(course) AS (VALUES ('DB'),('OS'))\nSELECT DISTINCT t.student FROM Taken t\nWHERE NOT EXISTS (\n SELECT 1 FROM Required r WHERE NOT EXISTS (\n  SELECT 1 FROM Taken t2 WHERE t2.student=t.student AND t2.course=r.course\n )\n) ORDER BY t.student;",
+      "columns": [
+        "student"
+      ],
+      "rows": [
+        [
+          "Ana"
+        ]
+      ]
+    },
+    "distinct": {
+      "sql": "SELECT DISTINCT salary AS amount FROM Employees ORDER BY amount DESC;",
+      "columns": [
+        "amount"
+      ],
+      "rows": [
+        [
+          100
+        ],
+        [
+          80
+        ],
+        [
+          70
+        ]
+      ]
+    },
+    "ordered": {
+      "sql": "SELECT name, salary FROM Employees ORDER BY salary DESC, id LIMIT 2;",
+      "columns": [
+        "name",
+        "salary"
+      ],
+      "rows": [
+        [
+          "Ana",
+          100
+        ],
+        [
+          "Ben",
+          80
+        ]
+      ]
+    },
+    "predicates": {
+      "sql": "SELECT name FROM Employees\nWHERE (name LIKE 'A%' OR name IN ('Ben','Dev'))\n  AND salary BETWEEN 80 AND 100 ORDER BY id;",
+      "columns": [
+        "name"
+      ],
+      "rows": [
+        [
+          "Ana"
+        ],
+        [
+          "Ben"
+        ],
+        [
+          "Dev"
+        ]
+      ]
+    },
+    "nulls": {
+      "sql": "SELECT name FROM Employees WHERE dept_id IS NULL ORDER BY id;",
+      "columns": [
+        "name"
+      ],
+      "rows": [
+        [
+          "Cara"
+        ]
+      ]
+    },
+    "aggregate": {
+      "sql": "SELECT COUNT(*) AS total, COUNT(dept_id) AS assigned,\n SUM(salary) AS total_salary, ROUND(AVG(salary),2) AS avg_salary,\n MIN(salary) AS lowest, MAX(salary) AS highest FROM Employees;",
+      "columns": [
+        "total",
+        "assigned",
+        "total_salary",
+        "avg_salary",
+        "lowest",
+        "highest"
+      ],
+      "rows": [
+        [
+          5,
+          4,
+          410,
+          82,
+          70,
+          100
+        ]
+      ]
+    },
+    "grouped": {
+      "sql": "SELECT dept_id, COUNT(*) AS employees FROM Employees\nGROUP BY dept_id ORDER BY dept_id NULLS LAST;",
+      "columns": [
+        "dept_id",
+        "employees"
+      ],
+      "rows": [
+        [
+          10,
+          3
+        ],
+        [
+          20,
+          1
+        ],
+        [
+          null,
+          1
+        ]
+      ]
+    },
+    "having": {
+      "sql": "SELECT dept_id, COUNT(*) AS employees FROM Employees\nWHERE dept_id IS NOT NULL GROUP BY dept_id HAVING COUNT(*) >= 2 ORDER BY dept_id;",
+      "columns": [
+        "dept_id",
+        "employees"
+      ],
+      "rows": [
+        [
+          10,
+          3
+        ]
+      ]
+    },
+    "inner": {
+      "sql": "SELECT e.id, e.name, d.dept_name FROM Employees e\nINNER JOIN Departments d ON e.dept_id = d.dept_id\nORDER BY e.id NULLS LAST, d.dept_id;",
+      "columns": [
+        "id",
+        "name",
+        "dept_name"
+      ],
+      "rows": [
+        [
+          1,
+          "Ana",
+          "Engineering"
+        ],
+        [
+          2,
+          "Ben",
+          "Engineering"
+        ],
+        [
+          4,
+          "Dev",
+          "Sales"
+        ],
+        [
+          5,
+          "Esha",
+          "Engineering"
+        ]
+      ]
+    },
+    "left": {
+      "sql": "SELECT e.id, e.name, d.dept_name FROM Employees e\nLEFT JOIN Departments d ON e.dept_id = d.dept_id\nORDER BY e.id NULLS LAST, d.dept_id;",
+      "columns": [
+        "id",
+        "name",
+        "dept_name"
+      ],
+      "rows": [
+        [
+          1,
+          "Ana",
+          "Engineering"
+        ],
+        [
+          2,
+          "Ben",
+          "Engineering"
+        ],
+        [
+          3,
+          "Cara",
+          null
+        ],
+        [
+          4,
+          "Dev",
+          "Sales"
+        ],
+        [
+          5,
+          "Esha",
+          "Engineering"
+        ]
+      ]
+    },
+    "right": {
+      "sql": "SELECT e.id, e.name, d.dept_name FROM Employees e\nRIGHT JOIN Departments d ON e.dept_id = d.dept_id\nORDER BY e.id NULLS LAST, d.dept_id;",
+      "columns": [
+        "id",
+        "name",
+        "dept_name"
+      ],
+      "rows": [
+        [
+          1,
+          "Ana",
+          "Engineering"
+        ],
+        [
+          2,
+          "Ben",
+          "Engineering"
+        ],
+        [
+          4,
+          "Dev",
+          "Sales"
+        ],
+        [
+          5,
+          "Esha",
+          "Engineering"
+        ],
+        [
+          null,
+          null,
+          "Support"
+        ]
+      ]
+    },
+    "full": {
+      "sql": "SELECT e.id, e.name, d.dept_name FROM Employees e\nFULL OUTER JOIN Departments d ON e.dept_id = d.dept_id\nORDER BY e.id NULLS LAST, d.dept_id;",
+      "columns": [
+        "id",
+        "name",
+        "dept_name"
+      ],
+      "rows": [
+        [
+          1,
+          "Ana",
+          "Engineering"
+        ],
+        [
+          2,
+          "Ben",
+          "Engineering"
+        ],
+        [
+          3,
+          "Cara",
+          null
+        ],
+        [
+          4,
+          "Dev",
+          "Sales"
+        ],
+        [
+          5,
+          "Esha",
+          "Engineering"
+        ],
+        [
+          null,
+          null,
+          "Support"
+        ]
+      ]
+    },
+    "cross": {
+      "sql": "SELECT e.name, d.dept_name FROM Employees e CROSS JOIN Departments d\nWHERE e.id IN (1,2) AND d.dept_id IN (10,20) ORDER BY e.id,d.dept_id;",
+      "columns": [
+        "name",
+        "dept_name"
+      ],
+      "rows": [
+        [
+          "Ana",
+          "Engineering"
+        ],
+        [
+          "Ana",
+          "Sales"
+        ],
+        [
+          "Ben",
+          "Engineering"
+        ],
+        [
+          "Ben",
+          "Sales"
+        ]
+      ]
+    },
+    "self": {
+      "sql": "SELECT e.name AS employee, m.name AS manager FROM Employees e\nLEFT JOIN Employees m ON e.manager_id=m.id ORDER BY e.id;",
+      "columns": [
+        "employee",
+        "manager"
+      ],
+      "rows": [
+        [
+          "Ana",
+          null
+        ],
+        [
+          "Ben",
+          "Ana"
+        ],
+        [
+          "Cara",
+          null
+        ],
+        [
+          "Dev",
+          null
+        ],
+        [
+          "Esha",
+          "Ana"
+        ]
+      ]
+    },
+    "on-filter": {
+      "sql": "SELECT e.name, d.dept_name FROM Employees e LEFT JOIN Departments d\n ON e.dept_id=d.dept_id AND d.dept_name='Engineering' ORDER BY e.id;",
+      "columns": [
+        "name",
+        "dept_name"
+      ],
+      "rows": [
+        [
+          "Ana",
+          "Engineering"
+        ],
+        [
+          "Ben",
+          "Engineering"
+        ],
+        [
+          "Cara",
+          null
+        ],
+        [
+          "Dev",
+          null
+        ],
+        [
+          "Esha",
+          "Engineering"
+        ]
+      ]
+    },
+    "where-filter": {
+      "sql": "SELECT e.name, d.dept_name FROM Employees e LEFT JOIN Departments d\n ON e.dept_id=d.dept_id WHERE d.dept_name='Engineering' ORDER BY e.id;",
+      "columns": [
+        "name",
+        "dept_name"
+      ],
+      "rows": [
+        [
+          "Ana",
+          "Engineering"
+        ],
+        [
+          "Ben",
+          "Engineering"
+        ],
+        [
+          "Esha",
+          "Engineering"
+        ]
+      ]
+    },
+    "second": {
+      "sql": "SELECT MAX(salary) AS second_salary FROM Employees\nWHERE salary < (SELECT MAX(salary) FROM Employees);",
+      "columns": [
+        "second_salary"
+      ],
+      "rows": [
+        [
+          80
+        ]
+      ]
+    },
+    "above-average": {
+      "sql": "SELECT e.name, e.salary FROM Employees e\nWHERE e.dept_id IS NOT NULL AND e.salary >\n (SELECT AVG(x.salary) FROM Employees x WHERE x.dept_id=e.dept_id)\nORDER BY e.id;",
+      "columns": [
+        "name",
+        "salary"
+      ],
+      "rows": [
+        [
+          "Ana",
+          100
+        ]
+      ]
+    },
+    "no-employees": {
+      "sql": "SELECT d.dept_name FROM Departments d WHERE NOT EXISTS\n (SELECT 1 FROM Employees e WHERE e.dept_id=d.dept_id) ORDER BY d.dept_id;",
+      "columns": [
+        "dept_name"
+      ],
+      "rows": [
+        [
+          "Support"
+        ]
+      ]
+    },
+    "ranking": {
+      "sql": "SELECT name, salary,\n ROW_NUMBER() OVER (ORDER BY salary DESC,id) AS row_no,\n RANK() OVER (ORDER BY salary DESC) AS salary_rank,\n DENSE_RANK() OVER (ORDER BY salary DESC) AS dense_rank\nFROM Employees ORDER BY salary DESC,id;",
+      "columns": [
+        "name",
+        "salary",
+        "row_no",
+        "salary_rank",
+        "dense_rank"
+      ],
+      "rows": [
+        [
+          "Ana",
+          100,
+          1,
+          1,
+          1
+        ],
+        [
+          "Ben",
+          80,
+          2,
+          2,
+          2
+        ],
+        [
+          "Dev",
+          80,
+          3,
+          2,
+          2
+        ],
+        [
+          "Esha",
+          80,
+          4,
+          2,
+          2
+        ],
+        [
+          "Cara",
+          70,
+          5,
+          5,
+          3
+        ]
+      ]
+    },
+    "top-two": {
+      "sql": "WITH ranked AS (\n SELECT id,name,dept_id,salary,\n DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC) AS band\n FROM Employees WHERE dept_id IS NOT NULL\n) SELECT name,dept_id,salary FROM ranked WHERE band <= 2 ORDER BY dept_id,salary DESC,id;",
+      "columns": [
+        "name",
+        "dept_id",
+        "salary"
+      ],
+      "rows": [
+        [
+          "Ana",
+          10,
+          100
+        ],
+        [
+          "Ben",
+          10,
+          80
+        ],
+        [
+          "Esha",
+          10,
+          80
+        ],
+        [
+          "Dev",
+          20,
+          80
+        ]
+      ]
+    },
+    "duplicates": {
+      "sql": "SELECT dept_id,salary,COUNT(*) AS copies FROM Employees\nGROUP BY dept_id,salary HAVING COUNT(*) > 1 ORDER BY dept_id,salary;",
+      "columns": [
+        "dept_id",
+        "salary",
+        "copies"
+      ],
+      "rows": [
+        [
+          10,
+          80,
+          2
+        ]
+      ]
+    },
+    "highest": {
+      "sql": "SELECT e.name,e.dept_id,e.salary FROM Employees e JOIN\n (SELECT dept_id,MAX(salary) AS maximum FROM Employees\n  WHERE dept_id IS NOT NULL GROUP BY dept_id) m\n ON e.dept_id=m.dept_id AND e.salary=m.maximum ORDER BY e.dept_id,e.id;",
+      "columns": [
+        "name",
+        "dept_id",
+        "salary"
+      ],
+      "rows": [
+        [
+          "Ana",
+          10,
+          100
+        ],
+        [
+          "Dev",
+          20,
+          80
+        ]
+      ]
+    }
+  }
+}

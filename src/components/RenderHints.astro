@@ -1,0 +1,18 @@
+---
+import font from '../assets/fonts/google-sans-latin-normal.woff2?url';
+---
+<meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'" />
+<link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+<script is:inline>
+  // Only gate a returning reader's first paint. Always recover if the module fails to load.
+  try {
+    const root = document.documentElement;
+    root.classList.add("has-script");
+    if (!location.hash && performance.getEntriesByType("navigation")[0]?.type === "navigate"
+        && localStorage.getItem("larpmax-section:" + location.pathname.replace(/\/$/, ""))) {
+      root.setAttribute("data-resuming", "");
+      setTimeout(() => root.removeAttribute("data-resuming"), 1500);
+    }
+  } catch {}
+</script>
+<script type="speculationrules" is:inline>{"prefetch":[{"source":"list","urls":["/","/operating-systems/","/computer-networks/","/object-oriented-programming/","/database-management-systems/","/data-structures-and-algorithms/"],"eagerness":"moderate"}]}</script>

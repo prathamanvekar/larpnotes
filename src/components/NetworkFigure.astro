@@ -1,0 +1,84 @@
+---
+import MotionFigure from './MotionFigure.astro';
+import { titles } from '../lib/visual-scenes';
+import { networkTraces } from '../data/networks';
+import { ipv4Subnet, transmissionDelay, hammingOriginal } from '../lib/networks';
+interface Props { kind: string }
+const { kind } = Astro.props;
+const trace = networkTraces[kind];
+const subnet = ipv4Subnet('192.168.10.77', 26);
+const headers = {
+  'tcp-header': { title:'TCP header', total:'20-60 bytes', rows:[
+    [['Source port','16 bits (2 bytes)',16],['Destination port','16 bits (2 bytes)',16]],
+    [['Sequence number','32 bits (4 bytes)',32]], [['Acknowledgement number','32 bits (4 bytes)',32]],
+    [['Data offset','4 bits',4],['Reserved','4 bits',4],['Flags','8 bits (1 byte)',8],['Window','16 bits (2 bytes)',16]],
+    [['Checksum','16 bits (2 bytes)',16],['Urgent pointer','16 bits (2 bytes)',16]], [['Options + padding','0-40 bytes, variable',32]]
+  ] },
+  'ipv4-header': { title:'IPv4 header', total:'20-60 bytes', rows:[
+    [['Version','4 bits (0.5 byte)',4],['IHL','4 bits (0.5 byte)',4],['DSCP','6 bits (0.75 byte)',6],['ECN','2 bits (0.25 byte)',2],['Total length','16 bits (2 bytes)',16]],
+    [['Identification','16 bits (2 bytes)',16],['Flags','3 bits (0.375 byte)',3],['Fragment offset','13 bits (1.625 bytes)',13]],
+    [['TTL','8 bits (1 byte)',8],['Protocol','8 bits (1 byte)',8],['Header checksum','16 bits (2 bytes)',16]],
+    [['Source address','32 bits (4 bytes)',32]], [['Destination address','32 bits (4 bytes)',32]], [['Options + padding','0-40 bytes, variable',32]]
+  ] },
+  'ipv6-header': { title:'IPv6 base header', total:'40 bytes', rows:[
+    [['Version','4 bits (0.5 byte)',4],['Traffic class','8 bits (1 byte)',8],['Flow label','20 bits (2.5 bytes)',20]],
+    [['Payload length','16 bits (2 bytes)',16],['Next header','8 bits (1 byte)',8],['Hop limit','8 bits (1 byte)',8]],
+    [['Source address','128 bits (16 bytes)',32]], [['Destination address','128 bits (16 bytes)',32]]
+  ] }
+} as const;
+const header = headers[kind as keyof typeof headers];
+---
+{trace && <MotionFigure kind={['stop-wait','go-back-n','selective-repeat'].includes(kind) ? kind : `trace:${kind}`} />}
+{!trace && titles[kind] && kind !== 'rsa' && <MotionFigure kind={kind}/>}
+
+{kind === 'delay' && <figure class="diagram network-figure" data-network-delay>
+  <div class="figure-heading"><strong>Capacity changes serialization, not distance</strong></div>
+  <p class="network-assumption">Teaching model: one 1,500-byte packet, 20 ms propagation, no processing or queue delay.</p>
+  <div class="lab-controls"><label for="network-rate">Link capacity <select id="network-rate" data-rate><option value="10">10 Mb/s</option><option value="100">100 Mb/s</option><option value="1000">1,000 Mb/s</option></select></label></div>
+  <div class="network-delay-bars" aria-hidden="true"><div><span>Transmission</span><i data-serialization style="--bar: 6%"></i></div><div><span>Propagation</span><i style="--bar: 100%"></i></div></div>
+  <figcaption data-status aria-live="polite">Transmission: {transmissionDelay(1500,10)} ms. Propagation: 20 ms. Total: 21.2 ms. The two bar lengths use the same time scale.</figcaption>
+</figure>}
+
+{kind === 'subnet' && <figure class="diagram network-figure" data-network-subnet>
+  <div class="figure-heading"><strong>Separate the network bits from the host bits</strong></div>
+  <form class="network-inputs" data-subnet-form novalidate>
+    <label for="network-ip">IPv4 address<input id="network-ip" data-address value="192.168.10.77" autocomplete="off" spellcheck="false" inputmode="decimal" /></label>
+    <label for="network-prefix">Prefix length<input id="network-prefix" data-prefix type="number" min="0" max="32" step="1" value="26" /></label>
+    <button type="submit">Calculate subnet</button>
+  </form>
+  <p class="network-error" data-error role="status" aria-live="polite"></p>
+  <div class="network-bits" aria-hidden="true" data-bits>{subnet.bits.split('').map((bit,i)=><span class:list={[{ 'prefix-bit': i<26 }]}>{bit}</span>)}</div>
+  <p class="network-assumption">Green = prefix bits; neutral = host bits. The values below are the text equivalent.</p>
+  <dl class="network-results" data-results><div><dt>Mask</dt><dd>{subnet.mask}</dd></div><div><dt>Network</dt><dd>{subnet.network}</dd></div><div><dt>Broadcast</dt><dd>{subnet.last}</dd></div><div><dt>Usable hosts</dt><dd>{subnet.usable}</dd></div></dl>
+  <figcaption data-status aria-live="polite" aria-atomic="true">/26: 26 prefix bits, 6 host bits. Ordinary host range: {subnet.firstHost} to {subnet.lastHost}. This is address arithmetic, not a live allocation check.</figcaption>
+</figure>}
+
+{kind === 'hamming' && <figure class="diagram network-figure" data-network-hamming>
+  <div class="figure-heading"><strong>Locate a single flipped Hamming bit</strong></div>
+  <p class="network-assumption">Even-parity Hamming(7,4), original data 1011, codeword 0110011. Positions run left to right from 1 to 7. Pressed buttons mark changes from that original.</p>
+  <div class="network-bits network-hamming-bits" role="group" aria-label="Flip received bits at positions 1 through 7">
+    {hammingOriginal.map((bit,i)=><button type="button" data-bit={i} aria-label={`Flip bit ${i+1}${[0,1,3].includes(i)?' (parity)':' (data)'}, value ${bit}`} aria-pressed="false">{bit}</button>)}
+  </div>
+  <div class="lab-controls"><button data-hamming-reset class="quiet" disabled>Reset bits</button></div>
+  <figcaption data-status aria-live="polite" aria-atomic="true">Checks 1, 2 and 4 pass. Syndrome 000: no error is indicated. Flip one received bit to locate it. Multiple-bit errors are outside basic single-error correction.</figcaption>
+</figure>}
+
+{kind === 'rsa' && <MotionFigure kind="rsa"/>}
+{kind === 'rsa' && <figure class="diagram network-figure" data-network-rsa>
+  <div class="figure-heading"><strong>Trace a tiny RSA round trip</strong></div>
+  <p class="network-assumption">Textbook demonstration only: p=3, q=11, n=33, phi=20, e=3, d=7. These tiny keys and raw operations cannot secure real messages.</p>
+  <form class="network-inputs" data-rsa-form novalidate>
+    <label for="network-rsa-message">Message integer (0-32)<input id="network-rsa-message" data-message-input type="number" min="0" max="32" step="1" value="4" /></label>
+    <button type="submit">Encrypt and decrypt</button>
+  </form>
+  <dl class="network-results"><div><dt>Ciphertext: m^3 mod 33</dt><dd data-ciphertext>31</dd></div><div><dt>Recovered: c^7 mod 33</dt><dd data-recovered>4</dd></div></dl>
+  <figcaption data-status aria-live="polite" aria-atomic="true">4 encrypts to 31; 31 decrypts to 4. Practical RSA needs large keys and a secure standardized encoding, not this raw demonstration.</figcaption>
+</figure>}
+
+{header && <figure class="diagram ip-header-figure" aria-label={`${header.title}, ${header.total}`}>
+  <div class="ip-header-heading"><strong>{header.title}</strong></div>
+  <div class="ip-header-layout">
+    {header.rows.map(row => <div class="ip-header-row">{row.map(([name,size,bits]) => <div class="ip-header-field" style={`--field-width:${bits}`}><strong>{name}</strong><span>{size}</span></div>)}</div>)}
+  </div>
+  <figcaption>{header.title}: {header.total}{kind === 'ipv6-header' ? ', excluding extension headers.' : ', including up to 40 bytes of options and padding.'}</figcaption>
+</figure>}

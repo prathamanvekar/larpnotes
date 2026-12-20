@@ -1,0 +1,58 @@
+---
+import type { MarkdownInstance } from 'astro';
+import { illustrate } from '../lib/plates';
+import '../styles/fonts.css';
+import '../styles/global.css';
+import 'katex/dist/katex.min.css';
+import Icon from '../components/Icon.astro';
+import RenderHints from '../components/RenderHints.astro';
+import ThemeInit from '../components/ThemeInit.astro';
+import ReadingActions from '../components/ReadingActions.astro';
+import Contents from '../components/Contents.astro';
+import ReadingSidebar from '../components/ReadingSidebar.astro';
+import ContentsSummary from '../components/ContentsSummary.astro';
+import Diagram from '../components/DbmsFigure.astro';
+import { dbmsChapters as chapters } from '../data/dbms';
+
+const files = import.meta.glob<MarkdownInstance<Record<string, never>>>('../content/dbms/*.md', { eager: true });
+const content = await Promise.all(chapters.map(async chapter => {
+  const file = files[`../content/dbms/${chapter.file}.md`];
+  const html = (await file.compiledContent()).replace(/<p>Sources:/g, '<p class="source-links">Sources:');
+  const parts = illustrate('dbms',html).split(/<!--\s*diagram:([\w-]+)\s*-->/g);
+  return { ...chapter, parts, headings: file.getHeadings().filter(h => h.depth === 3) };
+}));
+const headings = content.flatMap(chapter => chapter.headings.map(h => ({ chapter: chapter.id, slug: h.slug, text: h.text })));
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Carefully curated database management systems notes for software engineering interviews. Nine focused chapters, worked examples and interactive visual explanations." />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Database Management Systems - larpmax</title>
+    <link rel="icon" href={`${import.meta.env.BASE_URL}favicon.svg`} type="image/svg+xml" />
+    <ThemeInit /><RenderHints />
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="wordmark" href={import.meta.env.BASE_URL}>larpmax<span class="brand-dot">.</span></a>
+      <ReadingActions />
+    </header>
+    <div class="page-layout">
+      <ReadingSidebar chapters={chapters} headings={headings}/>
+      <main id="notes">
+        <h1 class="page-title">Database Management Systems</h1>
+        <details class="mobile-toc"><ContentsSummary count={chapters.length}/><Contents mobile chapters={chapters} headings={headings}/></details>
+        {content.map(chapter => <section class="chapter" aria-labelledby={chapter.id} data-chapter={chapter.id}>
+          <h2 id={chapter.id}><a href={`#${chapter.id}`}>{chapter.title}</a></h2>
+          <div class="prose">{chapter.parts.map((part,j) => j % 2 === 0 ? <Fragment set:html={part}/> : <Diagram kind={part}/>)}</div>
+        </section>)}
+        <footer class="page-footer"><p>Technical references appear with each chapter. Examples state their simplifying assumptions.</p><a class="nav-action nav-action--up" href="#notes"><span class="nav-action-label">Back to top</span><span class="nav-action-icon" aria-hidden="true"><Icon name="arrow-up" /><Icon name="arrow-up" /></span></a></footer>
+      </main>
+    </div>
+    <dialog data-search-empty="No matching concepts. Try a shorter term, such as joins or normalization." class="search-dialog" aria-labelledby="search-title"><h2 id="search-title" class="sr-only">Find a concept</h2><div class="search-bar"><Icon name="search"/><label class="sr-only" for="search-input">Search the Database Management Systems notes</label><input id="search-input" type="search" placeholder="Search DBMS… (e.g. joins, ACID)" autocomplete="off"/><button class="icon-button search-close" data-search-close aria-label="Close search"><Icon name="close"/></button></div><p class="search-hint" data-search-status aria-live="polite"></p><ul data-search-results></ul></dialog>
+    <noscript><p class="noscript-note">Interactive controls require JavaScript. All explanations, worked examples and chapter links are available without it.</p></noscript>
+    <script src="../scripts/reading.ts"></script>
+  </body>
+</html>

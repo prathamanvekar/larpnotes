@@ -1,0 +1,12 @@
+---
+import Contents from './Contents.astro';
+import type { ComponentProps } from 'astro/types';
+type Props = Omit<ComponentProps<typeof Contents>, 'mobile'>;
+---
+<aside class="contents-rail">
+  <div class="rail-sticky">
+    <button class="rail-toggle" type="button" aria-label="Chapter index" aria-expanded="false" aria-controls="chapter-index">
+    </button>
+    <Contents {...Astro.props}/>
+  </div>
+</aside>

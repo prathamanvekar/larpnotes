@@ -1,0 +1,9 @@
+# Syntax palette review
+
+The approved refinement uses Zed-inspired soft blue, green and violet syntax colors throughout OS, CN and OOP code blocks. src/themes/syntax.mjs is authoritative; astro.config.mjs applies its custom Shiki themes globally. Red/orange roles are replaced. Existing #f5f5f5/#2b2b2b code backgrounds, interface colors, fonts, layout and interactions are preserved. DESIGN.md owns the syntax color primitives; the schema-2 sidecar references them and records their scope.
+
+SOLID was already fully covered in chapter eight. Both Markdown editions now expose it through the explicit title "SOLID design principles", short index label "SOLID principles" and acronym introduction. No other content rewrite was required.
+
+The fresh finish review returned SHIP with no findings after inspecting 12 valid captures under .impeccable/review/syntax-palette/, the supplied Zed reference, source and tests. This was a scoped visual/source review; the reviewer did not independently rerun tests. Source palette roles all exceed 4.5:1 on actual code backgrounds, with minimums of 4.61:1 in light mode and 5.72:1 in dark mode.
+
+Reported validation: check and production build pass. tests/syntax.spec.ts covers 14 grammars (C, C++, Python, Go, JavaScript, TypeScript, Java, Rust, Bash, JSON, HTML, CSS, HTTP and SQL), palette membership and contrast, plus computed styles for all three modules in both schemes. Eight targeted syntax/OOP tests pass after correcting the SOLID search locator to its exact chapter href. The final full run passed 57 of 58 tests; the CN accessibility/keyboard test exceeded its 30-second budget under parallel load. Its isolated rerun passed in 7.8 seconds. All 58 checks have passing results across these runs; this does not claim a single uninterrupted green full run.

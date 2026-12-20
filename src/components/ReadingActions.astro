@@ -1,0 +1,13 @@
+---
+import ThemeSwitch from './ThemeSwitch.astro';
+import Icon from './Icon.astro';
+---
+<div class="header-actions">
+  <button class="focus-entry" type="button" aria-label="Focus" title="Focus" data-tip="Focus">
+    <svg class="focus-mark" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M19.05 9.43a7.5 7.5 0 1 1-4.48-4.48"/>
+    </svg><span>Focus</span></button>
+  <button class="search-trigger" data-search-open aria-label="Search notes"><Icon name="search"/><span>Search notes</span></button>
+  <ThemeSwitch />
+</div>
+<script src="../scripts/wordmark.ts"></script>

@@ -1,0 +1,8 @@
+---
+import MotionFigure from './MotionFigure.astro';
+import { oopStill } from '../lib/oop-scenes';
+import '../styles/oop.css';
+interface Props {kind:string}
+const {kind}=Astro.props;
+---
+<MotionFigure kind={kind} still={oopStill.has(kind)}/>

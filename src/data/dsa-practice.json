@@ -1,0 +1,592 @@
+{
+  "2": [
+    {
+      "title": "Sqrt(x)",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/sqrtx/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Factorial Trailing Zeroes",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/factorial-trailing-zeroes/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Pow(x, n)",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/powx-n/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "3": [
+    {
+      "title": "Number of 1 Bits",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/number-of-1-bits/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Single Number",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/single-number/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Bitwise AND of Numbers Range",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/bitwise-and-of-numbers-range/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "4": [
+    {
+      "title": "Merge Sorted Array",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/merge-sorted-array/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Rotate Array",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/rotate-array/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Maximum Subarray",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/maximum-subarray/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Spiral Matrix",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/spiral-matrix/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "5": [
+    {
+      "title": "Valid Palindrome",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/valid-palindrome/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Valid Anagram",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/valid-anagram/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Find the Index of the First Occurrence in a String",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Longest Palindromic Substring",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/longest-palindromic-substring/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "6": [
+    {
+      "title": "Merge Sorted Array",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/merge-sorted-array/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Sort List",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/sort-list/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Kth Largest Element in an Array",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/kth-largest-element-in-an-array/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "7": [
+    {
+      "title": "Search Insert Position",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/search-insert-position/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Search in Rotated Sorted Array",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/search-in-rotated-sorted-array/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Find First and Last Position of Element in Sorted Array",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Median of Two Sorted Arrays",
+      "difficulty": "Hard",
+      "url": "https://leetcode.com/problems/median-of-two-sorted-arrays/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "8": [
+    {
+      "title": "Two Sum",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/two-sum/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Isomorphic Strings",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/isomorphic-strings/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Group Anagrams",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/group-anagrams/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Longest Consecutive Sequence",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/longest-consecutive-sequence/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "9": [
+    {
+      "title": "Is Subsequence",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/is-subsequence/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Two Sum II - Input Array Is Sorted",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "3Sum",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/3sum/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "10": [
+    {
+      "title": "Minimum Size Subarray Sum",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/minimum-size-subarray-sum/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Longest Substring Without Repeating Characters",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Minimum Window Substring",
+      "difficulty": "Hard",
+      "url": "https://leetcode.com/problems/minimum-window-substring/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "11": [
+    {
+      "title": "Product of Array Except Self",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/product-of-array-except-self/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Summary Ranges",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/summary-ranges/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Range Sum Query - Immutable",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/range-sum-query-immutable/",
+      "source": "https://leetcode.com/problems/range-sum-query-immutable/"
+    },
+    {
+      "title": "Subarray Sum Equals K",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/subarray-sum-equals-k/",
+      "source": "https://leetcode.com/problems/subarray-sum-equals-k/"
+    }
+  ],
+  "12": [
+    {
+      "title": "Maximum Depth of Binary Tree",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/maximum-depth-of-binary-tree/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Letter Combinations of a Phone Number",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/letter-combinations-of-a-phone-number/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Construct Quad Tree",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/construct-quad-tree/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "13": [
+    {
+      "title": "Combinations",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/combinations/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Permutations",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/permutations/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Combination Sum",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/combination-sum/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "N-Queens II",
+      "difficulty": "Hard",
+      "url": "https://leetcode.com/problems/n-queens-ii/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Valid Sudoku",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/valid-sudoku/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "14": [
+    {
+      "title": "Linked List Cycle",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/linked-list-cycle/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Merge Two Sorted Lists",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/merge-two-sorted-lists/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Reverse Linked List II",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/reverse-linked-list-ii/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Reverse Nodes in k-Group",
+      "difficulty": "Hard",
+      "url": "https://leetcode.com/problems/reverse-nodes-in-k-group/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "15": [
+    {
+      "title": "Valid Parentheses",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/valid-parentheses/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Evaluate Reverse Polish Notation",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/evaluate-reverse-polish-notation/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Basic Calculator",
+      "difficulty": "Hard",
+      "url": "https://leetcode.com/problems/basic-calculator/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "16": [
+    {
+      "title": "Binary Tree Level Order Traversal",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/binary-tree-level-order-traversal/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Snakes and Ladders",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/snakes-and-ladders/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Sliding Window Maximum",
+      "difficulty": "Hard",
+      "url": "https://leetcode.com/problems/sliding-window-maximum/",
+      "source": "https://leetcode.com/problems/sliding-window-maximum/"
+    }
+  ],
+  "17": [
+    {
+      "title": "Maximum Depth of Binary Tree",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/maximum-depth-of-binary-tree/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Binary Tree Level Order Traversal",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/binary-tree-level-order-traversal/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Construct Binary Tree from Preorder and Inorder Traversal",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Lowest Common Ancestor of a Binary Tree",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Binary Tree Maximum Path Sum",
+      "difficulty": "Hard",
+      "url": "https://leetcode.com/problems/binary-tree-maximum-path-sum/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "18": [
+    {
+      "title": "Minimum Absolute Difference in BST",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/minimum-absolute-difference-in-bst/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Validate Binary Search Tree",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/validate-binary-search-tree/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Kth Smallest Element in a BST",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/kth-smallest-element-in-a-bst/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "19": [
+    {
+      "title": "Kth Largest Element in an Array",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/kth-largest-element-in-an-array/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Find K Pairs with Smallest Sums",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/find-k-pairs-with-smallest-sums/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Find Median from Data Stream",
+      "difficulty": "Hard",
+      "url": "https://leetcode.com/problems/find-median-from-data-stream/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "20": [
+    {
+      "title": "Implement Trie (Prefix Tree)",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/implement-trie-prefix-tree/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Design Add and Search Words Data Structure",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/design-add-and-search-words-data-structure/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Word Search II",
+      "difficulty": "Hard",
+      "url": "https://leetcode.com/problems/word-search-ii/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "21": [
+    {
+      "title": "Jump Game",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/jump-game/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Gas Station",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/gas-station/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Candy",
+      "difficulty": "Hard",
+      "url": "https://leetcode.com/problems/candy/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "22": [
+    {
+      "title": "Merge Intervals",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/merge-intervals/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Insert Interval",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/insert-interval/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Minimum Number of Arrows to Burst Balloons",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/minimum-number-of-arrows-to-burst-balloons/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "23": [
+    {
+      "title": "Number of Islands",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/number-of-islands/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Clone Graph",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/clone-graph/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Surrounded Regions",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/surrounded-regions/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "24": [
+    {
+      "title": "Course Schedule",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/course-schedule/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Course Schedule II",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/course-schedule-ii/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Network Delay Time",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/network-delay-time/",
+      "source": "https://leetcode.com/problems/network-delay-time/"
+    },
+    {
+      "title": "Min Cost to Connect All Points",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/min-cost-to-connect-all-points/",
+      "source": "https://leetcode.com/problems/min-cost-to-connect-all-points/"
+    }
+  ],
+  "25": [
+    {
+      "title": "Climbing Stairs",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/climbing-stairs/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "House Robber",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/house-robber/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Coin Change",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/coin-change/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Longest Increasing Subsequence",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/longest-increasing-subsequence/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Unique Paths II",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/unique-paths-ii/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Edit Distance",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/edit-distance/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    },
+    {
+      "title": "Best Time to Buy and Sell Stock IV",
+      "difficulty": "Hard",
+      "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-iv/",
+      "source": "https://leetcode.com/studyplan/top-interview-150/"
+    }
+  ],
+  "26": [
+    {
+      "title": "Range Sum Query - Immutable",
+      "difficulty": "Easy",
+      "url": "https://leetcode.com/problems/range-sum-query-immutable/",
+      "source": "https://leetcode.com/problems/range-sum-query-immutable/"
+    },
+    {
+      "title": "Range Sum Query - Mutable",
+      "difficulty": "Medium",
+      "url": "https://leetcode.com/problems/range-sum-query-mutable/",
+      "source": "https://leetcode.com/problems/range-sum-query-mutable/"
+    },
+    {
+      "title": "Count of Smaller Numbers After Self",
+      "difficulty": "Hard",
+      "url": "https://leetcode.com/problems/count-of-smaller-numbers-after-self/",
+      "source": "https://leetcode.com/problems/count-of-smaller-numbers-after-self/"
+    }
+  ]
+}

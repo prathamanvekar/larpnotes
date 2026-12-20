@@ -1,0 +1,217 @@
+/* One drawing surface across the five subjects. Solid ink marks the current
+   operation, a fine outline shows context, and dashed outlines mark gaps. */
+.prose :is(.plate,.diagram) {
+  --edge: color-mix(in srgb, var(--ink) 13%, transparent);
+  --trace: color-mix(in srgb, var(--accent) 50%, var(--paper));
+  --tint: color-mix(in srgb, var(--accent) 12%, var(--paper));
+  --solid: #25644e;
+  --reverse: #fff;
+  --surface: color-mix(in srgb, var(--paper) 84%, #c4d1cb);
+  --shadow: 0 1px 2px rgb(16 37 24 / .06), 0 4px 10px rgb(16 37 24 / .035);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--edge) 46%, transparent);
+  margin: 1.7rem 0 2rem;
+  padding: clamp(14px, 3vw, 26px);
+  isolation: isolate;
+}
+:root[data-theme="dark"] .prose :is(.plate,.diagram) {
+  --solid: #afe4c4;
+  --reverse: #14291e;
+  --surface: #272a29;
+  --shadow: 0 2px 6px rgb(0 0 0 / .14);
+}
+.prose .plate {
+  position: relative;
+  margin: 1.25rem 0 1.65rem;
+}
+.prose .plate::before, .motion-figure::before {
+  content: "";
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--edge) .8px, transparent 1px) center / 15px 15px;
+  mask-image: radial-gradient(ellipse 74% 58% at 50% 39%, #000, transparent);
+  z-index: -1;
+}
+.prose .plate svg {
+  display: block;
+  width: min(100%, 480px);
+  margin: auto;
+  overflow: visible;
+  height: auto;
+  font: 500 12px var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.plate text { fill: var(--ink); text-anchor: middle; }
+.plate text.side { text-anchor: end; }
+.plate text:is(.side,.note) { fill: var(--toc-ink); font-weight: 500; }
+.plate :is(circle,rect) {
+  fill: var(--paper);
+  stroke: var(--edge);
+  vector-effect: non-scaling-stroke;
+}
+.plate .void { fill: transparent; stroke-dasharray: 3 3; }
+.plate .lit { fill: var(--solid); stroke: transparent; }
+.plate .lit + text { fill: var(--reverse); font-weight: 600; }
+.plate .sort-key text { fill: var(--ink); }
+.plate path {
+  fill: none;
+  stroke: var(--trace);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.plate .pulse { stroke: var(--solid); stroke-width: 2; }
+.plate .traveller { stroke: var(--solid); stroke-width: 6; stroke-dasharray: .01 110; opacity: 0; }
+.plate .glyph { stroke: var(--reverse); stroke-width: 1.6; }
+.plate .arrow { stroke: var(--solid); }
+.plate .guide { stroke: var(--edge); stroke-dasharray: 2 4; }
+.plate .cursor { opacity: 0; stroke: var(--solid); }
+.prose :is(.plate,.diagram) figcaption {
+  color: var(--toc-ink);
+  font-size: .81rem;
+  line-height: 1.55;
+  margin: 14px auto 0;
+  padding: 0;
+  text-wrap: pretty;
+}
+.prose .plate figcaption {
+  max-width: 58ch;
+  text-align: center;
+  text-wrap: balance;
+  margin-top: 12px;
+}
+.prose .diagram .figure-heading { gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
+.prose .diagram .figure-heading > strong { letter-spacing: -.015em; font-size: .94rem; font-weight: 600; }
+.prose .diagram :is(button, select) {
+  border-radius: 9px;
+  font: 500 var(--text-caption)/1.4 var(--sans);
+  transition: background-color .18s ease, color .18s ease, box-shadow .18s ease;
+}
+.prose .diagram select {
+  background: var(--paper);
+  color: var(--ink);
+  padding: 8px 12px;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--edge);
+  max-width: 100%;
+}
+.prose .diagram .animation-reset {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+}
+.prose .diagram .animation-reset[hidden] { display: none; }
+.prose .diagram .animation-reset span {
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 4v6h6M4 10a8.25 8.25 0 1 1 1.2 7'/%3E%3C/svg%3E") center/contain no-repeat;
+  width: 17px;
+  height: 17px;
+  min-width: 0;
+  margin: 0;
+  transition: transform 240ms ease;
+}
+.animation-reset:active span { transform: rotate(-45deg); }
+.prose .diagram :is(button, select):is(:hover,:focus-visible):enabled {
+  background-color: var(--tint);
+  color: var(--accent);
+}
+.prose .diagram.motion-figure { position: relative; }
+.prose .motion-figure:is([data-static-figure],[data-motion^="topology-"],[data-motion="lan"],[data-motion="wan"],[data-motion="man"]) figcaption {
+  min-height: 0;
+}
+.prose .motion-canvas .wire { stroke: var(--toc-ink); opacity: .55; stroke-width: 1.55; }
+.prose .motion-canvas .wire.dashed { opacity: .3; }
+.prose .motion-canvas .v-node rect { stroke: var(--edge); rx: 9; }
+.prose .motion-canvas .v-node.is-active rect { fill: var(--solid); stroke: none; }
+.prose .motion-canvas .v-node.is-active text { fill: var(--reverse); }
+.prose .motion-canvas .station { stroke: var(--trace); stroke-width: 2; }
+.motion-canvas .switch-ports { stroke: var(--accent); stroke-width: 1.7; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.prose .motion-canvas .hub { fill: var(--tint); stroke: var(--solid); }
+.prose .motion-canvas .packet {
+  fill: var(--solid);
+  stroke: var(--paper);
+  stroke-width: 1.4;
+  filter: drop-shadow(0 0 3px var(--trace));
+}
+.prose .diagram :is(.dsa-cell,.dsa-link-node,.db-node,.memory-band,.dsa-board>div) {
+  border-radius: 9px;
+  box-shadow: var(--shadow);
+}
+.prose .diagram :is(.dsa-cell,.db-node,.dsa-board>div).is-active {
+  background: var(--solid);
+  color: var(--reverse);
+}
+.prose .dsa-cell.is-active small { color: inherit; }
+.prose .diagram .dsa-vertex.is-active circle { fill: var(--tint); stroke: var(--solid); stroke-width: 2; }
+.prose .diagram .dsa-edge.is-active { stroke: var(--solid); }
+.prose .dsa-canvas, .prose .db-canvas {
+  scrollbar-width: thin;
+  scrollbar-color: var(--trace) transparent;
+  padding: 4px;
+}
+.prose .db-figure table { background: var(--paper); border-radius: 10px; border-collapse: separate; border-spacing: 0; }
+.prose .db-figure th { color: var(--toc-ink); font-weight: 500; }
+.prose .db-figure tr:first-child th:first-child { border-top-left-radius: 10px; }
+.prose .db-figure tr:first-child th:last-child { border-top-right-radius: 10px; }
+.prose .ip-header-field { border-radius: 7px; box-shadow: var(--shadow); }
+@media screen and (prefers-reduced-motion:no-preference) {
+  .plate.in-view .pulse { animation: trace-route 820ms cubic-bezier(.25,.62,.3,1) var(--beat,0ms) both; }
+  .plate.in-view .traveller { animation: travel 820ms cubic-bezier(.25,.62,.3,1) var(--beat,0ms) both; }
+  .plate.in-view .glyph { animation: show-label 240ms ease calc(var(--beat) + 180ms) both; }
+  .plate.in-view[data-plate="wave"] :is(.pulse,.traveller) { animation-duration: 3400ms; animation-timing-function: linear; }
+  .plate.in-view .lit { animation: plate-ink 550ms ease var(--beat,0ms) both; }
+  .plate.in-view .lit + text { animation: plate-label 550ms ease var(--beat,0ms) both; }
+  .plate.in-view .cursor { animation: scan-time 2760ms linear both; }
+  .plate.in-view .interval rect {
+    transform-box: fill-box;
+    transform-origin: left;
+    animation: span-time var(--span) linear var(--beat) both;
+  }
+  .plate.in-view .interval text { animation: show-label 180ms ease calc(var(--beat) + var(--span) * .55) both; }
+  .plate.in-view .sort-key { animation: sort-pass 4.2s cubic-bezier(.32,.03,.14,1) both; }
+}
+@keyframes span-time { from { transform: scaleX(0); } }
+@keyframes travel {
+  0% { stroke-dashoffset: 0; opacity: 0; }
+  12%,84% { opacity: 1; }
+  100% { stroke-dashoffset: -100; opacity: 0; }
+}
+@keyframes show-label { from { opacity: 0; } }
+@keyframes trace-route {
+  from { stroke-dasharray: 100; stroke-dashoffset: 100; }
+  to { stroke-dasharray: 100; stroke-dashoffset: 0; }
+}
+@keyframes plate-ink { from { fill: var(--paper); stroke: var(--edge); } }
+@keyframes plate-label { from { fill: var(--ink); } }
+@keyframes scan-time {
+  0% { opacity: 0; transform: translateX(0); }
+  5%,95% { opacity: .85; }
+  100% { opacity: 0; transform: translateX(288px); }
+}
+@keyframes sort-pass {
+  0%,10% { transform: translateX(var(--start)); }
+  24%,33% { transform: translateX(var(--mid)); }
+  47%,56% { transform: translateX(var(--end)); }
+  70%,79% { transform: translateX(var(--last)); }
+  94%,100% { transform: translateX(0); }
+}
+@media (max-width: 520px) {
+  .prose .plate svg { font-size: 14px; }
+  .prose .plate figcaption { font-size: .78rem; }
+  .prose .plate:is([data-plate="tree"],[data-plate="ring"]) svg { font-size: 15px; }
+  .prose .plate[data-plate="time"] svg { font-size: 12.5px; }
+}
+@media print {
+  .prose :is(.diagram,.plate) { box-shadow: none; break-inside: avoid; }
+  .plate .lit { fill: white; stroke: black; stroke-width: 2; }
+  .plate .lit + text { fill: black; }
+}

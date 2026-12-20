@@ -1,0 +1,79 @@
+
+### Singly, doubly and circular lists
+A **singly linked list** stores a value and next reference per node. A **doubly linked list** also stores prev, supporting backward traversal and O(1) removal when the node is known. A **circular list** links its last node back to the first. Traversal must stop after returning to its starting node, not only at None.
+
+Locating an index or value takes O(n). Inserting after a known node takes O(1). Removing a singly linked node normally requires its predecessor. Finding it can take O(n). Maintaining a tail permits O(1) append. Unlike a Python list, linked nodes do not support O(1) indexed access and carry reference overhead.
+
+### Reversal and pointer reassignment
+Save the next reference before overwriting it. Then link the current node to the reversed prefix. After each iteration, all remaining nodes are still reachable. Time is O(n), auxiliary space O(1).
+
+```python
+class Node:
+    def __init__(self, value, next=None):
+        self.value = value
+        self.next = next
+
+def reverse_list(head):
+    previous = None
+    current = head
+    while current:
+        following = current.next
+        current.next = previous
+        previous, current = current, following
+    return previous
+
+head = Node(1, Node(2, Node(3)))
+head = reverse_list(head)
+assert head.value == 3 and head.next.next.value == 1
+```
+
+<!-- diagram:linked-list -->
+
+### Merging sorted lists
+Keep a dummy head and output tail. Repeatedly attach the smaller current node, then advance that input and the tail. Finally attach the remaining suffix. Reusing nodes takes O(n+m) time and O(1) extra space. This mutates input links, so do not use it when the caller requires unchanged independent lists.
+
+```python
+def merge_lists(a, b):
+    dummy = tail = Node(None)
+    while a and b:
+        if a.value <= b.value:
+            tail.next, a = a, a.next
+        else:
+            tail.next, b = b, b.next
+        tail = tail.next
+    tail.next = a or b
+    return dummy.next
+
+assert merge_lists(Node(1, Node(3)), Node(2)).next.value == 2
+```
+
+### Middle node and Floyd cycle detection
+Move slow one link and fast two links. On an acyclic list, slow reaches the middle when fast reaches the end. With an even length, the usual loop returns the second middle.
+
+**Floyd's algorithm** detects a cycle when these references meet. Inside a cycle, their relative position advances one step each iteration. A meeting therefore occurs within one cycle length. Reset one reference to head and move both one step. Their next meeting is the cycle entry. Time is O(n), auxiliary space O(1). Compare whether the references point to the same node. Equal node values do not prove a cycle.
+
+```python
+def cycle_entry(head):
+    slow = fast = head
+    while fast and fast.next:
+        slow, fast = slow.next, fast.next.next
+        if slow is fast:
+            entry = head
+            while entry is not slow:
+                entry, slow = entry.next, slow.next
+            return entry
+    return None
+
+a, b, c = Node(1), Node(2), Node(3)
+a.next, b.next, c.next = b, c, b
+assert cycle_entry(a) is b and cycle_entry(None) is None
+```
+
+Sources: [Floyd cycle detection](https://cp-algorithms.com/others/tortoise_and_hare.html).
+
+### Practice problems: Linked lists
+
+- [Linked List Cycle](https://leetcode.com/problems/linked-list-cycle/) · LeetCode · Easy
+- [Merge Two Sorted Lists](https://leetcode.com/problems/merge-two-sorted-lists/) · LeetCode · Easy
+- [Reverse Linked List II](https://leetcode.com/problems/reverse-linked-list-ii/) · LeetCode · Medium
+- [Reverse Nodes in k-Group](https://leetcode.com/problems/reverse-nodes-in-k-group/) · LeetCode · Hard
