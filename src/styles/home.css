@@ -4,6 +4,18 @@
   display: flex;
   flex-direction: column;
 }
+.home-visits:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin-top: auto;
+  padding: 8px 0 calc(24px + env(safe-area-inset-bottom));
+  color: var(--muted);
+  font: 400 var(--text-caption)/1.4 var(--sans);
+  font-variant-numeric: tabular-nums;
+}
+.home-visits svg { color: var(--accent); }
 .home-header {
   width: 100%;
   max-width: 840px;

@@ -3,6 +3,30 @@ import font from '../assets/fonts/google-sans-latin-normal.woff2?url';
 ---
 <meta http-equiv="Content-Security-Policy" content="base-uri 'none'; object-src 'none'; form-action 'self'" />
 <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />
+<script>
+  async function recordVisit() {
+    if (location.hostname !== 'larpnotes.pages.dev' || document.visibilityState !== 'visible') return;
+    const label = document.querySelector<HTMLElement>('[data-visits]');
+    try {
+      const response = await fetch('/api/visits', {
+        method: 'POST', headers: { 'X-Visit': '1' }, keepalive: true,
+      });
+      if (!label || !response.ok) return;
+      const { total } = await response.json();
+      if (!Number.isSafeInteger(total) || total < 1) return;
+      label.textContent = total.toLocaleString('en-US') + (total === 1 ? ' visit' : ' visits');
+      label.parentElement!.hidden = false;
+    } catch { /* Reading stays available if the counter is offline. */ }
+  }
+  const visit = () => {
+    if (navigator.locks) void navigator.locks.request('larpnotes-visit', recordVisit);
+    else void recordVisit();
+  };
+  if (document.visibilityState === 'visible') visit();
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') visit();
+  });
+</script>
 <script is:inline>
   // Only gate a returning reader's first paint. Always recover if the module fails to load.
   try {

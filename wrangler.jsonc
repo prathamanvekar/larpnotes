@@ -1,5 +1,10 @@
 {
   "name": "larpnotes",
   "compatibility_date": "2026-12-20",
-  "pages_build_output_dir": "./dist"
+  "pages_build_output_dir": "./dist",
+  "d1_databases": [{
+    "binding": "VISITS",
+    "database_name": "larpnotes-visits",
+    "database_id": "858c96c3-0b70-4d9e-8dd6-29f78151814d"
+  }]
 }

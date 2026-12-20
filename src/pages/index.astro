@@ -52,6 +52,13 @@ const notesUrl = `${import.meta.env.BASE_URL}operating-systems/`;
         </ul>
       </div>
     </main>
+    <footer class="home-visits" hidden>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M2 12Q6 4.5 12 4.5T22 12Q18 19.5 12 19.5T2 12Z"/>
+        <circle cx="12" cy="12" r="3.2"/>
+      </svg>
+      <span data-visits></span>
+    </footer>
     <script>
       for (const subject of document.querySelectorAll<HTMLAnchorElement>('a[data-subject][href]')) {
         let prefetched = false;
