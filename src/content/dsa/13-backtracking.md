@@ -1,9 +1,9 @@
 
 ### Choices, constraints and undo
-**Backtracking** explores a decision tree and abandons choices that cannot lead to a valid answer. Choose, recurse, then undo. Undo must restore the state before the next branch starts. Copy a mutable path when saving an answer. Appending the path itself would save repeated references to one object.
+**Backtracking** explores a decision tree using the **choose, recurse, undo** pattern, pruning any branch that cannot yield a valid solution. Always undo mutations cleanly before exploring the next sibling branch, and copy any mutable `path` when recording an answer (appending `path` itself saves repeated references to the same list).
 
 ### Subsets and combinations
-For subsets, each item is either included or excluded. There are 2ⁿ outputs, and copying them takes O(n2ⁿ) total time and output space. The active path and recursion need O(n) auxiliary space. Combinations choose k items. Prune when too few unused items remain. When the input contains duplicates, sort first and skip `i > start` with `nums[i] == nums[i - 1]` at the same recursion level to avoid duplicate outputs. Their output size is binomial(n,k), with O(k) work per copied result.
+Generating all **subsets** branches include/exclude on each element, producing $2^n$ outputs in $O(n \cdot 2^n)$ total time and output space with $O(n)$ auxiliary depth. **Combinations** pick $k$ items (output count $\binom{n}{k}$, costing $O(k)$ per copy) and prune whenever too few candidates remain to reach $k$. If the input contains duplicates, sort it first and skip `i > start` when `nums[i] == nums[i - 1]` so identical choices are not repeated at the same recursion level.
 
 ```python
 def combinations(n, k):
@@ -25,10 +25,10 @@ assert combinations(3, 2) == [[1, 2], [1, 3], [2, 3]]
 ```
 
 ### Permutations
-A permutation orders all selected elements. Track used positions or exchange a candidate into the current position, then undo the exchange. There are n! permutations of distinct items. Copying full answers requires O(n·n!) time and output space, with O(n) auxiliary depth. For repeated values, skip equivalent choices at the same depth to avoid duplicate answers.
+**Permutations** arrange all elements in order by tracking used indices (or swapping a candidate into the current slot and swapping back). Distinct inputs yield $n!$ permutations in $O(n \cdot n!)$ total copy time and output space with $O(n)$ auxiliary depth; for duplicate values, skip equivalent choices at the same recursion depth.
 
 ### N-Queens
-Place one queen in each row. Track occupied columns and diagonals row-col and row+col. Each new queen must avoid all three sets. Pruning rejects invalid partial boards before searching further. A loose permutation-search bound is O(n·n!), including candidate checks. Actual work depends on pruning. The active state takes O(n), excluding output.
+Place one queen per row while tracking occupied columns (`col`), main diagonals (`row - col`), and anti-diagonals (`row + col`) so conflicts are rejected immediately in $O(1)$ before recursing. Auxiliary state takes $O(n)$ space, and although unpruned search has a loose $O(n \cdot n!)$ bound, constraint pruning cuts the explored tree sharply.
 
 ```python
 def n_queens(n):
@@ -60,7 +60,7 @@ assert len(n_queens(4)) == 2 and n_queens(2) == []
 <!-- diagram:backtracking -->
 
 ### Sudoku and pruning
-Sudoku assigns a digit to an empty cell while respecting row, column and box constraints. Maintain used-digit sets or masks. Select a cell, try each legal digit, recurse and restore the cell and sets after failure. Choosing the cell with the fewest candidates often prunes more branches. Validate the initial board first. With E empty cells, O(9ᴱ) is a loose search bound, and active depth is O(E). A fixed 9×9 board hides that growth, so name the parameter when discussing complexity.
+Sudoku fills each empty cell while maintaining used-digit sets or bitmasks per row, column, and 3×3 box; validate the initial board first, undo failed placements, and prefer branching on the cell with the fewest legal candidates to maximize pruning. With $E$ empty cells, $O(9^E)$ is a loose upper bound with $O(E)$ recursion depth (always name the parameter $E$, since fixing the board at 9×9 hides growth).
 
 Sources: [Backtracking examples](https://www.cs.cornell.edu/courses/cs2110/2018sp/online/recursion/backtrack.html).
 

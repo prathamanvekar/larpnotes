@@ -1,17 +1,17 @@
 
 ### Polynomial and exponential time
-A **polynomial-time algorithm** has a bound O(nᶜ) for a fixed constant c in input length n. Exponential bounds such as 2ⁿ grow much faster. Practical feasibility also depends on constants and constraints. A high-degree polynomial can still be unusable. For integer inputs, measure encoded length, not only the integer's numeric value. This explains why O(nW) knapsack is called pseudo-polynomial.
+A **polynomial-time algorithm** runs in $O(n^c)$ for some fixed constant $c$ in the encoded input length $n$, whereas exponential bounds like $2^n$ grow far faster (constants and degree still matter in practice). Measuring *encoded* bit length rather than numeric magnitude explains why $O(nW)$ knapsack is **pseudo-polynomial**.
 
 ### P and NP
-**P** contains decision problems solvable in polynomial time by a deterministic algorithm. **NP** contains decision problems whose yes-answers have certificates verifiable in polynomial time (its complement **co-NP** captures short no-certificates). NP does not mean non-polynomial. P is contained in NP. Whether P=NP remains an open question. Distinguish deciding whether a tour shorter than K exists from optimizing the minimum tour length.
+**P** holds decision problems solvable in polynomial time deterministically, while **NP** holds decision problems whose *yes*-answers admit polynomial-time verifiable certificates (never "non-polynomial"; its complement **co-NP** covers short *no*-certificates). Clearly $\text{P} \subseteq \text{NP}$, though whether $\text{P} = \text{NP}$ remains open. Keep decision vs optimization distinct (for example, "does a tour shorter than $K$ exist?" vs "find the shortest tour").
 
 ### Polynomial-time reductions
-A **polynomial-time reduction** transforms one decision problem A into another B while preserving yes/no answers. If A reduces to B, an efficient solver for B would solve A efficiently. To show that B is hard, reduce a known hard problem to B, not the reverse. Reductions compare problem difficulty. They are not necessarily practical implementations.
+A **polynomial-time reduction** maps instances of decision problem $A$ to decision problem $B$ while preserving yes/no answers, so a fast solver for $B$ yields a fast solver for $A$. To prove $B$ is hard, reduce a *known hard* problem *to* $B$ (not the reverse); note that reductions prove relative difficulty, not necessarily practical implementations.
 
 ### NP-hard and NP-complete
-A problem is **NP-hard** if every problem in NP reduces to it under the specified reduction notion. It need not itself be in NP or even be a decision problem. A problem is **NP-complete** if it is both in NP and NP-hard. SAT is a standard NP-complete decision problem; other classics include **3-SAT**, Clique, Vertex Cover, Subset Sum, Hamiltonian Cycle and the decision version of TSP. (Small boundary changes flip complexity dramatically: **2-SAT** is solvable in linear time via SCCs, whereas **3-SAT** is NP-complete.) Finding one polynomial-time algorithm for any NP-complete problem would prove P=NP.
+A problem is **NP-hard** if every problem in NP reduces to it (it need not lie in NP or even be a decision problem), and **NP-complete** if it is both in NP and NP-hard. Classics include **SAT**, **3-SAT**, Clique, Vertex Cover, Subset Sum, Hamiltonian Cycle, and decision TSP (small tweaks can flip complexity completely: **2-SAT** runs in linear time via SCCs, whereas **3-SAT** is NP-complete). Solving any single NP-complete problem in polynomial time would prove $\text{P} = \text{NP}$.
 
-NP-hardness does not mean every small instance is impossible or every approximation is useless. Restricted cases can still have efficient solutions. Heuristics and approximation algorithms can also help. State the exact problem variant and guarantee rather than calling every difficult coding problem NP-complete.
+Remember that NP-hardness never makes small instances, special cases, heuristics, or approximations useless; always specify the exact variant and guarantee before labeling a coding problem NP-complete.
 
 ### Optional reading
 - [A* search](https://www.redblobgames.com/pathfinding/a-star/introduction.html)

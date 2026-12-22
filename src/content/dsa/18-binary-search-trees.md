@@ -1,11 +1,11 @@
 
 ### BST properties and searching
-A **binary search tree (BST)** places smaller keys in the left subtree and larger keys in the right subtree. These notes require distinct keys. If duplicates are allowed, define their placement or store a count. The BST condition applies to every node in each subtree. Checking only immediate children is not enough. Inorder traversal gives sorted order.
+A **binary search tree (BST)** requires every key in a node's left subtree to be smaller and every key in its right subtree to be larger (checking immediate children alone is not enough), making inorder traversal yield sorted order. These notes assume distinct keys unless duplicates are explicitly counted or assigned a side.
 
-Search follows one child after comparing the current key. Insertion follows the same path and attaches a leaf. Both take O(h) time for height h. A balanced tree gives O(log n). A sorted insertion sequence can create a chain and O(n) worst-case operations. Iterative search uses O(1) auxiliary space.
+Both search and insertion follow a single root-to-leaf path in $O(h)$ time ($O(\log n)$ when balanced, degrading to $O(n)$ if sorted insertions build a chain); iterative search keeps auxiliary space $O(1)$.
 
 ### Insertion and deletion
-Deletion has three cases. A leaf can be removed. A node with one child is replaced by that child. For two children, copy the inorder successor's key and delete that successor from the right subtree. References and additional payload must be handled consistently. Time is O(h), with O(h) recursive stack space.
+Deleting a BST node splits into three cases: remove a leaf directly, or splice out a one-child node by promoting its child. For two children, copy the inorder successor's key and recursively delete that successor from the right subtree (keeping any associated payloads consistent). Time and recursive stack space are both $O(h)$.
 
 ```python
 class TreeNode:
@@ -53,7 +53,7 @@ assert bst_search(root, 2) is None and bst_search(root, 3) is not None
 ```
 
 ### Validation, predecessor and successor
-Validate a BST with inherited open bounds. Checking only parent-child comparisons misses distant violations. A node's **successor** is the smallest larger key. Its **predecessor** is the largest smaller key. For a node with a right subtree, the successor is its right subtree's minimum. Otherwise, follow ancestors while keeping the last larger candidate.
+Validate a BST by passing inherited open `(low, high)` bounds down the tree, since checking only parent-child pairs misses deeper violations. A node's **successor** is the smallest larger key (its right subtree's minimum, or the last ancestor where we branched left); its **predecessor** is symmetric (largest smaller key).
 
 ```python
 def valid_bst(root):
@@ -67,15 +67,15 @@ def valid_bst(root):
     return check(root, float('-inf'), float('inf'))
 ```
 
-This function uses the TreeNode class defined above and assumes numeric finite keys. General comparable keys can use optional bounds instead of numeric infinities. Validation takes O(n) time and O(h) stack. Storing subtree sizes in each node augments a BST to answer $k$-th smallest (**order-statistic**) queries in $O(h)$.
+This helper reuses `TreeNode` above for finite numeric keys (use optional bounds for general comparable types) and runs in $O(n)$ time and $O(h)$ stack space. Storing subtree sizes augments a BST to answer $k$-th smallest (**order-statistic**) queries in $O(h)$.
 
 ### AVL trees and rotations
-An **AVL tree** keeps each node's height difference in {-1,0,1}. Update heights after insertion or deletion. A right rotation fixes a left-left imbalance. A left rotation fixes right-right. Left-right first rotates the left child left, then the root right. Right-left does the symmetric pair. Rotations keep the inorder sequence unchanged. They can change subtree heights. Each rotation is O(1). Balanced search and updates are O(log n).
+An **AVL tree** maintains each node's balance factor (`left_height - right_height`) in `{-1, 0, 1}` using $O(1)$ rotations that alter heights while preserving inorder order. **LL** fixes with a right rotation, **RR** with a left rotation, **LR** rotates the left child left then the root right, and **RL** does the symmetric pair. Updates and lookups stay guaranteed $O(\log n)$.
 
 <!-- diagram:bst-rotation -->
 
 ### Red-black trees
-A **red-black tree** uses colors and black-height rules to bound height by O(log n). No red node has a red child, and all paths to descendant null leaves have equal black height. Null leaves are black. Rotations and recoloring restore these invariants after changes. Compared with AVL trees, balancing rules differ. Neither is universally faster for every workload. (For disk-resident databases and filesystems, multiway balanced **B-trees / B+ trees** widen node fan-out to minimize tree height and I/O.) Detailed implementation is linked only in optional reading.
+A **red-black tree** keeps height $O(\log n)$ via coloring invariants restored with rotations and recoloring: no red node has a red child, null leaves are black, and every root-to-null path holds the same number of black nodes. Its balancing trade-off differs from AVL (neither wins on every workload). For disk-backed databases and filesystems, multiway **B-trees / B+ trees** widen node fan-out to minimize tree height and I/O. (Full implementation details live in optional reading.)
 
 Sources: [Balanced search trees](https://opendatastructures.org/ods-python/), [BST visual references](https://visualgo.net/en/bst).
 

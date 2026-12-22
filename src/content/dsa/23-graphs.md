@@ -1,13 +1,17 @@
 
 ### Terminology and representations
-A **graph** has vertices and edges. Edges can be directed or undirected, weighted or unweighted. A path follows edges. A cycle returns to its start. A connected component is a maximal mutually connected region in an undirected graph. A directed graph can require weak or strong connectivity. Specify which.
+A **graph** pairs vertices ($V$) with edges ($E$) that may be directed or undirected and weighted or unweighted. Paths follow edges, cycles return to their starting vertex, and connectivity means maximal mutually reachable components (undirected) or explicitly weak vs strong connectivity (directed).
 
-An **adjacency list** stores each vertex's neighbors in O(V+E) space and supports O(degree) neighbor scans. An **adjacency matrix** uses O(V²) space and O(1) edge lookup. An undirected adjacency list stores each edge twice. Parallel edges and self-loops can affect cycle detection and must match the problem's assumptions.
+Choose the representation to match density: an **adjacency list** uses $O(V + E)$ space (storing undirected edges twice) with $O(\text{degree})$ neighbor scans, while an **adjacency matrix** uses $O(V^2)$ space with $O(1)$ edge lookup. Confirm upfront whether parallel edges or self-loops can appear, since they affect cycle checks.
 
 ### Breadth-first search
-**BFS** uses a FIFO queue to visit vertices in order of increasing distance from the source. Mark each vertex when you add it to the queue. Otherwise, two neighbors can add the same vertex before you remove it.
+**BFS** explores vertices in increasing distance from the source using a FIFO queue; mark each vertex *when enqueuing* rather than when dequeuing so neighbors never push duplicates. Recording each node's parent on discovery reconstructs shortest unweighted paths by backtracking from destination to source.
 
-In an unweighted graph, the first discovery gives the fewest edges. To recover the path, record the parent at first discovery. Follow the parents from the destination to the source and reverse the result. With adjacency lists, BFS takes O(V+E) time and O(V) extra space. Scanning a full adjacency matrix takes O(V²) time in the worst case. For graphs with edge weights in `{0, 1}`, **0-1 BFS** uses a deque (pushing weight-0 neighbors to the front and weight-1 neighbors to the back) in $O(V + E)$. For known start and target pairs, **bidirectional BFS** expands from both ends to cut the explored frontier dramatically. **Multi-source BFS** seeds the queue with all starting nodes at distance 0 (such as grid spreading problems).
+BFS runs in $O(V + E)$ time and $O(V)$ space on adjacency lists ($O(V^2)$ on a matrix). Three high-yield variants build directly on it:
+
+- **0-1 BFS** handles weights in `{0, 1}` in $O(V + E)$ with a deque (push weight-0 edges to the front, weight-1 to the back).
+- **Bidirectional BFS** searches from both start and target to shrink the explored frontier dramatically.
+- **Multi-source BFS** seeds the queue with all starting nodes at distance `0` (ideal for grid-spreading problems).
 
 ```python
 from collections import deque
@@ -31,7 +35,7 @@ assert bfs(graph, 0) == [0, 1, 1, 2, -1]
 <!-- diagram:graph-bfs -->
 
 ### Depth-first search
-**DFS** follows a branch before returning to unexplored neighbors. Use recursion or an explicit stack. A visited set prevents cycles. Time is O(V+E), auxiliary space O(V). A long chain can exceed Python's recursion limit, so iterative traversal is safer when depth can be large.
+**DFS** follows each branch to its end before backtracking, using recursion or an explicit stack with a `visited` set to avoid cycles in $O(V + E)$ time and $O(V)$ space. On deep graphs, an iterative stack safely avoids Python's recursion limit.
 
 ```python
 def dfs(graph, start):
@@ -48,16 +52,16 @@ def dfs(graph, start):
 assert set(dfs(graph, 0)) == {0, 1, 2, 3}
 ```
 
-This is a valid reachability traversal. When algorithms need exact recursive entry/exit events, use stack frames with a neighbor iterator, not just this vertex stack.
+Note that this simple vertex stack handles reachability; algorithms needing exact entry/exit timestamps should store `(node, neighbor_iter)` frames instead.
 
 ### Components and flood fill
-Start a traversal from each unvisited vertex to enumerate undirected components. Total work remains O(V+E), not that amount per vertex. **Flood fill** treats grid cells as vertices with allowed neighbor moves. Mark on discovery and check boundaries. Four-neighbor and eight-neighbor connectivity give different components. A grid fill takes O(rows·cols) worst-case time and space.
+Launching a traversal from each unvisited vertex finds all undirected components in $O(V + E)$ *total* time (not per vertex). **Flood fill** applies the same scan to a grid (worst-case $O(\text{rows} \cdot \text{cols})$ time and space), marking cells on discovery and remembering that 4-neighbor vs 8-neighbor moves define different components.
 
 ### Cycle detection
-In a simple undirected graph, a visited neighbor other than the DFS parent implies a cycle. With parallel edges, track edge IDs so that only the exact parent edge is ignored. In a directed graph, use unseen/active/finished colors. An edge to an active vertex is a back edge and proves a cycle. An edge to any visited vertex does not. Both tests take O(V+E) time and O(V) state.
+In a simple undirected graph, encountering any visited neighbor other than the DFS parent indicates a cycle (with parallel edges, track edge IDs so only the exact parent edge is skipped). In a directed graph, use **unseen / active / finished** colors: only an edge to an *active* vertex (a back edge) proves a cycle, not an edge to an already finished node. Both checks run in $O(V + E)$ time and $O(V)$ space.
 
 ### Bipartite graphs
-A **bipartite graph** permits two vertex colors with every edge joining opposite colors. BFS or DFS assigns the opposite color to each uncolored neighbor. An edge whose endpoints share a color proves failure. Restart in every component. An undirected graph is bipartite exactly when it has no odd cycle. Time is O(V+E), space O(V).
+A **bipartite graph** can be 2-colored so every edge connects opposite colors, which holds exactly when an undirected graph has no odd cycle. Run BFS or DFS across every component, coloring neighbors opposite to the current node and failing if any edge links identical colors ($O(V + E)$ time, $O(V)$ space).
 
 Sources: [BFS](https://cp-algorithms.com/graph/breadth-first-search.html), [DFS](https://cp-algorithms.com/graph/depth-first-search.html), [Bipartite check](https://cp-algorithms.com/graph/bipartite-check.html).
 

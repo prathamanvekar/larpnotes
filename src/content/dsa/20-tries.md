@@ -1,6 +1,6 @@
 
 ### Trie structure and insertion
-A **trie** stores keys along character paths. A terminal marker distinguishes a complete word from a prefix. Inserting or searching a word of length L takes expected O(L) with dictionary child maps. Space is O(S) nodes for total inserted characters S, with additional dictionary overhead (fixed arrays like `[None] * 26` trade extra unused pointers for faster array indexing on small alphabets). Shared prefixes reduce duplicated paths; **compressed tries (radix/Patricia trees)** merge single-child chains to shrink memory further.
+A **trie** stores strings along character paths, marking complete words with a terminal flag so prefixes remain distinct from full words. With dictionary child maps, insert and search take expected $O(L)$ time for word length $L$ and $O(S)$ nodes for $S$ total characters (fixed arrays like `[None] * 26` swap unused pointers for faster indexing on small alphabets). Shared prefixes compress common paths, and **compressed tries (radix/Patricia trees)** collapse single-child chains to save even more memory.
 
 ```python
 class Trie:
@@ -37,12 +37,12 @@ assert t.starts_with('ca') and not t.search('ca') and t.search('cat')
 ```
 
 ### Prefix matching and autocomplete
-To autocomplete, walk the prefix, then traverse descendants and emit words at terminal nodes. Cost includes the prefix and visited output subtree, not only O(L). Sorted output requires ordered child traversal or an additional sort. Limit result count or store ranking metadata when the application needs only a few suggestions. Deletion removes the terminal marker and prunes nodes only when no word still uses their path.
+To autocomplete, walk the prefix and DFS its descendant subtree to collect terminal words; total cost includes both the prefix and the visited subtree (not just $O(L)$), and sorted output needs ordered traversal or sorting. Cap output size or store ranking metadata when only top suggestions are needed. Deletion clears the terminal flag and prunes unused nodes only when no other word shares their path.
 
 <!-- diagram:trie -->
 
 ### Bitwise tries
-A **bitwise trie** stores fixed-width integer keys one bit per level. For maximum XOR with x, prefer the opposite bit when that child exists. The most significant differing bit contributes more than all lower bits combined. This makes the greedy choice safe. Insertion and querying take O(w) time for width w, with O(nw) worst-case space. Choose a width covering every nonnegative input, or explicitly define a signed representation.
+A **bitwise trie** stores fixed-width integers one bit per level from most significant to least significant. To maximize XOR with `x`, greedily choose the opposite bit branch whenever it exists, because the highest differing bit outweighs all lower bits combined. Both insert and query take $O(w)$ time for bit width $w$ and $O(nw)$ worst-case space (pick `w` wide enough for all nonnegative inputs, or define signed handling explicitly).
 
 Sources: [Trie references](https://opendatastructures.org/ods-python/), [Python dictionaries](https://docs.python.org/3/library/stdtypes.html#mapping-types-dict).
 

@@ -1,8 +1,8 @@
 
 ### Logarithms, exponents and factorials
-The **logarithm** of a number is the exponent needed to produce it from a given base. For example, log₂ 8 = 3 because 2³ = 8. Binary search halves its interval, giving logarithmic work. Logarithm bases differ by a constant factor in asymptotic bounds. Any positive power of n grows faster than log n. Factorial n! counts arrangements of n distinct items and grows faster than cⁿ for fixed positive c.
+The **logarithm** $\log_b x$ is the exponent needed to produce $x$ from base $b$ (for example, $\log_2 8 = 3$ because $2^3 = 8$). Algorithms that repeatedly halve the search space, like binary search, run in logarithmic time; different log bases differ only by a constant factor asymptotically. Any positive power of $n$ grows faster than $\log n$, while factorial $n!$ (the count of permutations of $n$ distinct items) grows faster than any exponential $c^n$.
 
-**Binary exponentiation** squares the base and processes exponent bits. It needs O(log e) multiplications for exponent e ≥ 0. Python's pow(a,e,m) performs modular exponentiation without constructing a huge intermediate power.
+**Binary exponentiation** squares the base while scanning the exponent's bits, taking $O(\log e)$ multiplications for $e \ge 0$. In Python, `pow(a, e, m)` computes modular powers directly without building huge intermediate integers.
 
 ```python
 def power_mod(a, e, mod):
@@ -21,7 +21,7 @@ assert power_mod(3, 5, 7) == pow(3, 5, 7) == 5
 ```
 
 ### GCD and LCM
-The **greatest common divisor** is the largest positive common divisor. Euclid uses gcd(a,b) = gcd(b,a mod b). Each remainder reduces the problem. It takes O(log min(|a|,|b|)) remainder steps for nonzero inputs and O(1) auxiliary space. gcd(0,0) is conventionally 0.
+The **greatest common divisor (GCD)** is the largest positive integer dividing both inputs (with $\gcd(0,0) = 0$ by convention). Euclid's algorithm uses $\gcd(a, b) = \gcd(b, a \bmod b)$ so each remainder shrinks the pair, finishing in $O(\log \min(|a|, |b|))$ steps and $O(1)$ space for nonzero inputs.
 
 ```python
 def gcd(a, b):
@@ -36,10 +36,10 @@ def lcm(a, b):
 assert gcd(48, 18) == 6 and lcm(12, 18) == 36
 ```
 
-Python supplies math.gcd and math.lcm. Divide before multiplying in fixed-width languages to reduce overflow risk. The **extended Euclidean algorithm** additionally finds integers $x, y$ satisfying $ax + by = \gcd(a, b)$, which yields modular inverses for any coprime modulus (not just primes).
+Python provides `math.gcd` and `math.lcm` out of the box; in fixed-width languages, divide before multiplying in LCM to avoid overflow. The **extended Euclidean algorithm** also returns integers $x, y$ satisfying $ax + by = \gcd(a, b)$, which yields modular inverses for any coprime modulus (not just primes).
 
 ### Prime numbers and primality testing
-A **prime** is an integer greater than 1 with exactly two positive divisors. A composite number has a factor at most its square root. Trial division therefore takes O(√n) time and O(1) space.
+A **prime** is an integer greater than 1 with exactly two positive divisors (`1` and itself). Because any composite number must have a factor at most $\sqrt{n}$, trial division runs in $O(\sqrt{n})$ time and $O(1)$ space.
 
 ```python
 def is_prime(n):
@@ -56,7 +56,7 @@ assert is_prime(29) and not is_prime(1) and not is_prime(49)
 ```
 
 ### Sieve of Eratosthenes
-A **sieve** finds all primes up to N. Mark multiples of each surviving prime. Start at p² because smaller multiples already have smaller prime factors. Time is O(N log log N), with O(N) space.
+The **Sieve of Eratosthenes** finds all primes up to $N$ in $O(N \log \log N)$ time and $O(N)$ space by marking multiples of each surviving prime $p$. Starting each inner loop at $p^2$ skips smaller multiples that were already crossed out by smaller prime factors.
 
 ```python
 def sieve(n):
@@ -80,16 +80,14 @@ assert sieve(10) == [2, 3, 5, 7]
 For large intervals $[L, R]$ where $R$ is too big for an $O(R)$ array but $R - L$ is small, a **segmented sieve** sieves base primes up to $\sqrt{R}$ and marks only multiples inside $[L, R]$.
 
 ### Modular arithmetic
-For positive $m$, Python returns a remainder in $[0,m)$. Reduce the result after addition, subtraction or multiplication.
+For positive modulus $m$, Python's `%` returns a remainder in $[0, m)$; reduce after addition, subtraction, and multiplication to keep values bounded.
 
-To divide by $a$ modulo $m$, multiply by its modular inverse. Ordinary integer division gives a different result. The inverse exists exactly when $\gcd(a,m)=1$. Python's <code>pow(a, -1, m)</code> returns the inverse or raises <code>ValueError</code>.
-
-For a prime modulus $p$, Fermat's theorem gives $a^{-1} \equiv a^{p-2} \pmod p$ when $p$ does not divide $a$. For example, $3^{-1} \equiv 5 \pmod 7$ because $3 \times 5 = 15$ leaves remainder 1.
+Because ordinary integer division does not commute with `%`, divide by $a$ modulo $m$ by multiplying with its **modular inverse** $a^{-1}$, which exists exactly when $\gcd(a, m) = 1$. Python's `pow(a, -1, m)` computes it directly (raising `ValueError` if none exists). For a prime modulus $p$ that does not divide $a$, Fermat's little theorem gives $a^{-1} \equiv a^{p-2} \pmod p$ (for instance, $3^{-1} \equiv 5 \pmod 7$ because $3 \times 5 = 15 \equiv 1$).
 
 ### Permutations, combinations and counting
-The product rule multiplies the number of choices at each independent stage. The sum rule adds the counts for alternatives that do not overlap. **Permutations** choose ordered selections: n!/(n-r)!. **Combinations** ignore order: n!/(r!(n-r)!). A set of n items has 2ⁿ subsets, including the empty subset. Repeated items require adjustment. N! overcounts equal items.
+The **product rule** multiplies choices across independent stages, while the **sum rule** adds counts across mutually exclusive alternatives. **Permutations** count ordered selections as $\frac{n!}{(n-r)!}$, **combinations** ignore order as $\frac{n!}{r!(n-r)!}$, and an $n$-element set has $2^n$ subsets (including the empty set); when elements repeat, divide out duplicate arrangements so $n!$ does not overcount.
 
-Use math.perm(n,r) and math.comb(n,r) for exact integer counts. Factorial tables plus inverse factorials help repeated queries modulo a prime, but require valid inverses. Do not apply that method across factorials divisible by the modulus. For prime $p$, **Legendre's formula** counts the exponent of $p$ in $n!$ as $\sum_{k \ge 1} \lfloor n / p^k \rfloor$ (with $p = 5$, this directly counts trailing zeroes of $n!$).
+Use `math.perm(n, r)` and `math.comb(n, r)` for exact integer counts. Precomputing factorials and inverse factorials speeds up repeated queries modulo a prime, provided no factorial in the range is divisible by the modulus. For prime $p$, **Legendre's formula** counts the exponent of $p$ in $n!$ as $\sum_{k \ge 1} \lfloor n / p^k \rfloor$ (with $p = 5$, this directly counts trailing zeroes of $n!$).
 
 Sources: [Euclid](https://cp-algorithms.com/algebra/euclid-algorithm.html), [Sieve](https://cp-algorithms.com/algebra/sieve-of-eratosthenes.html), [Python mathematics](https://docs.python.org/3/library/math.html).
 

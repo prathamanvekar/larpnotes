@@ -1,9 +1,9 @@
 
 ### LIFO and stack operations
-A **stack** removes the most recently added item first: last in, first out. Use list.append and list.pop for amortized O(1) push and O(1) end removal. Read stack[-1] to peek after checking that the stack is nonempty. Storing n items takes O(n) space.
+A **stack** follows **last in, first out (LIFO)** order. Python lists support amortized $O(1)$ `append`, $O(1)$ `pop`, and $O(1)$ peek via `stack[-1]` (check nonemptiness first), using $O(n)$ space for $n$ items.
 
 ### Balanced parentheses
-Push opening brackets. Each closing bracket must match the latest opening bracket, not any earlier bracket. At the end, the stack must be empty. This rule gives O(n) time and O(n) worst-case space.
+Push opening brackets and require every closing bracket to match the **most recent** unmatched opener, confirming the stack is empty at the end. This runs in $O(n)$ time and worst-case $O(n)$ space.
 
 ```python
 def balanced(s):
@@ -21,10 +21,10 @@ assert balanced('([])') and not balanced('([)]')
 ```
 
 ### Expression evaluation
-For postfix expressions, push operands. An operator pops the right operand first, then the left, and pushes the result. Infix evaluation also needs precedence, associativity and parentheses handling, usually through an operator stack (Dijkstra's **shunting-yard** algorithm converts infix to postfix). A **Min Stack** supports $O(1)$ `getMin()` by tracking the running minimum alongside each pushed entry. Evaluate each token a constant number of times for O(n) time and O(n) space. Reject missing operands and extra final operands. Python // rounds down. Implement truncation toward zero explicitly when the problem requires it.
+In postfix (RPN) evaluation, push operands and let each operator pop the *right* operand first, then the *left*, pushing the result back while rejecting missing or leftover operands. Infix expressions also handle precedence, associativity, and parentheses via an operator stack (Dijkstra's **shunting-yard** algorithm converts infix to postfix). Both process each token in $O(1)$ for $O(n)$ time and space; remember Python's `//` floors downward, so code truncation toward zero explicitly when required. A **Min Stack** supports $O(1)$ `getMin()` by storing the running minimum alongside each pushed value.
 
 ### Monotonic stacks and next elements
-A **monotonic stack** keeps candidates ordered by value. For next strictly greater elements, a new larger value resolves smaller values on the stack. Each index is pushed and popped at most once, giving O(n) time and O(n) space. Equal values remain unresolved for strictly greater queries. Reverse the comparison for next smaller. Change equality handling for greater-or-equal variants.
+A **monotonic stack** maintains indices ordered by their array values. For "next strictly greater," each larger incoming value pops and resolves every smaller index still waiting on top (equal values stay on the stack; flip the comparison or equality to handle smaller or greater-or-equal variants). Because every index is pushed and popped at most once, total time and space are both $O(n)$.
 
 ```python
 def next_greater(a):
@@ -39,7 +39,7 @@ def next_greater(a):
 assert next_greater([2, 1, 2, 4]) == [3, 2, 3, -1]
 ```
 
-The result contains indices, not values. Indices distinguish elements even when their values are equal. Unresolved indices keep -1. Classic extensions include **Largest Rectangle in Histogram**, which finds each bar's nearest smaller elements on both sides in $O(n)$.
+The stack and result store **indices** rather than values so duplicate values stay distinguishable, leaving `-1` for unresolved entries. A classic extension is **Largest Rectangle in Histogram**, which finds each bar's nearest smaller neighbors on both sides in $O(n)$.
 
 <!-- diagram:monotonic-stack -->
 
