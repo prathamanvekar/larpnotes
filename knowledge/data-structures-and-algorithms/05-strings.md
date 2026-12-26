@@ -1,12 +1,12 @@
 # Strings
 
 ## String operations, palindromes and anagrams
-A Python **string** is an immutable sequence of Unicode code points. Indexing accesses a code point, not necessarily a user-perceived character. Slicing and case conversion create new strings. Repeated concatenation can copy an increasingly large prefix; build pieces in a list and use ''.join(parts).
+A Python **string** is an immutable sequence of Unicode code points (so indexing gives a code point, not necessarily a full grapheme cluster). Because slicing, case changes, and concatenation allocate new strings, repeated `+=` in a loop can become quadratic; collect chunks in a list and combine them once with `''.join(parts)`.
 
-A **palindrome** reads the same in both directions. Compare opposite positions in O(n) time and O(1) space. Decide whether case, punctuation and Unicode normalization matter before comparing. Expanding around each center finds the longest palindromic substring in $O(n^2)$ time and $O(1)$ space; **Manacher's algorithm** brings that down to $O(n)$. **Anagrams** have the same character counts. Counter(a)==Counter(b) takes expected O(n+m) time and O(k) space for k distinct characters.
+A **palindrome** reads identically from both ends, verified with opposite pointers in $O(n)$ time and $O(1)$ space (clarify upfront whether case, punctuation, or Unicode normalization matter). Expanding around each center finds the longest palindromic substring in $O(n^2)$ time and $O(1)$ space, while **Manacher's algorithm** cuts that to $O(n)$. **Anagrams** share identical character frequencies, checked via `Counter(a) == Counter(b)` in expected $O(n + m)$ time and $O(k)$ space for $k$ distinct characters.
 
 ## Pattern matching and KMP
-Naive matching tests a pattern of length m at each text position, taking O(nm) worst-case time. **KMP** uses a prefix table to avoid comparing known matches again. pi[i] is the length of the longest proper prefix of pattern[:i+1] that is also its suffix. After a mismatch, fall back to pi[j-1], not j-1.
+Naive matching checks a pattern of length $m$ at every position of text length $n$, taking $O(nm)$ worst-case time. **KMP** achieves $O(n + m)$ time and $O(m)$ space by precomputing a prefix table where `pi[i]` stores the longest proper prefix of `pattern[:i + 1]` that is also a suffix. On a mismatch at pattern index `j`, jump back to `pi[j - 1]` (not `j - 1`) so characters already matched never get re-compared.
 
 ```python
 def prefix_function(pattern):
@@ -39,7 +39,7 @@ def kmp(text, pattern):
 assert kmp('ababa', 'aba') == [0, 2]
 ```
 
-Fallbacks undo previous advances, giving O(n+m) total time. Prefix storage is O(m), excluding returned matches.
+Because each fallback strictly decreases `j`, total fallback steps cannot exceed the increments of `j`, bounding total runtime to $O(n + m)$ with $O(m)$ table space (excluding returned match indices).
 
 
 **Overlapping matches - selected execution states**
@@ -56,7 +56,7 @@ Fallbacks undo previous advances, giving O(n+m) total time. Prefix storage is O(
 
 
 ## Rabin-Karp rolling hash
-**Rabin-Karp** compares window hashes before checking characters. Remove the outgoing character's weighted contribution, shift the hash and add the incoming character. Modular hashes can collide. Verify characters to guarantee correctness. With a suitable hash, expected work is O(n+m) plus reported-match verification. Worst-case verification can take O(nm). A second hash reduces collision probability but does not prove equality.
+**Rabin-Karp** compares a rolling modular hash of each window against the pattern hash, updating in $O(1)$ by subtracting the outgoing character's weighted term, multiplying by `base`, and adding the incoming character. Because distinct strings can collide, always verify matching characters before reporting a hit. Expected time is $O(n + m)$ plus match verification (still $O(nm)$ worst case under adversarial collisions); adding a second hash lowers collision odds sharply without guaranteeing equality.
 
 ```python
 def rabin_karp(text, pattern):
@@ -84,7 +84,7 @@ assert rabin_karp('ababa', 'aba') == [0, 2]
 ```
 
 ## Z-algorithm
-The **Z-array** stores the prefix-match length starting at each position. Maintain a matched interval [left,right). Reuse an earlier Z value inside this interval, then compare only beyond its known end. This gives O(n) time and O(n) output space. Here Z[0]=0 by convention. For pattern matching, process pattern + separator + text, using a separator absent from both inputs.
+The **Z-array** stores at each index `i` the length of the longest substring starting at `i` that matches a prefix of `s` (with `Z[0] = 0` by convention). By maintaining the rightmost matched Z-box `[left, right)`, the algorithm reuses earlier Z-values inside the box and compares characters only beyond `right`, achieving $O(n)$ time and $O(n)$ space. To search for a pattern, run it on `pattern + sentinel + text`, using a sentinel character absent from both strings.
 
 ```python
 def z_function(s):

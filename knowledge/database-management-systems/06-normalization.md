@@ -1,31 +1,35 @@
 # Functional dependencies and normalization
 
 ## Functional dependencies and determinants
-A **functional dependency (FD)** X → Y means any two valid rows agreeing on X agree on Y. X is the determinant. It describes a business rule across every valid instance, not a coincidence in today's sample. employee_id → name does not imply name → employee_id.
+A **functional dependency (FD)** `X → Y` means that any two rows with the same `X` values must always have the same `Y` values, where `X` is the **determinant**. It reflects a rule over *all valid states* of the table, not just patterns seen in one sample; likewise, `employee_id → name` never implies `name → employee_id`.
 
 ## Trivial and non-trivial dependencies
-An FD is **trivial** if Y is contained in X: (student_id, course_id) → student_id. Otherwise it is non-trivial.
+An FD is **trivial** when `Y` is already a subset of `X` (for example, `(student_id, course_id) → student_id`), and **non-trivial** otherwise.
 
 ## Full, partial and transitive dependencies
-A **full dependency** requires every attribute of X: an enrollment grade depends on (student_id, course_id) when neither alone determines it. A **partial dependency** holds on a proper subset: student_id determines student_name without needing course_id.
+A **full dependency** requires *every* attribute in `X`: a grade depends on the full pair `(student_id, course_id)`, never either column alone. A **partial dependency** depends only on a proper subset of a candidate key, as `student_id → student_name` does.
 
-A **transitive dependency** follows through another determinant: student_id → dept_id and dept_id → dept_name imply student_id → dept_name. Not every transitive implication violates 3NF; the formal key/prime-attribute conditions matter.
+A **transitive dependency** chains through another determinant: `student_id → dept_id` and `dept_id → dept_name` imply `student_id → dept_name`. Not every transitive dependency violates 3NF, so always check the formal superkey and prime-attribute rules below.
 
 ## Prime and non-prime attributes
-A **prime attribute** belongs to at least one candidate key. A **non-prime attribute** belongs to none. Analyze every candidate key, not just the chosen primary key.
+A **prime attribute** appears in *at least one* candidate key; a **non-prime attribute** appears in none. Always check every candidate key, not just the chosen primary key.
 
 ## Attribute closure and a candidate key
-The **closure** X⁺ contains all attributes determined by X using the supplied FDs. For R(A,B,C,D), assume A → B and BC → D. Start (AC)+ = {A,C}; add B using A → B, then D using BC → D. AC determines R, so it is a super key. A⁺ = {A,B} and C⁺ = {C} do not cover R, making AC minimal and therefore a candidate key. Since A and C cannot be derived from other attributes, every key must contain them; AC is the only candidate key here.
+The **attribute closure** $X^+$ is the set of all attributes determined by $X$ under the given FDs. Take $R(A, B, C, D)$ with $A \to B$ and $BC \to D$: starting from $\{A, C\}$, $A \to B$ adds $B$, and now having both $B$ and $C$ lets $BC \to D$ add $D$, giving $(AC)^+ = \{A, B, C, D\}$. Thus $AC$ is a super key. Because neither $A^+ = \{A, B\}$ nor $C^+ = \{C\}$ covers $R$, $AC$ is minimal. In fact, since neither $A$ nor $C$ appears on the right-hand side of any FD, every key must include both, making $AC$ the sole candidate key.
 
-Use **Armstrong's axioms** (sound and complete) to derive implied FDs: **reflexivity** (Y ⊆ X ⇒ X → Y), **augmentation** (X → Y ⇒ XZ → YZ) and **transitivity** (X → Y, Y → Z ⇒ X → Z), plus derived rules (union, decomposition, pseudotransitivity). To find all candidate keys quickly, group attributes into three sets: attributes appearing *only on the LHS or nowhere* must belong to every key; attributes appearing *only on the RHS* never belong to any minimal key; test combinations with the remaining attributes. A **canonical (minimal) cover** simplifies an FD set into singleton RHSs with no extraneous LHS attributes and no redundant FDs.
+To derive implied FDs formally, **Armstrong's axioms** are sound and complete: **reflexivity** ($Y \subseteq X \implies X \to Y$), **augmentation** ($X \to Y \implies XZ \to YZ$), and **transitivity** ($X \to Y, Y \to Z \implies X \to Z$), which yield derived rules like union, decomposition, and pseudotransitivity. When hunting for all candidate keys quickly, sort attributes into three buckets: those appearing *only on the LHS or nowhere* must appear in every key, those appearing *only on the RHS* never belong in a minimal key, and you test combinations from the middle bucket. A **canonical (minimal) cover** reduces an FD set to singleton right-hand sides with no extraneous attributes or redundant dependencies.
 
 ## Redundancy and modification anomalies
-**Normalization** organizes relations around dependencies to reduce avoidable duplication. Repeated department names create an **update anomaly** when copies disagree. An **insertion anomaly** prevents recording a department until an enrollment exists. A **deletion anomaly** loses the last department fact when its final enrollment is removed.
+**Normalization** structures tables around their dependencies to eliminate avoidable duplication and three classic bugs:
+
+- **Update anomaly:** changing a repeated department name in one row leaves stale copies elsewhere.
+- **Insertion anomaly:** you cannot record a new department until at least one student enrolls in it.
+- **Deletion anomaly:** deleting a department's last enrollment wipes out the department itself.
 
 ## First Normal Form (1NF)
-**1NF** requires a single atomic value from each attribute's domain, without repeating groups (including comma-separated lists or multi-column `phone1, phone2` groups) in the relational representation. Atomicity is relative to the domain; it does not mean text can never contain spaces.
+**1NF** requires every cell to hold a single atomic value from its column's domain, with no repeating groups such as comma-separated lists or `phone1, phone2` column sets. What counts as atomic depends on the domain (plain text can still contain spaces).
 
-Begin with Student(id, name, dept_id, dept_name, courses=[(course_id, grade), ...]). Represent one enrollment per row to reach 1NF:
+Start from `Student(id, name, dept_id, dept_name, courses=[(course_id, grade), ...])` and flatten each enrollment into its own row to satisfy 1NF:
 
 | student_id | name | dept_id | dept_name | course_id | grade |
 | --- | --- | --- | --- | --- | --- |
@@ -33,44 +37,44 @@ Begin with Student(id, name, dept_id, dept_name, courses=[(course_id, grade), ..
 | 1 | Ana | 10 | Engineering | OS | B |
 | 2 | Ben | 20 | Sales | DB | B |
 
-Assume the only candidate key is (student_id, course_id), student_id determines name and dept_id, and dept_id determines dept_name. Names need not be unique; grades belong to enrollments.
+Assume `(student_id, course_id)` is the sole candidate key, with `student_id → (name, dept_id)` and `dept_id → dept_name` (names need not be unique, and grades belong to each enrollment).
 
 ## Second Normal Form (2NF)
-**2NF** means 1NF with every non-prime attribute fully dependent on every candidate key: none depends on a proper subset of a candidate key.
+**2NF** builds on 1NF by forbidding partial dependencies: every non-prime attribute must depend on the *whole* of every candidate key, never a proper subset.
 
-Here name, dept_id and dept_name depend on student_id alone, part of the composite key. Split Student(student_id, name, dept_id, dept_name) from Enrollment(student_id, course_id, grade). If every candidate key has one attribute, partial-key violations are impossible, but 3NF can still be violated.
+In our table, `name`, `dept_id`, and `dept_name` depend on `student_id` alone, so we split out `Student(student_id, name, dept_id, dept_name)` and `Enrollment(student_id, course_id, grade)`. Whenever every candidate key has only one column, 2NF holds automatically (though 3NF can still fail).
 
 ## Third Normal Form (3NF)
-For every non-trivial FD X → A with single attribute A on the right, **3NF** requires either X to be a super key or A to be prime. This definition considers all candidate keys. "No transitive dependency of non-key facts on a key" is an intuition, not the complete definition.
+**3NF** builds on 2NF by requiring every non-trivial FD `X → A` (with a single attribute `A` on the right) to have either a **super key** `X` or a **prime attribute** `A`, checked across *all* candidate keys. ("No transitive dependency on a key" is a handy shortcut, not the full definition.)
 
-Student still repeats department names: dept_id → dept_name, with a non-superkey determinant and non-prime result. Split Student(student_id, name, dept_id) and Department(dept_id, dept_name). Enrollment is unchanged; a department name now has one authoritative home.
+`Student` still repeats department names because of `dept_id → dept_name`, where `dept_id` is not a super key and `dept_name` is non-prime. Splitting into `Student(student_id, name, dept_id)` and `Department(dept_id, dept_name)` (leaving `Enrollment` unchanged) gives every department name one authoritative row.
 
 1NF: one row per enrollment. 2NF: Student(student_id,name,dept_id,dept_name) + Enrollment(student_id,course_id,grade). 3NF: move Department(dept_id,dept_name) out of Student. Joins on the keys recover the original facts.
 
 ## Boyce-Codd Normal Form (BCNF)
-**BCNF** requires every non-trivial FD's determinant to be a super key. It removes 3NF's exception for a prime right-hand attribute.
+**BCNF** tightens 3NF by dropping the prime-attribute exception: in *every* non-trivial FD, the determinant must be a super key.
 
-For Teaching(student, course, instructor), assume (student, course) → instructor and instructor → course. Each instructor teaches one course; a course can have several instructors. Candidate keys are (student, course) and (student, instructor), so every attribute is prime. instructor → course satisfies 3NF because course is prime, but violates BCNF because instructor does not identify a student.
+Consider `Teaching(student, course, instructor)`, where each instructor teaches one course (`instructor → course`), a course can have multiple instructors, and each student has one instructor per course (`(student, course) → instructor`). Both `(student, course)` and `(student, instructor)` are candidate keys, so every attribute is prime. That lets `instructor → course` pass 3NF, yet it violates BCNF because `instructor` alone does not identify a student.
 
-Split InstructorCourse(instructor, course) and StudentInstructor(student, instructor). This is a lossless BCNF decomposition. The original rule that each student has only one instructor per course cannot be checked using those tables' local keys alone, illustrating lost dependency preservation.
+Splitting into `InstructorCourse(instructor, course)` and `StudentInstructor(student, instructor)` is lossless and satisfies BCNF, but loses **dependency preservation**: neither table's local key can now stop a student from enrolling with two instructors for the same course without a join.
 
 | Form | Core rule | Always lossless? | Always dependency-preserving? |
 | --- | --- | --- | --- |
 | 1NF | Atomic values, no repeating groups | N/A | N/A |
 | 2NF | 1NF + no partial dependency of non-prime on candidate key | Yes | Yes |
-| 3NF | 2NF + every non-trivial X → A: X superkey or A prime | Yes | Yes |
-| BCNF | Every non-trivial X → A: X superkey | Yes | Not always |
-| 4NF | BCNF + no non-trivial multivalued dependency (X ↠ Y) | Yes | Not always |
+| 3NF | 2NF + every non-trivial $X \to A$: $X$ superkey or $A$ prime | Yes | Yes |
+| BCNF | Every non-trivial $X \to A$: $X$ superkey | Yes | Not always |
+| 4NF | BCNF + no non-trivial multivalued dependency ($X \twoheadrightarrow Y$) | Yes | Not always |
 
 Beyond BCNF, **4NF** eliminates independent multivalued facts stored in one table (such as `(employee, skill)` and `(employee, language)` creating Cartesian redundancy), and **5NF** (project-join normal form) removes anomalies tied to join dependencies.
 
 ## Lossless decomposition
-A **lossless decomposition** reconstructs exactly the original valid relation through a join, without spurious tuples. Under FDs, splitting R into R1 and R2 is lossless if and only if (R1 ∩ R2) → R1 or (R1 ∩ R2) → R2 (the shared attributes form a super key for at least one side). Merely splitting a table is not enough.
+A **lossless decomposition** reconstructs exactly the original valid relation through a join, without adding spurious tuples. Under FDs, splitting $R$ into $R_1$ and $R_2$ is lossless if and only if $(R_1 \cap R_2) \to R_1$ or $(R_1 \cap R_2) \to R_2$ (the shared attributes form a super key for at least one side). Merely splitting a table is not enough.
 
 ## Dependency preservation
-**Dependency preservation** means the original FDs can be enforced through individual decomposed relations without joins to check them. It differs from losslessness. A suitable 3NF decomposition can provide both; BCNF decomposition may sacrifice preservation.
+**Dependency preservation** means every original FD can be checked inside a single decomposed table without joining tables back together. A 3NF decomposition can always achieve both losslessness and dependency preservation, whereas BCNF guarantees losslessness but can sacrifice dependency preservation.
 
 ## Normalization vs denormalization
-**Denormalization** intentionally stores derived or repeated data (such as a cached `order_total` or `follower_count`) to meet a measured read-performance need. It adds update/refresh responsibilities and inconsistency risk. OLTP schemas typically target 3NF/BCNF for clean writes, whereas OLAP warehouses (star and snowflake schemas) intentionally denormalize for analytical reads. Start with a correct logical design, then justify redundancy through workload measurements. More joins do not automatically make normalization too slow.
+**Denormalization** intentionally duplicates or caches derived data (such as `order_total` or `follower_count`) to speed up measured read bottlenecks, at the cost of keeping every copy in sync. OLTP schemas usually aim for 3NF/BCNF to keep writes clean, while OLAP warehouses (star and snowflake schemas) denormalize deliberately for analytical scans. Start normalized, then add redundancy only where benchmarks justify it.
 
 Sources: [Relational design](https://codex.cs.yale.edu/avi/db-book/slides-dir/index.html), [Normal-form definitions](https://www.cs.gordon.edu/courses/cs352/lectures-2008/Normalization.pdf).

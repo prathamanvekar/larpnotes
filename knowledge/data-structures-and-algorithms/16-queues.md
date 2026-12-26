@@ -1,10 +1,10 @@
 # Queues
 
 ## FIFO and deques
-A **queue** removes the earliest added item first: first in, first out. collections.deque supports append and popleft in O(1) time. list.pop(0) takes O(n), because the remaining references shift. A **deque** supports both ends, but access in its middle is O(n). It is not a replacement for an indexed array. Two stacks simulate a FIFO queue in **amortized $O(1)$** per operation: push onto `in_stack`, and move all elements to `out_stack` only when `out_stack` is empty so each item transfers at most once.
+A **queue** follows **first in, first out (FIFO)** order. Use `collections.deque` for $O(1)$ `append` and `popleft`, never `list.pop(0)` (which shifts elements in $O(n)$). A **deque** supports $O(1)$ updates at both ends, though middle indexing is still $O(n)$. You can also simulate a FIFO queue with two stacks in **amortized $O(1)$** per operation: push onto `in_stack`, and pour everything into `out_stack` only when `out_stack` is empty so each element transfers at most once.
 
 ## Circular queues
-A **circular queue** stores a fixed-capacity array with a head and size. The next insertion position is (head+size)%capacity. Increment head modulo capacity when removing. Tracking size distinguishes full from empty without wasting a slot. Each operation takes O(1); storage is O(capacity). Reject nonpositive capacity and define what happens on overflow.
+A **circular queue** wraps a fixed-capacity array using `head` and `size`: push at `(head + size) % capacity` and pop by advancing `head` modulo `capacity`. Tracking `size` cleanly separates full from empty without sacrificing a slot, giving $O(1)$ operations in $O(\text{capacity})$ space (validate positive capacity and define overflow behavior explicitly).
 
 ```python
 class CircularQueue:
@@ -38,7 +38,7 @@ assert q.pop() == 5 and q.pop() == 6
 ```
 
 ## Monotonic queues and window maxima
-A **monotonic deque** keeps only candidates that can still become a window maximum. Expire old indices from the front. Remove smaller or equal values from the back before appending the new index. A newer equal value survives longer, so the older one is unnecessary. The front gives the maximum.
+A **monotonic deque** keeps indices of candidates that can still win a sliding window maximum. Drop expired indices from the front, then pop smaller-or-equal values from the back (a newer equal value outlives an older one, making the older entry useless) before pushing the new index, so the front always holds the window's maximum.
 
 ```python
 from collections import deque
@@ -60,7 +60,7 @@ def window_max(a, k):
 assert window_max([1, 3, -1, -3, 5], 3) == [3, 3, 5]
 ```
 
-Each index enters and leaves once. Time is O(n), auxiliary space O(k), plus O(n-k+1) output. This differs from a heap that may retain stale entries unless they are removed carefully.
+Because every index enters and leaves once, runtime is $O(n)$ with $O(k)$ auxiliary space (plus $O(n - k + 1)$ output), avoiding the stale-entry cleanup a heap needs.
 
 
 **Expire and discard candidates - selected execution states**

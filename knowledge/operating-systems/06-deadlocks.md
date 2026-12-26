@@ -1,23 +1,23 @@
 # Deadlocks
 
-A deadlock is a set of participants permanently waiting for events that only other participants in the set can cause. The classic case is A holding L1 while waiting for L2, and B holding L2 while waiting for L1.
+A **deadlock** occurs when a set of tasks stall permanently because each waits on a resource held by another blocked task in the set (for example, P1 holds lock A waiting for B, while P2 holds B waiting for A).
 
-## Resources and request-use-release
+## Resources and the request-use-release cycle
 
-A resource type has one or more interchangeable instances, for example the connections in a pool. A participant **requests**, **uses** and **releases** an instance. When a request cannot be granted it waits, potentially retaining resources other participants need. Current allocations and outstanding requests describe these dependencies.
+A resource type may have one instance or several interchangeable ones (like three pooled connections). A task requests an instance, uses it, and releases it, blocking whenever no instance is free. Holding one resource while waiting for another creates the dependency chains detectors inspect.
 
 ## Deadlock conditions and resource allocation graphs
 
-The reusable-resource model requires four conditions together: **mutual exclusion**, **hold and wait**, **no preemption** of held resources, and **circular wait**. Their presence permits deadlock; merely observing that an OS allows all four does not prove that it is currently deadlocked.
+Deadlock requires all four Coffman conditions simultaneously (permitting them makes deadlock *possible*, not guaranteed right now):
 
 | Condition | Meaning |
 | --- | --- |
-| Mutual exclusion | At least one resource permits only one holder at a time |
-| Hold and wait | A participant keeps an allocation while requesting more |
-| No preemption | A held resource is released by its holder, not simply forcibly reclaimed |
-| Circular wait | Each participant in a cycle waits for a resource held by the next |
+| Mutual exclusion | At least one resource is usable by only one holder at a time |
+| Hold and wait | A participant retains a resource while requesting another |
+| No preemption | A held resource cannot simply be forcibly reclaimed; its holder releases it |
+| Circular wait | A cycle of participants each waits for a resource held by the next |
 
-In a resource allocation graph, `P → R` is a request and `R → P` is an assignment. No cycle means no deadlock. With one instance per resource type, a cycle establishes deadlock. With multiple instances, a cycle is necessary but not sufficient: another instance may become available. A wait-for graph collapses resources into process dependencies; simple cycle detection applies to the single-instance model.
+In a **resource allocation graph (RAG)**, `P → R` marks a request and `R → P` marks an assignment. No cycle means no deadlock; with *single-instance* resources, a cycle proves deadlock (and collapsing resources into process-to-process edges gives a **wait-for graph**). With *multiple instances*, a cycle is necessary but not sufficient because another instance may let a task finish and break the wait.
 
 ```text
 R1 → P1 → R2 → P2 → R1
@@ -27,40 +27,40 @@ One instance of each resource: neither process can finish.
 
 ## Deadlock prevention, avoidance, detection and recovery
 
-| Strategy | Principle | Cost |
+| Strategy | Method | Trade-off |
 | --- | --- | --- |
-| Prevention | Break a necessary condition structurally | Global lock order breaks circular wait; all-at-once requests waste utilization; not every resource is preemptible |
-| Avoidance | Admit only allocations that keep the state safe | Requires advance maximum demands and runtime checks |
-| Detection | Allow deadlock, then find it | Graph cycle tests for single instances; resource-vector algorithms for multiple instances |
-| Recovery | Abort participants or preempt/roll back suitable resources | Lost work, consistency concerns and possible repeated victim starvation |
+| Prevention | Break a necessary condition; for example, global lock ordering breaks circular wait | May reduce utilization; not all resources can be preempted |
+| Avoidance | Grant only requests that retain a safe state | Requires declared maximum demand and runtime checks |
+| Detection | Permit deadlock, then test dependencies/resources | Single-instance cycle tests or multi-instance vector algorithms |
+| Recovery | Abort, roll back or preempt suitable resources | Lost work, consistency concerns, victim starvation |
 | Ostrich (ignore) | Pretend deadlocks do not occur and handle rare stalls operationally | Zero runtime overhead; used by general-purpose OSes such as Linux and Windows for most user-space deadlocks |
 
-A **safe state** has at least one order in which every process can obtain its declared remaining maximum, finish and release resources. An **unsafe state** has no such guaranteed order. Unsafe does not mean already deadlocked; actual future requests may still allow progress. Every deadlocked state is unsafe, but not every unsafe state is deadlocked. Safe does not mean every arbitrary future allocation is acceptable.
+A **safe state** means there is at least one ordering in which every process can still obtain its remaining declared maximum, finish, and release its resources. An **unsafe state** has no such guarantee (though it may still finish if actual future requests stay below maximums). Keep the inclusion rule straight: **every deadlocked state is unsafe, but not every unsafe state is deadlocked**.
 
-## Prevention: remove a necessary condition
+## Prevention: break a necessary condition
 
 | Condition broken | Technique | Trade-off |
 | --- | --- | --- |
-| Mutual exclusion | Make resources read-only/shareable, or use spooling where applicable | Many resources (such as mutexes and writable state) remain inherently exclusive |
+| Mutual exclusion | Make resources read-only/shareable, or use spooling where applicable | Many resources (like mutexes and writable state) remain inherently exclusive |
 | Hold and wait | Request all resources atomically up front, or release held ones before requesting more | Low utilization and possible starvation of large requests |
 | No preemption | Reclaim or roll back held resources if a later request blocks | Only practical when state can be cleanly saved and restored (as in DB transactions or CPU registers) |
 | Circular wait | Impose a global total order on resource acquisition (as in dining philosophers) | Requires caller discipline across components and libraries |
 
-Preempting a resource is different from preempting CPU execution.
+Resource preemption is different from taking CPU time away from a thread.
 
 ## Detection and recovery
 
-Detection uses **current requests**, not the maximum future demands used by avoidance. For single-instance resources, cycle detection on the wait-for graph runs in $O(V + E)$ time via DFS. For multiple instances, repeatedly check whether a participant's outstanding request fits the available budget (`Request[i] <= Work` across every resource type); if so, simulate finishing it and return its allocation. This takes $O(m n^2)$ time for $n$ processes and $m$ resource types. The resource-holding participants left unable to finish identify the deadlocked set in this model.
+Detection inspects **current outstanding requests** rather than avoidance's declared future maximums. For single-instance resources, DFS cycle detection on the wait-for graph takes $O(V + E)$ time. For multi-instance resources, repeatedly look for an unfinished task whose current `Request[i] <= Work` across every resource type, simulate completion, and return its allocation to `Work` in $O(m n^2)$ time ($n$ processes, $m$ resource types). Any task left holding resources that cannot be eliminated belongs to the deadlocked set.
 
-To recover, abort an appropriate participant, roll back to a checkpoint or reclaim resources whose state can safely be restored. Victim selection weighs priority, work already completed, remaining need, resources held and how many processes are affected. Check again afterward: several cycles may need several interventions. Balance lost work and fairness when choosing victims. Merely unlocking a mutex does not restore a half-written data structure.
+Recovery aborts a victim, rolls back to a checkpoint, or preempts restorable resources, then rechecks (one victim may not break every cycle). Victim selection weighs priority, work done, remaining need, resources held, and blast radius while avoiding repeatedly killing the same task. Forcibly unlocking a mutex never repairs half-mutated data.
 
-## Banker's algorithm
+## Banker's algorithm and safety-check example
 
-Keep vectors `Available`, per-process matrices `Allocation` and `Max`, and compute $\mathrm{Need}=\mathrm{Max}-\mathrm{Allocation}$. To test safety, copy `Available` into `Work`. Repeatedly find an unfinished process with $\mathrm{Need}[i]\le\mathrm{Work}$ componentwise (for every resource type simultaneously), mark it finished, and add its allocation to Work. All finish means safe; getting stuck means unsafe. This is a hypothetical completion test, not a demand that jobs run serially in practice, and runs in $O(m n^2)$ time for $n$ processes and $m$ resource types.
+Track `Available`, `Allocation`, `Max`, and $\mathrm{Need}=\mathrm{Max}-\mathrm{Allocation}$. To test safety ($O(m n^2)$), start with `Work = Available`, repeatedly pick an unfinished process where $\mathrm{Need}\le\mathrm{Work}$ across *all* resource types, pretend it finishes, and add its `Allocation` back to `Work`. If every process can finish, the state is safe; otherwise it is unsafe.
 
-For a resource request $\mathrm{Request}_i$: (1) reject with an error if $\mathrm{Request}_i > \mathrm{Need}_i$; (2) wait if $\mathrm{Request}_i > \mathrm{Available}$; (3) otherwise tentatively set `Available -= Request`, `Allocation += Request` and `Need -= Request`, run the safety test, and commit only if safe. Roll back unsafe trials. A request exceeding available resources must wait even if the current state is safe.
+For an incoming request $\mathrm{Request}_i$: (1) reject with an error if $\mathrm{Request}_i > \mathrm{Need}_i$; (2) make the process wait if $\mathrm{Request}_i > \mathrm{Available}$; (3) tentatively subtract from `Available`/`Need` and add to `Allocation`, run the safety test, and roll back if unsafe.
 
-Example with one resource type and 10 total units:
+One resource type, ten units total:
 
 | Process | Allocation | Max | Need |
 | --- | --- | --- | --- |
@@ -68,9 +68,9 @@ Example with one resource type and 10 total units:
 | P1 | 2 | 4 | 2 |
 | P2 | 2 | 5 | 3 |
 
-Available = 3. Sequence P1 → P0 → P2 works: Work goes `3 → 5 → 8 → 10`. Granting P0 two more units would leave Available=1 and Needs `(2,2,3)`; none can be guaranteed to finish, so reject that tentative allocation. This demonstrates unsafe allocation, not proof of present deadlock.
+With `Available = 3`, the safe sequence `P1 → P0 → P2` grows `Work` from `3 → 5 → 8 → 10`. Granting P0 two extra units leaves `Available = 1` and `Need = (2, 2, 3)`, so no process is guaranteed to finish. We reject that trial because it is *unsafe* (not proof of an existing deadlock).
 
-The safety test asks a concrete question: **can someone finish with what is available, return what they hold, and let the next process finish?** Do not add a process's maximum demand to Work when it finishes; return only its current Allocation. Work is a hypothetical budget used by the test, not an extra allocation made to all processes at once.
+Keep the safety question crystal clear: **can someone finish using only what is available, return what they hold, and unblock the next?** Return only a process's current `Allocation` to `Work`, never its `Max`. (`Work` is a scratch budget inside the test, not extra resources handed out at once.)
 
 ```text
 Work=3: P1 needs 2, so it can finish -> returns 2 -> Work=5
@@ -81,6 +81,8 @@ Trial grant 2 to P0: Work=1; remaining needs 2,2,3 -> no guaranteed next finishe
 
 ## Deadlock, starvation and livelock
 
-**Deadlock:** participants are stuck waiting on each other. **Starvation:** a participant is repeatedly denied service while others progress. **Livelock:** participants keep taking steps but no useful progress occurs, such as two workers continually releasing and retrying in sync. Aging and fair queues address starvation; ordering addresses deadlock; randomized backoff can help livelock. Timeouts can detect lack of progress but do not by themselves prove deadlock or safely undo partially completed work.
+Keep these three liveness failures separate: in **deadlock**, tasks block forever waiting on one another (fixed by ordering or avoidance); in **starvation**, one task is repeatedly passed over while others proceed (fixed by fairness or aging); in **livelock**, tasks stay active without useful progress, like two people endlessly stepping aside for each other (fixed by randomized backoff). Timeouts catch stalls but never prove deadlock or safely undo partial updates.
+
+<details><summary>Check your understanding: can an unsafe state finish successfully?</summary><p>Yes. Safety tests the worst case where every process asks for its full declared maximum. If actual requests stay smaller, an unsafe state can still complete cleanly; "unsafe" only means the guarantee is gone.</p></details>
 
 Sources: [UIC deadlocks](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/7_Deadlocks.html), [OSTEP concurrency problems](https://pages.cs.wisc.edu/~remzi/OSTEP/threads-bugs.pdf).

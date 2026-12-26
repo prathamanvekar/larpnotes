@@ -1,10 +1,10 @@
 # Searching
 
 ## Linear search
-**Linear search** checks each item until it finds a match. It needs no ordering. Best-case time is O(1), worst and uniform-position average time O(n), with O(1) space. Python value in list uses a linear search.
+**Linear search** scans items sequentially without requiring sorted input, taking $O(1)$ best case, $O(n)$ worst and uniform average case, and $O(1)$ space (this is what Python's `value in list` performs).
 
 ## Binary search and lower bounds
-**Binary search** eliminates half a sorted search interval at each step. Maintain a half-open interval [lo,hi). Everything before lo is smaller than the target; everything at or after hi is at least the target. When lo==hi, that position is the lower bound. Time is O(log n), space O(1). In fixed-width languages such as C++ or Java, write `mid = lo + (hi - lo) / 2` to prevent integer overflow.
+**Binary search** halves a sorted search range on each comparison, achieving $O(\log n)$ time and $O(1)$ space. The **lower bound** returns the first index whose value is at least `target` (or `len(a)` if none qualifies). Maintain the half-open invariant `[lo, hi)`: everything before `lo` is strictly less than `target`, everything at or after `hi` is at least `target`, and the loop ends when `lo == hi`. In fixed-width languages such as C++ or Java, write `mid = lo + (hi - lo) / 2` to prevent overflow.
 
 ```python
 def lower_bound(a, target):
@@ -22,7 +22,7 @@ assert lower_bound([], 2) == 0
 ```
 
 ## Upper bounds
-The **upper bound** is the first position strictly greater than the target. Replace < target with <= target in lower_bound. Python bisect_left and bisect_right supply these operations. Their difference counts equal values in sorted data. Inserting into a list using insort still takes O(n) because elements shift. Check the returned index before reading a[pos].
+The **upper bound** returns the first index strictly greater than `target` (simply change `< target` to `<= target` in `lower_bound`). Python's `bisect_left` and `bisect_right` implement both, so their difference counts occurrences of a value in a sorted array; remember to check bounds before indexing `a[pos]`, and note that `bisect.insort` still shifts list elements in $O(n)$.
 
 
 **First occurrence of 2 - selected execution states**
@@ -39,7 +39,7 @@ The **upper bound** is the first position strictly greater than the target. Repl
 
 
 ## Rotated sorted arrays
-A rotated array contains two sorted parts. With distinct keys, at least one half around mid is sorted. Test whether the target belongs to that half before discarding the other half. With duplicates, equal endpoints can hide the sorted side; shrinking endpoints can degrade time to O(n).
+A rotated sorted array splits around `mid` into two halves where, with distinct keys, at least one half is guaranteed sorted. Check whether `target` lies inside that sorted half to decide which side to discard; when duplicates are allowed, equal endpoints can hide the sorted side and force shrinking both ends, degrading worst-case time to $O(n)$.
 
 ```python
 def rotated_search(a, target):
@@ -63,7 +63,7 @@ assert rotated_search([4, 5, 6, 1, 2, 3], 2) == 4
 ```
 
 ## Binary search on answer
-Search a monotone **feasibility predicate**, not necessarily an array. For minimum feasible capacity, false answers must precede true answers. State bounds that contain a solution. Each midpoint check costs C, giving O(C log R) for an integer range of size R. For **floating-point** binary search, prefer a fixed iteration count (roughly 60 to 100 steps) rather than `while hi - lo > eps`, which can loop forever near IEEE-754 precision limits. Unimodal peak finding applies the same halving idea by comparing `a[mid]` with `a[mid + 1]`.
+When you want the minimum (or maximum) value satisfying a monotone **feasibility predicate**, binary search the answer space itself rather than an array. For a minimum feasible capacity, all `False` values must precede all `True` values across bounds guaranteed to hold an answer; if each check costs $C$ over an integer range of width $R$, runtime is $O(C \log R)$. For **floating-point** binary search, run a fixed number of iterations (typically 60–100) rather than `while hi - lo > eps`, which can loop forever near IEEE-754 precision limits. Unimodal peak finding applies the same halving rule by comparing `a[mid]` with `a[mid + 1]`.
 
 ```python
 def minimum_capacity(weights, days):

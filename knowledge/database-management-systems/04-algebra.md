@@ -1,12 +1,12 @@
 # Relational algebra
 
 ## Operations over relations
-**Relational algebra** is a procedural query model: operations take relations as input and produce a relation as output (contrast **relational calculus**, which is declarative and states *what* to retrieve rather than *how*). The six fundamental operators are selection (σ), projection (π), union (∪), set difference (−), Cartesian product (×) and rename (ρ); intersection (`R ∩ S = R − (R − S)`), joins and division can be derived from them. Classical algebra uses set semantics, with no duplicate tuples or inherent ordering. SQL normally uses bags, so DISTINCT may be needed to reproduce an algebraic result.
+**Relational algebra** is a procedural query model where operations transform relations into new relations (unlike **relational calculus**, which is declarative and specifies *what* to retrieve rather than *how*). Its six fundamental operators are selection (`σ`), projection (`π`), union (`∪`), set difference (`−`), Cartesian product (`×`), and rename (`ρ`); intersection (`R ∩ S = R − (R − S)`), joins, and division are all derived from them. Classical algebra operates on unordered sets with no duplicates, whereas SQL defaults to bags (multisets) that allow duplicates unless you add `DISTINCT`.
 
-For set examples, input A(x) contains {10,20}, and B(x) contains {20,30}. They are one-column relations.
+In the set examples below, `A(x)` contains `{10, 20}` and `B(x)` contains `{20, 30}`.
 
 ## Selection
-**Selection** keeps rows satisfying a predicate: σ(salary >= 80)(Employees). Selection itself leaves columns unchanged; this SQL example displays only id, name and salary for clarity. SQL and output:
+**Selection** filters rows matching a condition: `σ(salary >= 80)(Employees)`. Strictly speaking, selection keeps every column intact; the query below prints just `id`, `name`, and `salary` for readability:
 
 ```sql
 SELECT id, name, salary FROM Employees WHERE salary >= 80 ORDER BY id;
@@ -22,7 +22,7 @@ Result:
 | 5 | Esha | 80 |
 
 ## Projection
-**Projection** keeps attributes: π(dept_id)(Employees), eliminating duplicate tuples in classical algebra. Avoiding SQL NULL in this classical example, project only assigned departments:
+**Projection** keeps only chosen columns, `π(dept_id)(Employees)`, removing duplicates in classical algebra. Filtering out `NULL` here reproduces the clean classical set:
 
 ```sql
 SELECT DISTINCT dept_id FROM Employees WHERE dept_id IS NOT NULL ORDER BY dept_id;
@@ -36,7 +36,7 @@ Result:
 | 20 |
 
 ## Union
-**Union**, A ∪ B, returns tuples in either compatible relation: {10,20,30}. Corresponding columns need compatible types and the same column count.
+**Union** (`A ∪ B`) returns rows appearing in either relation (`{10, 20, 30}`). Both inputs must have the same number of columns with compatible types.
 
 ```sql
 WITH A(x) AS (VALUES (10),(20)), B(x) AS (VALUES (20),(30))
@@ -52,7 +52,7 @@ Result:
 | 30 |
 
 ## Set difference
-**Difference**, A − B, retains A's tuples absent from B: {10}. SQL uses EXCEPT; operand order matters.
+**Difference** (`A − B`, written `EXCEPT` in SQL) keeps rows in `A` that are missing from `B` (`{10}`). Unlike union and intersection, swapping the two inputs changes the result.
 
 ```sql
 WITH A(x) AS (VALUES (10),(20)), B(x) AS (VALUES (20),(30))
@@ -80,7 +80,7 @@ Result:
 | 20 |
 
 ## Cartesian product
-**Cartesian product**, A × B, pairs every row from each input. Two rows times two rows gives four result rows. SQL uses CROSS JOIN.
+**Cartesian product** (`A × B`, written `CROSS JOIN` in SQL) pairs every row of `A` with every row of `B`, so two rows times two rows yields four pairs.
 
 ```sql
 WITH A(x) AS (VALUES (10),(20)), B(y) AS (VALUES (20),(30))
@@ -110,10 +110,10 @@ Result:
 | Ana |
 
 ## Joins
-A **theta join**, R ⋈condition S, retains product pairs satisfying its condition. Equality gives an equijoin. A natural join matches common-named attributes and returns one copy of each; this can be fragile under SQL schema changes. Extended algebra also defines **left/right/full outer joins** (⟕, ⟖, ⟗), **semijoin** (⋉, rows of R with a match in S) and **antijoin** (▷, rows of R with no match in S, matching `NOT EXISTS`). The SQL chapter gives individual join explanations, inputs, queries and outputs.
+A **theta join** (`R ⋈condition S`) filters a Cartesian product by a join predicate; using equality produces an **equijoin**. A **natural join** matches all shared column names automatically and keeps one copy of each, which makes it fragile whenever a table later gains a matching column name. Extended algebra also defines **left/right/full outer joins** (`⟕`, `⟖`, `⟗`), **semijoin** (`⋉`, rows in `R` that have a match in `S`), and **antijoin** (`▷`, rows in `R` with no match in `S`, matching `NOT EXISTS`). The SQL chapter walks through each join with full inputs and outputs.
 
 ## Division
-**Division** asks "which entities relate to every required item?" Using fundamental operators, `R(X, Y) ÷ S(Y) = π_X(R) − π_X((π_X(R) × S) − R)`: start with every candidate X, then subtract candidates paired with any missing Y. Input Taken(student,course) contains (Ana,DB), (Ana,OS), (Ben,DB); Required(course) contains DB and OS. Taken ÷ Required returns Ana. Ben is missing OS.
+**Division** answers "which entities are linked to *every* required item?" Using fundamental operators, `R(X, Y) ÷ S(Y) = π_X(R) − π_X((π_X(R) × S) − R)`: start with all candidate `X` values, then subtract any candidate missing at least one required `Y`. Below, `Taken` has `(Ana, DB)`, `(Ana, OS)`, and `(Ben, DB)`, while `Required` has `DB` and `OS`, so `Taken ÷ Required` returns only `Ana` (Ben is missing OS).
 
 ```sql
 WITH Taken(student,course) AS (VALUES ('Ana','DB'),('Ana','OS'),('Ben','DB')),
@@ -132,6 +132,6 @@ Result:
 | --- |
 | Ana |
 
-Double NOT EXISTS keeps a student for whom no required course is missing. It also follows the usual rule that every item in an empty required set is satisfied.
+The double `NOT EXISTS` keeps every student for whom no required course is missing, and naturally treats an empty `Required` set as satisfied by every student.
 
 Sources: [Relational algebra](https://codex.cs.yale.edu/avi/db-book/slides-dir/index.html), [SQL set combinations](https://www.postgresql.org/docs/15/queries-union.html).

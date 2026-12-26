@@ -1,44 +1,44 @@
 # File systems and storage
 
-A file is a named persistent data abstraction with metadata such as type, size, owner, permissions and timestamps. Directories associate names with filesystem objects; paths locate objects through directory traversal. Common operations include create, open, read, write, seek, close, rename and unlink.
+To a Unix OS, a **regular file** is simply a byte sequence paired with metadata (type, size, owner, permissions, timestamps). Directories map names to those objects, and paths walk those mappings to support `open`, `read`, `write`, `seek`, `rename`, and `unlink`.
 
 ## File organization and access methods
 
-**Sequential access** processes the next data in order, as in scanning a log. **Direct access** seeks to a known offset, useful for fixed-size records. **Indexed access** looks up a record's location by key. Applications may organize records sequentially, by an index or by hashing; Unix normally exposes a file as bytes, not as records with a built-in search key. A record-level index is different from the filesystem's index of data blocks.
+Applications access files **sequentially** (log scans), **directly** (jumping to a known fixed-record offset), or through an **index** (key-to-offset lookup). Because ordinary Unix files expose raw byte streams, record formats and record indexes live in application code rather than being confused with filesystem block indexing.
 
 ## Directories and pathname lookup
 
-A single-level directory shares one namespace; a two-level structure gives users separate directories; a tree permits nested folders. Absolute paths begin at the root, while relative paths use a working directory. Resolving `/home/lee/notes` looks up each successive component. Mount points connect other filesystems into the visible tree. Hard links share an underlying file without duplicating its contents; symbolic links can create lookup cycles, so traversal needs limits/detection.
+Directory designs progress from **single-level** (one global namespace) and **two-level** (one per user) to a **hierarchical tree**. **Absolute paths** start from `/`, while **relative paths** start from the working directory: resolving `/home/lee/notes` steps through each directory entry in turn. Mount points stitch separate filesystems into one tree; hard links share file entries without copying data, while symbolic links can introduce cycles that path lookup must bound.
 
-## Descriptors, inodes and links
+## Filenames, inodes and file descriptors
 
-On a typical Unix filesystem, an **inode** records metadata and data-block mappings, but not the filename stored in a directory entry. Three kernel tables sit behind open files: the per-process **file descriptor table** (small integers indexing open-resource entries), the system-wide **open file table** (open file descriptions storing current offset and access mode) and the in-memory **inode table** referencing the underlying file. Descriptors can also refer to sockets and pipes.
+An **inode** stores metadata and block pointers while directory entries store only filenames. Three kernel tables connect a running process to a file: its per-process **file descriptor table**, the system-wide **open file table** (holding offset and access mode), and the in-memory **inode table**. Pipes and sockets use descriptors too.
 
 ```text
 process fd 3 ──> open file description (offset, flags) ──> inode ──> data
 directory entry "notes.txt" ────────────────────────────> inode
 ```
 
-`dup` and descriptors inherited across fork can share one open file description and therefore an offset. Two independent opens normally have independent offsets. Closing one descriptor does not necessarily close other references.
+Descriptors duplicated via `dup` or inherited across `fork()` share the same open file description (and therefore offset), whereas separate `open()` calls normally keep independent offsets; closing one handle leaves other open handles alive.
 
-A **hard link** is another directory entry for the same inode; normally it cannot cross filesystem boundaries, and directories are restricted. A **symbolic link** is a distinct object storing a target path; it can cross filesystems and dangle when the path disappears. Unlinking removes a name. A file with no directory links can remain accessible through open references until those references are released; disk space is then reclaimable.
+A **hard link** adds another directory name pointing to the same inode on the same filesystem (disallowed on directories for normal users to avoid cycles). A **symbolic (soft) link** is a separate inode storing a target path string, so it can cross filesystems and dangle if the target moves. `unlink` removes a *name*, not the bytes; an unlinked file's space is reclaimed only once both its link count and all open descriptors drop to zero.
 
 | Property | Hard link | Symbolic (soft) link |
 | --- | --- | --- |
 | Target reference | Same inode number (increments link count) | Pathname string in its own inode |
 | Cross-filesystem | No | Yes |
 | Links to directories | Disallowed for normal users (prevents cycles) | Allowed |
-| Deleting original name | Data stays intact until link count and open FDs reach zero | Link becomes dangling (broken) |
+| Deleting original name | Data remains intact until link count and open FDs reach zero | Link becomes dangling (broken) |
 
 ## File allocation methods
 
-| Allocation | Layout | Trade-off |
+| Allocation | Layout | Consequence |
 | --- | --- | --- |
-| Contiguous | Consecutive blocks / extents | Good sequential and random access; growth and finding large free runs are harder |
-| Linked | Each block points to the next; FAT keeps links in a table | Easy growth, slow traversal for random access, pointer/corruption overhead |
-| Indexed | An index or inode maps block positions to disk locations | Efficient direct lookup, index overhead; indirect levels support large files |
+| Contiguous | Consecutive blocks or extents | Fast sequential/random access; growth and large free runs are harder |
+| Linked | Block-to-block pointers, or a FAT table of links | Easy growth; random traversal and pointer failures cost more |
+| Indexed | An index/inode maps file positions to blocks | Direct lookup; index overhead and indirect levels |
 
-Modern filesystems often combine indexed metadata with extents describing ranges. A classic Unix/ext2 inode combines **12 direct**, **1 single-indirect**, **1 double-indirect** and **1 triple-indirect** block pointers so small files stay fast while large files still scale. With 4 KiB blocks and 4-byte block pointers (1,024 pointers per indirect block), maximum addressable size is:
+Modern designs often combine extent ranges with indexed metadata. A classic Unix/ext2 inode mixes **12 direct**, **1 single-indirect**, **1 double-indirect** and **1 triple-indirect** block pointers so small files stay fast while large files still scale. With 4 KiB blocks and 4-byte block pointers (1,024 pointers per indirect block), maximum addressable size is:
 
 - Direct: $12 \times 4\text{ KiB} = 48\text{ KiB}$
 - Single indirect: $1024 \times 4\text{ KiB} = 4\text{ MiB}$
@@ -47,17 +47,17 @@ Modern filesystems often combine indexed metadata with extents describing ranges
 
 ## Free-space management
 
-A **bitmap** records free/used status with one bit per block and supports finding free runs. A **free list** links unused blocks; taking a single block is straightforward, but locating consecutive space can be expensive. **Counting/extents** store a free run's starting block and length; grouping keeps several free-block addresses together. Allocating a block must update both this free-space state and the file's mapping consistently. These structures track availability, not the open file's current offset.
+Filesystems track unused blocks using a **bitmap** (one bit per block, great for spotting contiguous runs), a **free list** (simple single-block pop, weak for long runs), **counting/extents** (`start + length` pairs), or **grouping** (arrays of free-block pointers). Allocation updates both the free-space structure and the file's block map atomically.
 
 ## File protection and shared access
 
-Unix permissions grant read/write/execute to owner, group and others. `chmod 640 file` means owner read/write, group read, others none. For a **directory**, read lists names, execute permits traversal/search, and write permits entry changes subject to other restrictions. Deleting a file depends mainly on parent-directory permissions, not whether the file itself is writable; sticky-bit directories add restrictions. ACLs add finer policies. Least privilege and kernel checks complement memory isolation.
+Unix grants `r`/`w`/`x` bits to owner, group, and others (`chmod 640 file` gives owner rw, group r, others none). On a **directory**, `r` lists names, `x` allows traversal, and `w` permits creating or deleting entries, which is why deleting a file depends on its *parent directory's* permissions (with sticky bits adding extra limits, and ACLs offering finer rules).
 
-Permission checks answer who may use a file; locks coordinate concurrent use by authorized participants. Two permitted writers can still race. Advisory locking depends on cooperation and does not replace permissions. Encryption at rest protects stored contents against disclosure under its threat model, a different concern from coordinating writes.
+Keep three distinct controls straight: **permissions** decide *who* may access a file, **locks** coordinate *when* authorized processes access it (advisory locks only bind cooperating callers), and **encryption at rest** hides stored bytes from unauthorized disk inspection.
 
 ## Filesystem implementation: from names to blocks
 
-Persistent structures include volume metadata such as a superblock, directories, file metadata/block mappings, free-space records and data blocks. Open-file state and caches live in memory. A typical read follows:
+On disk, a filesystem stores volume metadata (such as the superblock), directories, inodes, free-space records, and data blocks; in memory, it caches open-file state, dentries, and pages:
 
 ```text
 Path -> file metadata
@@ -71,23 +71,29 @@ Path -> file metadata
 Block map -> driver -> device
 ```
 
-The filesystem knows how file positions map to storage; the driver carries out device operations. On Linux, the **Virtual File System (VFS)** sits above concrete filesystems (ext4, XFS, Btrfs, tmpfs, `/proc`, NFS) and presents uniform system calls via operation tables (`super_operations`, `inode_operations`, `file_operations`), while the **dentry cache** and inode cache speed up pathname lookup. Cached data can satisfy a read without reaching the device. This separation explains why an open descriptor's state is not the same as persistent inode metadata.
+The filesystem maps logical file offsets onto physical blocks while the driver talks to hardware (cache hits skip disk entirely). On Linux, the **Virtual File System (VFS)** unifies concrete filesystems (`ext4`, `XFS`, `Btrfs`, `tmpfs`, `/proc`, `NFS`) behind common operation tables (`super_operations`, `inode_operations`, `file_operations`), while the **dentry cache** and inode cache speed up path lookups.
 
-## Caching, journaling and durability
+## File caching, journaling and crash durability
 
-The page cache keeps file data in RAM; metadata caches accelerate lookup. Writes may first dirty memory and reach storage later. A successful `write` or `close` does not generally promise crash durability. `fsync` requests persistence of file data and relevant metadata; making a new/renamed directory entry durable may also require syncing its parent directory according to the filesystem/API contract.
+Because writes sit dirty in RAM caches first, neither `write()` nor `close()` guarantees crash survival; call `fsync()` to push data and file metadata to durable storage (and sync the parent directory when creating or renaming entries).
 
-Journaling records planned changes before applying their final updates so recovery replays the log instead of scanning the entire volume (`fsck`). Three modes trade durability against throughput: **data journaling** logs both data and metadata (double write cost), **ordered metadata journaling** (the Linux ext4 default) flushes data blocks *before* committing metadata so crashes never expose stale bytes, and **writeback metadata journaling** logs only metadata (fastest, but may expose old data after a crash). Journaling is not a backup and does not automatically make all recent application data durable or an arbitrary multi-file update atomic. A common crash-safe update pattern writes a temporary file, calls `fsync` on it, performs an atomic same-filesystem `rename`, and calls `fsync` on the parent directory. Copy-on-write filesystems offer another approach to consistent updates. Crash consistency, application-level transactions and backup are separate concerns.
+**Journaling** writes intent to a log before mutating final disk blocks so crash recovery replays the log instead of running a slow full-volume `fsck`:
+
+- **Data journaling:** logs both data and metadata (safest, pays double writes).
+- **Ordered metadata journaling (ext4 default):** flushes data blocks *before* committing metadata so crashes never expose stale garbage.
+- **Writeback metadata journaling:** logs metadata only (fastest, risks stale bytes after a crash).
+
+Journaling neither replaces backups nor makes multi-file edits atomic. For crash-safe updates, write a temp file, `fsync` it, perform an atomic same-filesystem `rename`, and `fsync` the parent directory. (Copy-on-write filesystems avoid in-place overwrites altogether.)
 
 ## HDDs, SSDs and disk scheduling
 
-An HDD moves a head over rotating platters. Access time includes **seek time** to reach a cylinder, rotational delay until the sector arrives, and data transfer time. A disk scheduler orders pending requests to reduce unnecessary movement while balancing fairness. An SSD has no moving head, so mechanical head movement is not its performance model; flash still has write/erase and endurance costs.
+An HDD moves a mechanical head across spinning platters, so access time combines **seek time** (reaching the cylinder), **rotational latency** (waiting for the sector), and **transfer time**. Disk schedulers reorder pending requests to trim head movement without starving distant tracks. SSDs have no moving heads at all, though flash writes, erases, and wear impose their own trade-offs.
 
-A **track** is a circular path on a platter surface, divided into **sectors**. Tracks at the same radius across surfaces form a **cylinder**. Current devices expose logical block addresses; applications do not normally select physical cylinder/head/sector positions. Filesystem block size can differ from sector size.
+Geometrically, a **track** is a ring on one platter, a **sector** is a slice of a track, and a **cylinder** aligns the same track radius across platters. Modern OSes speak logical block addresses instead of raw geometry, with filesystem blocks spanning multiple device sectors.
 
 ## Disk access time and total I/O time
 
-For a simplified uncached HDD request, total time is:
+For a simple uncached HDD request:
 
 $$
 \begin{aligned}
@@ -97,9 +103,9 @@ t_{\mathrm{I/O}} &= t_{\mathrm{queue}}+t_{\mathrm{controller}} \\
 \end{aligned}
 $$
 
-`B/r` is transfer time alone, with bytes and bytes/second in consistent units. For a uniformly random rotational position, mean rotation wait is half a revolution, or `30,000/RPM` milliseconds.
+Here `B` is bytes transferred and `r` is transfer rate in bytes/second. **Transfer time** is only `B/r`, not the whole access. With uniformly random rotational position, average rotational delay is half a revolution: `30,000/RPM` milliseconds.
 
-Example: 7,200 RPM gives 4.17 ms mean rotational wait. Assume a 5 ms seek and transfer of 64 KiB at 125 MiB/s: transfer takes 0.5 ms. Ignoring queue/controller time, the sum is **9.67 ms**. This is a teaching estimate; device caches and overlap change actual timings. Cylinder totals in scheduling exercises are distances, not times, unless a seek-time model is also specified.
+For an illustrative 7,200 RPM disk, 5 ms seek, 64 KiB transfer at 125 MiB/s, and negligible queue/controller time: rotation averages 4.17 ms and transfer takes 0.5 ms, totaling **9.67 ms**. Actual caching, overlap and device behavior vary. Head-movement totals below are cylinders, not milliseconds. Converting them to seek time needs a device model.
 
 For the examples below, the head starts at cylinder 50, all requests `[10,20,80,90]` are already pending, cylinders run from 0 to 99, and the initial sweep is upward. Count all physical movement, including circular wrap travel, but stop when the final request is served.
 
@@ -154,24 +160,26 @@ Head paths from cylinder 50: FCFS 10,20,80,90 (120); SSTF 20,10,80,90 (120); SCA
 
 <details><summary>Optional: flash and filesystem implementation details</summary>
 
-SSDs erase larger units than they write, and each flash cell endures finite program/erase cycles. A flash translation layer (FTL) maps logical blocks to physical flash, runs **wear leveling** to distribute writes evenly, and performs background garbage collection that can add extra writes (**write amplification**). TRIM/discard identifies blocks the filesystem no longer needs. Modern **NVMe** SSDs operate over PCIe with deep parallel command queues, removing legacy SATA/AHCI bottlenecks. These explain why an SSD still has device-level performance trade-offs despite having no seek head.
+SSDs erase larger units than they write, and each flash cell endures finite program/erase cycles. A flash translation layer (FTL) maps logical blocks to physical flash, performs **wear leveling** to spread writes evenly, and runs background garbage collection that can add extra writes (**write amplification**). TRIM/discard identifies blocks the filesystem no longer needs. Modern **NVMe** SSDs speak over PCIe with deep parallel command queues, removing legacy SATA/AHCI bottlenecks. These explain why an SSD still has device-level performance trade-offs despite having no seek head.
 
-Modern filesystems often use extents, which describe contiguous ranges, together with indexed metadata. ACLs supplement basic permissions. Exact persistence of a newly created or renamed path can require syncing the parent directory as well as the file; follow the filesystem/API contract when implementing crash-safe storage. These details extend the core file, permission and journaling concepts rather than replacing them.
+Modern filesystems often use extents, which describe contiguous ranges, together with indexed metadata. ACLs supplement basic permissions. Exact persistence of a newly created or renamed path can require syncing the parent directory as well as the file. Follow the filesystem/API contract when implementing crash-safe storage. These details extend the core file, permission and journaling concepts rather than replacing them.
 
 </details>
 
-## RAID fundamentals
+## RAID levels, capacity and failure tolerance
 
-Assume N equal-sized disks of capacity S; capacities omit metadata and spare disks.
+For N equal disks of size S, ignoring metadata/spares:
 
-| Level | Organization | Usable capacity | Failure tolerance |
+| Level | Layout | Capacity | Disk-failure tolerance |
 | --- | --- | --- | --- |
-| RAID 0 | Striping only | $N\times S$ | None; one disk loss can destroy the array |
-| RAID 1 | Mirroring | `S` for an N-way mirror | Up to N−1 copies can fail if one survives |
-| RAID 5 | Distributed single parity, N≥3 | $(N-1)\times S$ | Any one disk |
-| RAID 6 | Distributed double parity, N≥4 | $(N-2)\times S$ | Any two disks |
-| RAID 10 | Stripe over mirrored pairs, even N≥4 | $\frac{N}{2}\times S$ | One per pair; losing both in a pair loses data |
+| 0 | Striping | $N\times S$ | None |
+| 1 | N-way mirror | S | Up to N−1 if one copy survives |
+| 5, N≥3 | Distributed single parity | $(N-1)\times S$ | Any one |
+| 6, N≥4 | Distributed double parity | $(N-2)\times S$ | Any two |
+| 10, even N≥4 | Stripe over mirrored pairs | $\frac{N}{2}\times S$ | One per pair; both lost in a pair loses data |
 
-Parity updates add write cost, especially small writes: updating one block in RAID 5 incurs a **read-modify-write penalty of 4 I/Os** (read old data, read old parity, write new data, write new parity). With four disks, **RAID 10 (stripe of mirrors)** tolerates 4 of the 6 possible two-disk failure pairs (failing only when both disks in one mirrored pair die), whereas **RAID 01 (mirror of stripes)** fails on 4 of the 6 pairs. Rebuilds consume bandwidth and expose remaining disks to risk. RAID improves availability/performance according to its level, but does not protect against accidental deletion, malware, site loss or every corruption mode. Keep independent backups.
+Parity adds small-write cost: updating one block in RAID 5 requires a **read-modify-write penalty of 4 I/Os** (read old data, read old parity, write new data, write new parity). With four disks, **RAID 10 (stripe of mirrors)** tolerates 4 of the 6 possible two-disk failure pairs (failing only when both disks in one mirrored pair die), whereas **RAID 01 (mirror of stripes)** fails on 4 of the 6 pairs. A rebuild uses bandwidth and exposes the surviving disks. RAID does not protect against deletion, malware, site loss or every corruption scenario. Independent backups remain necessary.
+
+<details><summary>Check your understanding: why can df report full storage after a large file was deleted?</summary><p>If a running process still holds an open file descriptor to that deleted file, removing the pathname unlinks only the directory entry; the kernel reclaims the underlying blocks only once the last open descriptor closes. (This is a common reason <code>df</code> and <code>du</code> disagree.)</p></details>
 
 Sources: [OSTEP filesystem implementation](https://pages.cs.wisc.edu/~remzi/OSTEP/file-implementation.pdf), [journaling](https://pages.cs.wisc.edu/~remzi/OSTEP/file-journaling.pdf), [disks](https://pages.cs.wisc.edu/~remzi/OSTEP/file-disks.pdf), [RAID](https://pages.cs.wisc.edu/~remzi/OSTEP/file-raid.pdf), [inode](https://man7.org/linux/man-pages/man7/inode.7.html), [file interfaces and sharing](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/11_FileSystemInterface.html), [free-space management](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/12_FileSystemImplementation.html).

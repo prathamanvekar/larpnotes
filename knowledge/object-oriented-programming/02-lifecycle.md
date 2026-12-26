@@ -2,9 +2,9 @@
 
 ## Defining a class and creating objects
 
-**Data members** store state; **member functions** operate on an object. Each object has its own non-static data members. Member-function code is not copied into every object.
+**Data members** store an object's state, and **member functions** operate on it. Each object holds its own copy of non-static data members, while all instances share a single copy of the compiled member-function code.
 
-This complete C++17 example defines two independent tickets:
+The following complete C++17 program creates two separate tickets:
 
 ```cpp
 #include <iostream>
@@ -41,33 +41,33 @@ Expected output:
 
 ## Class vs struct and access specifiers
 
-`class` and `struct` support the same core C++ features. Their defaults differ: members and base inheritance are private for `class`, public for `struct`. Conventionally, use a struct for simple public data and a class when an interface maintains rules.
+`class` and `struct` support the exact same C++ features; the only language difference is their default access level. In a `class`, both members and base-class inheritance default to `private`, whereas in a `struct` both default to `public`. By convention, engineers use `struct` for plain data bundles and `class` for types that enforce invariants through an interface.
 
-**Public** members form the outside interface. **Private** members are accessible to the class's own member functions and friends. **Protected** adds access for derived classes, subject to C++ access rules; it does not make data public. Prefer private state with controlled operations rather than giving every derived class direct access to representation.
+Access specifiers control who can reach a member: **`public`** forms the external interface, **`private`** restricts access to the class's own member functions and friends, and **`protected`** opens access to derived classes as well (still hidden from outside callers). Keeping data `private` behind controlled methods protects your internal representation far better than exposing `protected` fields to every subclass.
 
 ## Instance members, static members and this
 
-An **instance member** belongs to an individual object. A **static data member** belongs to the class rather than to each instance; a non-const static data member has one program-wide definition (out of class or `inline static` since C++17), while `static constexpr` is implicitly `inline` in C++17. Static member functions can be called without an object. `Ticket::maxPriority` is class-wide, while each ticket has its own priority.
+An **instance member** belongs to a single object, whereas a **`static` data member** belongs to the class and is shared across all instances. A non-const static data member has one program-wide definition (defined out of class or marked `inline static` since C++17). A `static constexpr` data member is implicitly `inline` in C++17. Static member functions can be called through the class name without an object, as `Ticket::maxPriority` illustrates above while each ticket tracks its own `priority_`.
 
-The **`this` pointer** identifies the current object inside a non-static member function. `this->priority_` accesses that object's field, and `return *this` returns a reference to the same object, enabling method chaining (`first.setPriority(3).setPriority(4)`) rather than chaining on a copy. Static member functions have no `this`, cannot be declared `const` or `virtual`, and need an object supplied explicitly to use instance state.
+Inside a non-static member function, the implicit **`this` pointer** points to the object on which the function was called, so `this->priority_` selects that object's field. Returning `*this` by reference lets callers chain calls (`first.setPriority(3).setPriority(4)`), whereas returning by value would mutate a temporary copy instead. Static member functions have no `this` pointer, cannot be `const` or `virtual`, and can touch instance state only through an object passed to them explicitly.
 
 ## Constructors: default, parameterized and overloaded
 
-A **constructor** initializes an object and establishes its starting state. It has the class name and no return type. A **default constructor** can be called without arguments. A **parameterized constructor** accepts initialization values; **constructor overloading** provides different parameter lists for creating the same type.
+A **constructor** shares the class's name, has no return type, and puts a new object into a valid starting state. It can be **default** (callable with no arguments), **parameterized** (taking initial values), or **overloaded** with multiple parameter lists for different ways of creating the same type.
 
-Any user-declared constructor (including a parameterized, copy or move constructor) suppresses implicit generation of the default constructor. Add one, or write `= default`, when an empty/default state is meaningful; use `= delete` to explicitly forbid unwanted constructors or conversions. A **delegating constructor** calls another constructor of the same class in its initializer list to avoid repeating initialization logic. `explicit` on a suitable single-argument constructor prevents unintended implicit conversions, such as `process(7)` silently constructing a temporary `Ticket{7}`.
+As soon as you declare *any* constructor (parameterized, copy, or move), C++ stops generating a default constructor for you. Add `= default` when a default state makes sense, or `= delete` to explicitly reject unwanted calls or conversions. A **delegating constructor** calls another constructor of the same class in its initializer list to avoid duplicating setup logic. On single-argument constructors, mark them `explicit` unless implicit conversion is intentional; otherwise, a call like `process(7)` can silently construct a temporary `Ticket{7}`.
 
 ## Member initializer lists
 
-A **member initializer list**, after the constructor's colon, constructs base classes and members before the body runs. Initialization is different from assigning to an already initialized member in the body. Reference members and const members without suitable in-class initializers must be initialized this way.
+The **member initializer list** sits after the colon in a constructor header and initializes base classes and members *before* the constructor body runs, rather than default-initializing them first and reassigning them later. Reference members and `const` members must be initialized here (unless they have an in-class default initializer).
 
-Members initialize in their declaration order, regardless of the list's written order. Keep those orders consistent. Default member initializers, such as `priority_ = 0`, provide a fallback when a constructor does not initialize that member explicitly.
+One classic gotcha: members always initialize in the order they are **declared in the class**, not the order written in the initializer list, so keep both orders identical to avoid subtle bugs. A default member initializer such as `priority_ = 0` serves as a fallback whenever a constructor does not initialize that member explicitly.
 
 ## Destructors, scope and lifetime
 
-A **destructor** performs cleanup when an object's lifetime ends. Its name is `~ClassName`, and it takes no parameters or return type. It can release a resource; it does not automatically follow and delete raw pointers stored in the object.
+A **destructor** (`~ClassName`, with no parameters and no return type) runs when an object's lifetime ends, giving it a chance to release owned resources. It does not, however, automatically delete objects pointed to by raw pointer members.
 
-An ordinary local object is destroyed when its scope exits, including an early return or exception unwinding. A dynamically created object remains until its owner destroys it. Scope controls where a name is usable; lifetime controls when the object exists. A pointer can remain in scope after its target has died.
+Local objects are destroyed automatically when execution leaves their enclosing scope, including on early returns or stack unwinding during an exception; heap-allocated objects live until their owner destroys them explicitly. Keep **scope** and **lifetime** distinct: scope is where a *name* is visible in code, while lifetime is when the *object itself* exists in memory, so a pointer's name can stay in scope long after the object it pointed to is gone.
 
 ```mermaid
 flowchart LR
@@ -79,9 +79,9 @@ An automatic object is usable during its lifetime; scope exit triggers its clean
 
 ## Copy construction vs copy assignment
 
-A **copy constructor** initializes a new object from an existing object, commonly `T(const T&)`. The parameter must be a reference because taking `T` by value would require copying the argument first, causing infinite recursion, so C++ forbids `T(T)`. **Copy assignment**, commonly `T& operator=(const T&)`, replaces the state of an object that already exists and returns `*this` so chained assignment (`a = b = c`) works like built-in types. Always account for **self-assignment** (`a = a`) before releasing resources. Initialization written with `=` can still be copy construction.
+A **copy constructor** (`T(const T&)`) creates a *new* object from an existing one. Its parameter must be a reference: taking `T` by value would require copying the argument just to call the constructor, causing infinite recursion, so C++ forbids `T(T)`. **Copy assignment** (`T& operator=(const T&)`) overwrites an *already existing* object and returns `*this` so chained assignments (`a = b = c`) work like built-ins. Whenever an assignment operator releases resources before copying, guard against **self-assignment** (`a = a`). Note that `=` also appears in declarations like `Record c = b;`, which still calls the copy constructor because `c` is being created for the first time.
 
-This small trace makes the difference visible:
+The following program prints which operation occurs:
 
 ```cpp
 #include <iostream>
@@ -118,13 +118,13 @@ destroy
 destroy
 ```
 
-Locals are destroyed in reverse construction order: `c`, `b`, then `a`. Copy construction also applies when passing or returning by value unless **copy elision** applies (mandatory for prvalues since C++17, optional NRVO for named locals). The trace deliberately logs operations; normal value types often need no custom copying or destructor at all.
+Local objects are destroyed in reverse construction order (`c`, then `b`, then `a`). Copying can also happen when passing or returning by value, unless the compiler eliminates it via **copy elision** (guaranteed for prvalues since C++17, optional NRVO for named locals). This example prints each lifecycle hook purely to make the sequence visible; ordinary value types rarely need custom copy operations or destructors.
 
 ## Shallow copy vs deep copy
 
-A **shallow copy** copies member values, including pointer addresses. If two pointer members then refer to the same mutable allocation, changes through one can affect the other. A **deep copy** duplicates the owned data so each object has an independent resource.
+A **shallow copy** copies each member's value verbatim, so copying a pointer copies only the *address*, leaving both objects pointing to the same mutable memory where edits through one show up in the other. A **deep copy** allocates independent storage so each object owns its own copy of the data.
 
-Compiler-generated copying is memberwise: copying a raw pointer copies its address, while copying `std::vector` copies its elements. A pointer is not automatically an owner, so sharing an address is not inherently a bug. Trouble starts when two objects both believe they must delete that same allocation, causing a **double free** (undefined behavior). For directly owned heap storage, implement a deep copy or forbid copying and prefer containers like `std::vector`.
+By default, compiler-generated copy operations copy member by member. A raw pointer shares its address, while `std::vector` deep-copies its elements. Sharing an address is harmless when the pointer does not own the target, as in `View` below. The bug happens when two owners both try to `delete` the same allocation, causing a **double free** (undefined behavior). If a class owns heap memory directly, either write a deep copy or forbid copying altogether and lean on containers like `std::vector`.
 
 ```cpp
 #include <iostream>
@@ -163,10 +163,12 @@ Copying a raw address aliases the same value; copying a vector duplicates its el
 
 ## Move semantics: transferring resources
 
-A **move constructor** initializes a new object by taking resources from an expiring source (an **rvalue**, such as a temporary or `std::move` result, rather than a named persistent **lvalue**); **move assignment** replaces an existing object's state by transfer. They commonly take `T&&`. For a vector, moving can transfer its internal pointer instead of copying every element, typically leaving the source pointer as `nullptr` so its destructor does nothing.
+A **move constructor** initializes a new object by transferring internal resources from an expiring source (an **rvalue**, such as a temporary or a `std::move` result, rather than a named persistent **lvalue**), and **move assignment** transfers those resources into an existing object. Both normally accept `T&&`. Moving a vector, for instance, steals its internal heap pointer instead of copying every element and resets the source's pointer to `nullptr` so the source destructor has nothing to free.
 
-`std::move` does not move anything itself; it casts an expression to an rvalue reference so overload resolution can choose a move operation. A copy can still be selected if moving is unavailable (for example, moving a `const std::string` copies it because the usual move constructor takes a non-const reference). Mark move operations `noexcept` when they cannot throw: `std::vector` falls back to copying during reallocation unless moving is `noexcept`, to preserve the strong exception guarantee. Do not assume a moved-from object contains its old data or is always empty. Standard-library moved-from objects are generally valid but have unspecified state unless their contract says more. Ownership and the Rule of Zero return in the resource chapter.
+Note that `std::move` does not move any data itself; it merely casts its argument to an rvalue reference so overload resolution can choose a move operation. Calling `std::move` on a `const std::string`, for example, silently falls back to copying because moving needs a non-const reference to empty out the source. Also mark move operations `noexcept` whenever possible: `std::vector` refuses to move elements during reallocation unless their move constructor is `noexcept`, so it can preserve the strong exception guarantee.
 
-<details><summary>Check yourself: does <code>Record c = b;</code> assign to c?</summary><p>No. It creates c, so it uses copy construction here. Assignment requires c to exist already.</p></details>
+There is an important difference between an omitted move constructor and a deleted one: if a move constructor is simply not declared, C++ can fall back to copying, whereas if it is explicitly `= delete` and chosen by overload resolution, compilation fails. After a move, standard-library objects stay valid (safe to destroy or reassign), though their exact value is unspecified unless the type guarantees more. The resource chapter ties this into ownership and the Rule of Zero.
+
+<details><summary>Check yourself: does <code>Record c = b;</code> assign to c?</summary><p>No. Even though it uses <code>=</code>, it is initializing a brand-new object <code>c</code> via the copy constructor. Copy assignment applies only when the left-hand object already exists.</p></details>
 
 Sources: [Constructors](https://learn.microsoft.com/en-us/cpp/cpp/constructors-cpp), [Initialization order](https://en.cppreference.com/w/cpp/language/initializer_list), [Copy construction](https://en.cppreference.com/w/cpp/language/copy_constructor), [Copy assignment](https://en.cppreference.com/w/cpp/language/copy_assignment), [Destruction](https://en.cppreference.com/w/cpp/language/destructor), [Move construction](https://en.cppreference.com/w/cpp/language/move_constructor).

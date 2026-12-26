@@ -21,12 +21,14 @@ A **relationship** links entities together, and a **relationship set** groups li
 - **Many-to-many (M:N):** students can take multiple courses, and each course can enroll multiple students.
 
 ### Total vs partial participation
-**Total participation** requires every entity on that side to take part in the relationship (every `Enrollment` must reference a `Student`), whereas **partial participation** makes the link optional (an employee may not yet belong to a department). Minimum participation and maximum cardinality are independent rules.
+**Total participation** requires every entity on that side to take part in the relationship (every `Enrollment` must reference a `Student`), whereas **partial participation** makes the link optional (an employee may not yet belong to a department). **Minimum participation** (`0` = optional, `1` = mandatory) and **maximum cardinality** (`1` or `many`) are chosen independently: an employee can have at most one department whether optional (`0..1`) or required (`1..1`), and a department can have many employees whether empty departments are allowed (`0..N`) or disallowed (`1..N`).
 
 <!-- diagram:db-er -->
 
 ### ER notation
 In **Chen notation**, rectangles denote entity sets, ovals denote attributes (dashed for derived, double for multivalued), and diamonds denote relationships. Double rectangles and double diamonds mark weak entities and identifying relationships, double lines mark total participation, and dashed underlines mark discriminators. **Crow's-foot notation** instead places one/many and optional/mandatory markers right at the ends of each line. Always state which notation you are using so symbols are never mixed without explanation.
+
+<!-- diagram:db-er-notation -->
 
 ### Mapping ER models to tables
 Each strong entity becomes a table with its own primary key. For a **one-to-many** link (including recursive ones like `Employees.manager_id` referencing `Employees.id`), place the foreign key on the *many* side. For a **one-to-one** link, add `UNIQUE` to the foreign key to prevent duplicates on the referencing side (and `NOT NULL` if participation is required there). Enforcing mandatory participation on *both* sides usually requires more than simple local column constraints.

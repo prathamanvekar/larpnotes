@@ -1,23 +1,25 @@
 # I/O and practical operating systems
 
-The I/O subsystem exposes consistent interfaces, queues requests, buffers transfers, enforces access and coordinates devices. A **device driver** implements the device-specific protocol: configure registers/queues, submit work, handle completion and recover from errors. Devices and drivers can work concurrently with CPU execution.
+The I/O subsystem exposes uniform interfaces, queues requests, buffers data, and enforces permissions, while each **device driver** speaks its hardware's specific registers, queues, completion events, and error recovery so CPU and device work can overlap.
 
 ## Polling, interrupts and DMA
 
-**Polling** repeatedly checks device status; it avoids interrupt overhead but consumes CPU while waiting. **Interrupt-driven I/O** lets a device notify the CPU when attention is needed, reducing idle checking but adding handling overhead. To keep interrupt service routines brief, kernels commonly split handling into an urgent **top half** (acknowledge hardware, schedule work) and a deferred **bottom half** (softirqs, tasklets or workqueues). Devices expose registers via **port-mapped I/O** (special CPU instructions) or **memory-mapped I/O (MMIO)** (uncacheable physical addresses). High-rate systems can combine interrupts with polling/batching. **DMA** lets a device/controller transfer data to/from memory without the CPU copying each unit; the CPU still sets up descriptors, manages ownership and handles completion/errors. DMA and interrupts are complementary, not alternatives at the same layer. **Zero-copy** paths trim redundant copies on top of DMA: sending a file over a socket with `read`/`write` incurs four context switches and four copies (including user-space round trips), whereas `sendfile()` streams directly from the kernel page cache to the socket/NIC (avoiding user-space copies entirely when paired with scatter-gather DMA).
+**Polling** loops over device status (trading CPU cycles for lower notification latency), whereas **interrupt-driven I/O** lets hardware tap the CPU only when work finishes. To keep interrupt handlers short, kernels split them into an urgent **top half** (acknowledge hardware, schedule follow-up) and a deferred **bottom half** (softirqs, tasklets, or workqueues). Devices expose registers via either **port-mapped I/O** (special CPU instructions) or **memory-mapped I/O (MMIO)** (uncacheable physical addresses); high-rate stacks often blend interrupts, batching, and polling.
+
+**Direct Memory Access (DMA)** lets hardware transfer buffers straight to or from RAM while the CPU only sets up descriptors and handles completion interrupts. **Zero-copy** paths push that further: serving a file to a socket with `read`/`write` incurs four context switches and four copies (round-tripping through user space), whereas `sendfile()` streams directly from the kernel page cache to the socket/NIC (skipping user-space copies altogether with scatter-gather DMA).
 
 ## Blocking, non-blocking and asynchronous I/O
 
-Blocking/non-blocking describes whether an operation waits when it cannot progress. Synchronous/asynchronous describes the completion model; APIs use these terms differently, so explain the actual behavior.
+Two separate axes describe I/O APIs: **blocking vs non-blocking** asks whether the call waits when data is not ready, while **synchronous vs asynchronous** asks how completion gets reported. Because API names vary, describe the actual behavior explicitly:
 
-| Pattern | Caller observes |
+| Model | Caller behavior |
 | --- | --- |
-| Blocking read | Call may wait until data, EOF or an error; partial reads are still possible |
-| Non-blocking read | Returns available data immediately or reports would-block, e.g. EAGAIN |
-| Readiness notification | `select`/`poll`/`epoll` tells when attempting I/O is likely useful; the application still performs I/O |
-| Asynchronous submission | Submit operation; completion is reported later via event, callback or completion queue |
+| Blocking read | May wait for data, EOF or error; may still return a partial result |
+| Non-blocking read | Returns what is available, or would-block such as EAGAIN |
+| Readiness notification | select/poll/epoll tells when attempting I/O is useful; caller still performs the operation |
+| Async submission | Submit now; receive completion later through event, callback or completion queue |
 
-A non-blocking socket does not make the caller's whole algorithm asynchronous. A regular filesystem read may block on storage even though bytes are ultimately copied from the page cache. Readiness and completion are different events; code must handle partial results, errors and races. On Linux, O_NONBLOCK has no effective non-blocking guarantee for ordinary regular-file storage I/O.
+Non-blocking sockets do not make an entire algorithm asynchronous. Readiness is not completion, and partial results/errors must be handled. Regular-file reads can wait for storage. On Linux O_NONBLOCK does not provide a meaningful non-blocking storage-I/O guarantee for ordinary files.
 
 | Linux I/O API | Mechanism and scaling | Triggering / role |
 | --- | --- | --- |
@@ -26,39 +28,39 @@ A non-blocking socket does not make the caller's whole algorithm asynchronous. A
 | `epoll` | Kernel red-black tree + ready list; returns only ready descriptors ($O(1)$ per ready event) | Level- or edge-triggered readiness |
 | `io_uring` | Shared user/kernel submission and completion ring buffers | True async I/O, including regular files, with fewer syscalls |
 
-**Buffering** holds data temporarily to smooth speed/size mismatches. **Caching** retains reusable data to avoid retrieving it again. **Spooling** queues complete jobs for a serially shared device, such as a printer. One memory area can serve more than one purpose, but the goals differ.
+**Buffering** absorbs speed or chunk-size mismatches between producer and consumer, **caching** keeps reusable copies nearby to skip repeated reads, and **spooling** queues jobs for an exclusive serial device such as a printer. One memory region can serve more than one role, yet the goals stay distinct.
 
-## Virtual machines and containers
+## Virtual machines, containers and isolation
 
-A virtual machine exposes virtual hardware to a guest OS, normally with a separate guest kernel. A **hypervisor** manages VMs: type 1 runs as the virtualization layer on hardware; type 2 is hosted on an OS. Real implementations blur this classification. Hardware assistance allows many guest instructions to execute directly while privileged effects are controlled.
+A **virtual machine (VM)** runs its own guest OS and kernel atop virtualized hardware managed by a **hypervisor** (Type 1 on bare metal, Type 2 hosted on an OS, though real stacks blur the line). Hardware virtualization extensions let most guest instructions run directly on the CPU while trapping privileged ops.
 
-A container isolates processes while sharing the host kernel. On a non-Linux host, Linux containers commonly run inside a Linux VM. Containers tend to start faster and use less per-instance memory than full guest OSs, but the shared kernel creates a different isolation boundary. Neither technology automatically guarantees security. Container images typically layer immutable directories using copy-on-write filesystems such as **OverlayFS**.
+A **container** isolates ordinary processes that share one host kernel (which is why Linux containers on macOS/Windows run inside a lightweight Linux VM). Containers start faster with less memory overhead than VMs, trading away a separate kernel boundary (and neither VMs nor containers guarantee security automatically). Container images layer immutable directories via copy-on-write filesystems like **OverlayFS**.
 
-Linux **namespaces** change a process's view of resources: PID, mount, network, IPC, UTS hostname, user and cgroup namespaces are common examples; time namespaces also exist. **cgroups** account for and constrain groups' CPU, memory, I/O and process counts. Namespaces answer “what can this process see?”; cgroups answer “how much can it consume?” Neither replaces permissions, capabilities, seccomp or careful configuration. A cgroup namespace hides hierarchy views; it does not itself impose resource limits.
+On Linux, **namespaces** (PID, mount, network, IPC, UTS, user, cgroup, time) isolate *what a process can see*, while **cgroups** meter and cap *how much CPU, memory, I/O, or PIDs it can consume*. (A cgroup namespace only changes the visible hierarchy; it sets no resource limits on its own.) Permissions, capabilities, and `seccomp` layer additional controls.
 
-## Linux inspection commands
+## Linux process and resource inspection commands
 
-These examples are read-only except for explicitly labeled signaling/priority commands. Run them on a Linux machine; availability depends on distribution and installed tools.
+Replace PID/PATH with actual values. Tools and permissions vary by distribution. These inspection commands are read-only, although tracing can affect timing.
 
-| Question | Command | Interpretation |
+| Question | Command | Read the result carefully |
 | --- | --- | --- |
-| What is running? | `ps -eo pid,ppid,stat,ni,%cpu,%mem,comm` | Snapshot, parent, state, nice value and resource estimates |
-| What changes over time? | `top` | Interactive process/system sampling |
-| How much memory is available? | `free -h` | Inspect available memory; low free alone is not pressure |
-| Is the system paging? | `vmstat 1` | After the initial summary, inspect interval si/so, run queue and CPU fields |
-| What does this process map? | `cat /proc/PID/maps` | Virtual regions and permissions; replace PID with the actual process ID |
-| What is its memory footprint? | `cat /proc/PID/status` | VmSize is virtual size; VmRSS is resident memory, not necessarily uniquely owned |
-| Which files are open? | `lsof -p PID` | Open descriptors/mappings; permissions may restrict visibility |
-| Which calls does it make? | `strace -p PID` | Trace system calls/signals; can perturb timing and requires permission |
-| Which sockets exist? | `ss -tuln` | Listening TCP/UDP sockets without hostname lookup |
-| Storage usage? | `df -h` / `du -sh PATH` | Filesystem capacity versus files reachable under a path |
+| Which processes exist? | `ps -eo pid,ppid,stat,ni,%cpu,%mem,comm` | Snapshot, parent, state, nice value and estimates |
+| What is busy now? | `top` | Sample changes over time |
+| Is RAM under pressure? | `free -h` | Available memory matters more than free alone |
+| Is paging occurring? | `vmstat 1` | First line is a summary; later lines show intervals, including si/so |
+| What is mapped? | `cat /proc/PID/maps` | Virtual regions and permissions |
+| How large is the resident set? | `cat /proc/PID/status` | VmSize is virtual; VmRSS is resident, not uniquely owned |
+| Which resources are open? | `lsof -p PID` | Files, mappings and descriptors |
+| Where is execution waiting? | `strace -p PID` | Calls and signals; tracing requires permission and perturbs behavior |
+| Which sockets listen? | `ss -tuln` | TCP/UDP listeners, numeric output |
+| Where is storage used? | `df -h` and `du -sh PATH` | Filesystem usage versus reachable files |
 
-`kill -TERM PID` requests termination; `kill -KILL PID` forcibly terminates without user-space cleanup and is a last resort. Use only on processes you intend to stop. `nice`/`renice` influence scheduling niceness; a lower numeric nice value means more favorable scheduling, but is not a CPU reservation. Elevated privileges may be needed for some changes. In `ps` output, common Linux states are `R` (running/runnable), `S` (interruptible sleep), `D` (uninterruptible sleep, typically storage I/O; even `SIGKILL` waits until the kernel call returns), `T`/`t` (stopped or traced) and `Z` (zombie). Load average is not CPU utilization: on Linux it includes runnable and uninterruptible tasks, and must be interpreted relative to CPU count.
+`kill -TERM PID` requests termination; `kill -KILL PID` prevents user-space cleanup and is a last resort. Use these only for work you intend to stop. `nice`/`renice` adjust niceness: smaller values are more favorable, not a CPU reservation. Some changes require privileges. In `ps` output, common Linux states are `R` (running/runnable), `S` (interruptible sleep), `D` (uninterruptible sleep, typically storage I/O; even `SIGKILL` waits until the kernel call returns), `T`/`t` (stopped or traced) and `Z` (zombie). Linux load average includes runnable and uninterruptible tasks, so it is not CPU utilization and must be compared with CPU count.
 
 ## Diagnosing CPU, memory and I/O bottlenecks
 
-Start with a hypothesis and evidence. High CPU plus a long run queue suggests CPU contention. Major faults and swap traffic suggest memory pressure. Low CPU with high latency can indicate blocking I/O, locks or downstream services. A huge virtual size alone does not establish a leak; growing resident memory and allocation behavior are better clues. Tracing can distinguish repeated file reads, sleeps and waits, but alters the system being measured.
+High CPU paired with a long run queue points to CPU contention, while major page faults and swap activity point to memory pressure. Low CPU paired with high latency usually means tasks are stuck waiting on I/O, locks, or downstream services (and a huge virtual size alone rarely proves a leak; watch resident growth instead). Adding workers can actually *lower* throughput once context switches, lock contention, and memory pressure dominate, so bound concurrency, form a hypothesis, and measure the bottleneck directly.
 
-**Interview check:** Why does adding workers sometimes reduce throughput? More workers can increase context switches, contention and memory footprint until useful work per unit time falls. Bound concurrency and measure the limiting resource.
+<details><summary>Check your understanding: why can a service be slow while CPU usage is low?</summary><p>Because its threads spend their time blocked on disk/network I/O, contended locks, queues, or downstream services. Low CPU only shows the processor is idle, not that the service is healthy.</p></details>
 
 Sources: [UIC I/O systems](https://www.cs.uic.edu/~jbell/CourseNotes/OperatingSystems/13_IOSystems.html), [Linux namespaces](https://man7.org/linux/man-pages/man7/namespaces.7.html), [kernel cgroup v2 guide](https://docs.kernel.org/admin-guide/cgroup-v2.html), [Linux open flags](https://man7.org/linux/man-pages/man2/open.2.html).

@@ -1,7 +1,7 @@
 # Recursion
 
 ## Base cases and recursive calls
-**Recursion** solves a problem through smaller instances of the same problem. A base case stops expansion. Each call must make progress toward it. An invariant or induction argument explains why combining correct smaller results produces the required answer.
+**Recursion** expresses a problem in terms of smaller instances of itself, relying on a **base case** to halt and ensuring every recursive call moves strictly closer to it. Justify correctness by induction: assume the recursive call solves the smaller subproblem, then show the combine step satisfies the contract.
 
 ```python
 def factorial(n):
@@ -14,15 +14,13 @@ def factorial(n):
 assert factorial(0) == 1 and factorial(5) == 120
 ```
 
-This performs O(n) multiplications with O(n) stack depth. Big-integer multiplication costs grow with the result size, so this is not a bit-complexity bound.
+This performs $O(n)$ multiplications with $O(n)$ stack depth (note that big-integer multiplication grows with result size, so this counts operations rather than bit complexity).
 
 ## Call stack and Python limits
-Each active call retains parameters, local variables and a return position. Returning removes its frame. Auxiliary space depends on maximum active depth, not the total number of calls. Python does not eliminate tail calls. Deep recursion can raise RecursionError. Raising the limit without checking stack safety can crash a process; an explicit stack is often safer for long chains.
+Each active call holds a stack frame containing its parameters, locals, and return address until it returns, so auxiliary stack space equals the **maximum simultaneous depth**, not the total call count. Because Python does not optimize tail calls, deep recursion triggers `RecursionError`; prefer an explicit stack over blindly raising the recursion limit, which can overflow the C stack and crash the process.
 
 ## Recursion trees and complexity
-A **recursion tree** shows calls and their subproblems. Add the work across each level. Binary branching does not automatically mean exponential time: balanced merge sort has two half-sized calls and O(n) work per level, giving O(n log n).
-
-Naive Fibonacci uses F(n)=F(n-1)+F(n-2). It repeats subproblems, taking Θ(φⁿ) time and O(n) stack depth. O(2ⁿ) is a valid looser upper bound. Memoization reduces repeated states to O(n) arithmetic steps.
+A **recursion tree** sums the work performed across every level of recursive calls. Branching does not automatically imply exponential time: merge sort spawns two half-sized calls per level with $O(n)$ total merge work at each level, yielding $O(n \log n)$. By contrast, naive Fibonacci ($F(n) = F(n-1) + F(n-2)$) recomputes overlapping subproblems exponentially in $\Theta(\phi^n)$ time ($O(2^n)$ as a looser bound) with $O(n)$ stack depth, which memoization drops to $O(n)$.
 
 
 **Factorial call stack - selected execution states**
@@ -39,7 +37,15 @@ Naive Fibonacci uses F(n)=F(n-1)+F(n-2). It repeats subproblems, taking Θ(φⁿ
 
 
 ## Divide and conquer
-**Divide and conquer** splits a problem into smaller independent parts, solves each part, then combines results. Binary search follows one half: T(n)=T(n/2)+O(1), giving O(log n). Merge sort follows both halves: T(n)=2T(n/2)+O(n). For recurrences $T(n) = aT(n/b) + f(n)$ with $a \ge 1$ and $b > 1$, the **Master Theorem** compares $f(n)$ against $n^{\log_b a}$: if $f(n)$ is polynomially smaller, $T(n) = \Theta(n^{\log_b a})$; if matching (within $\log^k n$), $\Theta(n^{\log_b a} \log^{k+1} n)$; if polynomially larger (and regular), $\Theta(f(n))$. A recurrence must include partitioning, merging and copying costs. Passing a slice at each binary-search call adds copying that an index-based implementation avoids.
+**Divide and conquer** splits a problem into independent subproblems, solves them recursively, and merges the results: binary search takes one half ($T(n) = T(n/2) + O(1) \implies O(\log n)$), while merge sort takes both ($T(n) = 2T(n/2) + O(n)$).
+
+For recurrences $T(n) = aT(n/b) + f(n)$ with $a \ge 1$ and $b > 1$, the **Master Theorem** compares $f(n)$ against $n^{\log_b a}$:
+
+- If $f(n)$ is polynomially smaller, $T(n) = \Theta(n^{\log_b a})$.
+- If $f(n)$ matches within a $\log^k n$ factor, $T(n) = \Theta(n^{\log_b a} \log^{k+1} n)$.
+- If $f(n)$ is polynomially larger (and satisfies regularity), $T(n) = \Theta(f(n))$.
+
+Always include splitting, merging, and copying inside $f(n)$: passing a list slice at each binary-search step adds hidden copying that indices avoid.
 
 Sources: [Python recursion limit](https://docs.python.org/3/library/sys.html#sys.setrecursionlimit), [Divide and conquer](https://cp-algorithms.com/num_methods/binary_search.html).
 

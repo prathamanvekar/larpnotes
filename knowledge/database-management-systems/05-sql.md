@@ -1,10 +1,10 @@
 # SQL queries and interview patterns
 
 ## SQL command families
-**SQL** defines, queries and changes relational data. **DDL** defines structure (CREATE, ALTER, DROP); **DML** changes rows (INSERT, UPDATE, DELETE). SELECT is often classified separately as **DQL**, though many classifications include it within DML. **DCL** controls privileges (GRANT, REVOKE); **TCL** controls transactions (COMMIT, ROLLBACK, SAVEPOINT). These are teaching categories.
+**SQL** groups its statements into a few standard families (teaching categories rather than rigid engine boundaries): **DDL** defines structure (`CREATE`, `ALTER`, `DROP`), **DML** modifies rows (`INSERT`, `UPDATE`, `DELETE`), **DQL** queries data (`SELECT`, often grouped under DML), **DCL** manages privileges (`GRANT`, `REVOKE`), and **TCL** controls transactions (`COMMIT`, `ROLLBACK`, `SAVEPOINT`).
 
 ## CREATE, ALTER and DROP
-CREATE establishes an object, ALTER changes its definition, and DROP removes it. The setup demonstrates CREATE TABLE. This isolated example leaves the sample dataset intact:
+`CREATE` creates a database object, `ALTER` modifies its definition, and `DROP` removes it entirely. The setup chapter shows `CREATE TABLE`; this scratch example leaves the sample tables untouched:
 
 ```sql
 CREATE TEMP TABLE draft (id integer PRIMARY KEY);
@@ -13,7 +13,7 @@ DROP TABLE draft;
 ```
 
 ## INSERT, UPDATE and DELETE
-INSERT adds rows (supporting upserts via `ON CONFLICT` in PostgreSQL or `ON DUPLICATE KEY UPDATE` in MySQL), UPDATE changes matching rows, and DELETE removes matching rows. Omitting WHERE can affect every row. In application code, always pass user input through **parameterized queries (prepared statements)** rather than string concatenation to prevent **SQL injection**. This transaction demonstrates the operations and restores the original state:
+`INSERT` adds rows (with upsert support via `ON CONFLICT` in PostgreSQL or `ON DUPLICATE KEY UPDATE` in MySQL), `UPDATE` modifies matching rows, and `DELETE` removes them. Leaving off `WHERE` makes `UPDATE` or `DELETE` affect *every* row in the table. In application code, always bind user input through **parameterized queries (prepared statements)** instead of concatenating strings so you block **SQL injection**. This transaction exercises all three commands and then rolls back cleanly:
 
 ```sql
 BEGIN;
@@ -33,10 +33,10 @@ ROLLBACK;
 | Row triggers | Fires row triggers | Usually skipped | No |
 | Rollback | Yes (in transaction) | Engine-dependent | Engine-dependent |
 
-DELETE removes selected rows with WHERE and logs row deletions. TRUNCATE empties a table through faster storage deallocation and can reset identity sequences depending on the engine. DROP removes both its definition and data. PostgreSQL can roll back both TRUNCATE and DROP inside a transaction, whereas MySQL issues an implicit commit for DDL statements; "TRUNCATE can never be rolled back" is engine-dependent.
+`DELETE` removes chosen rows with `WHERE` and logs each deletion. `TRUNCATE` empties the entire table via faster storage deallocation (and may reset identity sequences depending on the engine). `DROP` removes both the data and the table definition itself. Note the classic interview myth: PostgreSQL *can* roll back both `TRUNCATE` and `DROP` inside a transaction, whereas MySQL auto-commits DDL, so rollback behavior depends on the engine.
 
 ## SELECT, DISTINCT and aliases
-SELECT chooses result expressions; AS gives a readable alias. DISTINCT removes duplicate result rows, not just duplicates in the first column. Without ORDER BY, result ordering is unspecified.
+`SELECT` picks output expressions, `AS` assigns readable column aliases, and `DISTINCT` deduplicates entire result rows (not just the first column). Without an explicit `ORDER BY`, SQL makes no promise about row order.
 
 ```sql
 SELECT DISTINCT salary AS amount FROM Employees ORDER BY amount DESC;
@@ -51,7 +51,7 @@ Result:
 | 70 |
 
 ## WHERE, ORDER BY and LIMIT
-WHERE filters rows before grouping. ORDER BY establishes output ordering; add a tie-breaker for deterministic results. PostgreSQL LIMIT restricts row count; FETCH FIRST is a more portable alternative. LIMIT without suitable ordering does not identify the "first" business records.
+`WHERE` filters rows before grouping, and `ORDER BY` sets output order (add a tie-breaker like `id` whenever values can tie). `LIMIT` caps the row count in PostgreSQL, while `FETCH FIRST` is more portable across SQL engines. Without `ORDER BY`, `LIMIT` simply returns whichever rows the engine happens to read first.
 
 ```sql
 SELECT name, salary FROM Employees ORDER BY salary DESC, id LIMIT 2;
@@ -65,7 +65,7 @@ Result:
 | Ben | 80 |
 
 ## LIKE, IN and BETWEEN
-LIKE matches a text pattern: % means any sequence; _ means one character. IN tests membership in a list or subquery. BETWEEN includes both endpoints. PostgreSQL LIKE is case-sensitive; other engines/collations differ. NULL affects these predicates too.
+`LIKE` matches text patterns using `%` for any sequence of characters and `_` for a single character (case-sensitive in PostgreSQL, though collations differ elsewhere). `IN` checks membership in a list or subquery, and `BETWEEN` is inclusive on both ends. Keep `NULL` behavior in mind across all three predicates.
 
 ```sql
 SELECT name FROM Employees
@@ -82,7 +82,7 @@ Result:
 | Dev |
 
 ## NULL and three-valued logic
-NULL represents missing or unknown data. Use IS NULL or IS NOT NULL, not = NULL. Comparisons with NULL yield **unknown** under SQL's **three-valued logic** (`TRUE`, `FALSE`, `UNKNOWN`): `UNKNOWN AND FALSE = FALSE`, `UNKNOWN OR TRUE = TRUE`, `UNKNOWN AND TRUE = UNKNOWN`, and `NOT UNKNOWN = UNKNOWN`. WHERE retains only `TRUE` results; even `NULL = NULL` is `UNKNOWN`. Use `COALESCE(a, b)` for the first non-null value, `NULLIF(a, b)` to turn equal values into `NULL` (such as guarding against division by zero), and `IS DISTINCT FROM` for null-safe inequality.
+`NULL` represents a missing or unknown value, so test for it with `IS NULL` or `IS NOT NULL` rather than `= NULL`. Under SQL's **three-valued logic** (`TRUE`, `FALSE`, `UNKNOWN`), comparing against `NULL` yields `UNKNOWN` (even `NULL = NULL` is `UNKNOWN`): `UNKNOWN AND FALSE = FALSE`, `UNKNOWN OR TRUE = TRUE`, `UNKNOWN AND TRUE = UNKNOWN`, and `NOT UNKNOWN = UNKNOWN`. Because `WHERE` keeps only rows evaluating to `TRUE`, unknown comparisons are dropped. Helpful tools include `COALESCE(a, b)` (first non-null value), `NULLIF(a, b)` (returns `NULL` when equal, great for avoiding divide-by-zero), and `IS DISTINCT FROM` (null-safe inequality).
 
 ```sql
 SELECT name FROM Employees WHERE dept_id IS NULL ORDER BY id;
@@ -95,7 +95,7 @@ Result:
 | Cara |
 
 ## Aggregates and COUNT
-COUNT(*) counts rows (including all-NULL rows); COUNT(column) counts non-null values. In modern PostgreSQL, MySQL and SQL Server, `COUNT(*)` and `COUNT(1)` are semantically identical, and `COUNT(*)` is idiomatic. SUM, AVG, MIN and MAX ignore NULL inputs. On an empty input, COUNT returns zero; the others generally return NULL. AVG(salary) is not necessarily SUM(salary)/COUNT(*) when salary can be missing. For conditional counts, use `COUNT(*) FILTER (WHERE ...)` (PostgreSQL/standard) or `SUM(CASE WHEN ... THEN 1 ELSE 0 END)` (portable).
+`COUNT(*)` counts every row (including all-NULL rows), while `COUNT(column)` counts only non-null values in that column. In modern PostgreSQL, MySQL, and SQL Server, `COUNT(*)` and `COUNT(1)` behave identically, so `COUNT(*)` is idiomatic. `SUM`, `AVG`, `MIN`, and `MAX` ignore `NULL` inputs and return `NULL` on empty sets (whereas `COUNT` returns `0`). Because `AVG` divides only by non-null rows, `AVG(salary)` differs from `SUM(salary)/COUNT(*)` whenever salaries can be `NULL`. For conditional counts, write `COUNT(*) FILTER (WHERE ...)` (PostgreSQL/standard) or `SUM(CASE WHEN ... THEN 1 ELSE 0 END)` (portable).
 
 ```sql
 SELECT COUNT(*) AS total, COUNT(dept_id) AS assigned,
@@ -110,7 +110,7 @@ Result:
 | 5 | 4 | 410 | 82 | 70 | 100 |
 
 ## GROUP BY
-GROUP BY combines rows with equal grouping values so aggregates describe each group. It reduces several rows to a group result. Group selected non-aggregated fields appropriately (unless functionally dependent on the group key); selecting an ungrouped column errors in PostgreSQL and strict SQL modes (`ONLY_FULL_GROUP_BY` in MySQL). Do not select an arbitrary employee name from a group.
+`GROUP BY` collapses rows sharing the same grouping values so aggregates summarize each group. Every selected non-aggregated column must appear in `GROUP BY` (unless functionally dependent on the group key); omitting it fails in PostgreSQL and strict MySQL (`ONLY_FULL_GROUP_BY`) rather than picking an arbitrary row.
 
 ```sql
 SELECT dept_id, COUNT(*) AS employees FROM Employees
@@ -126,7 +126,7 @@ Result:
 | NULL | 1 |
 
 ## HAVING vs WHERE
-WHERE decides which input rows enter grouping. HAVING filters resulting groups, such as departments with at least two employees. Aggregate conditions normally belong in HAVING, not WHERE.
+`WHERE` filters individual rows *before* grouping, whereas `HAVING` filters whole groups *after* aggregation (for example, departments with at least two employees). Aggregate checks belong in `HAVING`, not `WHERE`.
 
 ```sql
 SELECT dept_id, COUNT(*) AS employees FROM Employees
@@ -140,12 +140,12 @@ Result:
 | 10 | 3 |
 
 ## Logical query processing order
-Reason in this order: **FROM/JOIN and ON → WHERE → GROUP BY → HAVING → window calculations → SELECT → DISTINCT → ORDER BY → LIMIT/FETCH**. This is a conceptual order, not a physical execution plan. It explains why a SELECT alias is generally unavailable in WHERE and why window results are filtered using an outer query.
+Think through queries in this conceptual order: **`FROM`/`JOIN` and `ON` → `WHERE` → `GROUP BY` → `HAVING` → window calculations → `SELECT` → `DISTINCT` → `ORDER BY` → `LIMIT`/`FETCH`**. The optimizer may execute steps differently, yet this logical order explains why a `SELECT` alias cannot be referenced in `WHERE` and why filtering window results requires an outer query or CTE.
 
 FROM/ON supplies rows, WHERE filters rows, GROUP BY builds groups, HAVING filters groups, windows calculate per-row results, then SELECT/DISTINCT/ORDER BY/LIMIT shape output.
 
 ## INNER JOIN
-An inner join returns every pair satisfying ON. Repeated matches produce repeated output combinations; a join does not silently pick one matching row.
+An inner join returns *every* matching pair satisfying `ON`. If a key matches multiple rows on either side, every combination appears in the output.
 
 ```sql
 SELECT e.id, e.name, d.dept_name FROM Employees e
@@ -163,7 +163,7 @@ Result:
 | 5 | Esha | Engineering |
 
 ## LEFT JOIN
-A left join preserves every left row. Unmatched right-side columns become NULL. Cara therefore remains with no department label.
+A left join keeps every row from the left table and fills unmatched right-side columns with `NULL`, so Cara remains even with no department.
 
 ```sql
 SELECT e.id, e.name, d.dept_name FROM Employees e
@@ -182,7 +182,7 @@ Result:
 | 5 | Esha | Engineering |
 
 ## RIGHT JOIN
-A right join preserves every right row. Reversing the inputs of a LEFT JOIN often expresses the same result more conveniently. Support remains despite having no employee.
+A right join keeps every row from the right table, including Support with no employees (you can always rewrite a right join as a `LEFT JOIN` by swapping the two tables, which most engineers find easier to read).
 
 ```sql
 SELECT e.id, e.name, d.dept_name FROM Employees e
@@ -201,7 +201,7 @@ Result:
 | NULL | NULL | Support |
 
 ## FULL OUTER JOIN
-A full outer join preserves unmatched rows from both sides, as well as all matching pairs. Here both Cara and Support remain. PostgreSQL supports FULL OUTER JOIN; some engines require another formulation.
+A full outer join keeps all matching pairs plus unmatched rows from both sides (both Cara and Support appear). PostgreSQL supports it directly, though some engines require `UNION` of a left and right join.
 
 ```sql
 SELECT e.id, e.name, d.dept_name FROM Employees e
@@ -221,7 +221,7 @@ Result:
 | NULL | NULL | Support |
 
 ## CROSS JOIN
-A cross join returns every combination. The example limits inputs to two employees and two departments, yielding four rows. Accidentally omitting an intended join condition can produce a much larger result.
+A cross join pairs every row from the left with every row from the right (two employees times two departments gives four rows). Forgetting a join condition by accident produces the same blow-up.
 
 ```sql
 SELECT e.name, d.dept_name FROM Employees e CROSS JOIN Departments d
@@ -238,7 +238,7 @@ Result:
 | Ben | Sales |
 
 ## SELF JOIN
-A self join aliases one table into different roles. Match employees to managers through manager_id; no separate manager table is needed. A left self join also retains employees with no manager.
+A self join aliases one table twice so rows can reference other rows in the same table, such as matching each employee to a manager via `manager_id`. Using a `LEFT JOIN` keeps employees who have no manager.
 
 ```sql
 SELECT e.name AS employee, m.name AS manager FROM Employees e
@@ -256,14 +256,14 @@ Result:
 | Esha | Ana |
 
 ## Equijoins, natural joins and duplicate matches
-An **equijoin** uses equality, such as e.dept_id = d.dept_id; this is a condition style, not a replacement for INNER/LEFT preservation rules. NATURAL JOIN infers equality from all common column names, so adding a same-named column can change its meaning. Prefer explicit ON conditions in application code.
+An **equijoin** matches rows with `=` (such as `e.dept_id = d.dept_id`), independent of whether the join is inner or outer. `NATURAL JOIN` auto-matches every column sharing a name, so adding a new column later can silently change results; stick to explicit `ON` conditions in production code.
 
-Departments has one row per key, while several employees reference Engineering. All those employees appear in the join. If both inputs have two rows for a matching key, they produce four matching combinations.
+Because three employees share Engineering, all three appear in the output. In general, if a key appears $m$ times on the left and $n$ times on the right, the join emits $m \times n$ combinations (two times two gives four).
 
 For INNER, Ana/Ben/Esha match Engineering and Dev matches Sales. LEFT also keeps Cara with NULL department. RIGHT also keeps Support with NULL employee. FULL keeps both unmatched sides.
 
 ## ON vs WHERE in an outer join
-ON decides matches; WHERE filters the joined result afterward. A right-side WHERE predicate can discard null-extended rows and remove the preservation intended by LEFT JOIN. Putting the condition in ON instead limits matches while preserving the left rows. Conversely, putting a left-table filter inside a LEFT JOIN's ON clause does not drop unmatched left rows; it only prevents them from matching, leaving right columns NULL.
+`ON` decides which pairs *match* during the join, while `WHERE` filters the joined result afterward. Putting a right-table filter in `WHERE` discards the `NULL`-padded rows and accidentally turns a `LEFT JOIN` into an `INNER JOIN`, whereas placing it in `ON` preserves every left row. Conversely, putting a left-table filter inside `LEFT JOIN ... ON` does not drop unmatched left rows; it just stops them from matching, leaving right columns `NULL`.
 
 ```sql
 SELECT e.name, d.dept_name FROM Employees e LEFT JOIN Departments d
@@ -294,9 +294,9 @@ Result:
 | Esha | Engineering |
 
 ## Subqueries and correlated subqueries
-A **subquery** is nested inside another statement. A **non-correlated** subquery is independent of the outer row. A **correlated** subquery refers to outer-row values. Optimizers can transform both; correlated syntax does not guarantee literal repeated execution for each row.
+A **subquery** sits inside another statement. A **non-correlated** subquery runs independently of the outer row, while a **correlated** subquery references columns from the outer query (though modern optimizers can rewrite both instead of literally looping per row).
 
-The second-highest **distinct** salary can be found with a non-correlated subquery. This version returns NULL if a second distinct non-null salary does not exist:
+Here a non-correlated subquery finds the second-highest *distinct* salary (returning `NULL` if fewer than two distinct non-null salaries exist):
 
 ```sql
 SELECT MAX(salary) AS second_salary FROM Employees
@@ -325,9 +325,9 @@ Result:
 | Ana | 100 |
 
 ## IN vs EXISTS and missing matches
-IN compares a value with returned values. EXISTS asks whether a subquery returns any row; its selected expression is irrelevant to that question. Neither is universally faster.
+`IN` compares a value against a list or subquery output, while `EXISTS` simply checks whether a subquery returns at least one row (ignoring what `SELECT` inside `EXISTS` chooses). Neither is universally faster.
 
-For missing relationships, `NOT EXISTS` (or the anti-join pattern `LEFT JOIN ... WHERE right.key IS NULL`) avoids the `NOT IN` trap: `1 NOT IN (2, NULL)` evaluates to `1 <> 2 AND 1 <> NULL`, which is `TRUE AND UNKNOWN = UNKNOWN`, returning **zero rows** whenever the subquery yields any NULL.
+Use `NOT EXISTS` (or the anti-join pattern `LEFT JOIN ... WHERE right.key IS NULL`) to check for missing relationships without the `NOT IN` trap: `1 NOT IN (2, NULL)` evaluates to `1 <> 2 AND 1 <> NULL`, which is `TRUE AND UNKNOWN = UNKNOWN`, returning **zero rows** whenever the subquery yields any NULL.
 
 ```sql
 SELECT d.dept_name FROM Departments d WHERE NOT EXISTS
@@ -341,18 +341,22 @@ Result:
 | Support |
 
 ## UNION vs UNION ALL, INTERSECT and EXCEPT
-UNION combines compatible results and removes duplicates. UNION ALL keeps duplicates and avoids that deduplication work. INTERSECT keeps common rows; EXCEPT keeps left-side rows absent from the right. Their plain forms remove duplicates; PostgreSQL also supports ALL variants for multiplicities. The algebra chapter gives small executable set examples.
+`UNION` merges compatible result sets and removes duplicates, while `UNION ALL` keeps duplicates and skips that deduplication cost. `INTERSECT` keeps rows present in both sets, and `EXCEPT` keeps left-side rows absent from the right. Plain forms deduplicate; PostgreSQL also offers `ALL` variants that preserve multiplicities. See the relational algebra chapter for short executable examples.
 
 ## Common Table Expressions
-A **CTE**, introduced with WITH, names a query result within one statement. It improves readability and lets a later query refer to intermediate work. **`WITH RECURSIVE`** handles hierarchical data such as traversing `manager_id` org-chart chains or bill-of-materials trees. A CTE is not automatically a persistent table or performance optimization; PostgreSQL may inline or materialize it depending on the query.
+A **CTE** (`WITH`) gives a readable name to an intermediate query within a single statement, and **`WITH RECURSIVE`** traverses hierarchies such as `manager_id` org charts or bill-of-materials trees. A CTE is not automatically persisted or faster; PostgreSQL decides whether to inline or materialize it based on the query.
 
 ## Window functions, OVER and PARTITION BY
-A **window function** computes across related rows without collapsing individual rows. OVER defines the window; PARTITION BY separates groups, and its ORDER BY establishes calculation order within each group. This does not automatically sort final output. **`LAG`/`LEAD`** read preceding or following rows (essential for consecutive-row, retention and day-over-day problems), while `FIRST_VALUE`/`LAST_VALUE` read frame boundaries.
+Unlike `GROUP BY` (which collapses each group into one row), a **window function** computes aggregates or rankings across related rows while keeping every individual row intact. Inside `OVER(...)`, `PARTITION BY` defines groups and `ORDER BY` sets calculation order within each group (without necessarily sorting the final output). **`LAG` and `LEAD`** peek at preceding or following rows (ideal for retention and day-over-day comparisons), while `FIRST_VALUE` and `LAST_VALUE` read the frame's boundaries.
 
-GROUP BY returns one row per department; a window average can attach that average to each employee. Ordered window aggregates also have a **frame** defaulting to `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` (not `ROWS`). Because `RANGE` groups peers with equal `ORDER BY` values, ties accumulate together, and `LAST_VALUE` stops at the current peer group unless you explicitly specify `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`.
+Beware of the default frame trap: when `ORDER BY` is present, window aggregates default to `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` rather than `ROWS`. Because `RANGE` groups tied `ORDER BY` values together, `LAST_VALUE` stops at the current peer group unless you explicitly specify `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`.
 
 ## ROW_NUMBER, RANK and DENSE_RANK
-ROW_NUMBER gives different positions to rows; include a tie-breaker when deterministic ordering matters. RANK gives ties the same rank and leaves gaps. DENSE_RANK gives ties the same rank without gaps. Do not add id to a salary-ranking window when equal salaries should tie.
+- **`ROW_NUMBER()`:** assigns a unique sequential number to every row (add a tie-breaker like `id` if order must be deterministic).
+- **`RANK()`:** gives tied rows the same rank and leaves gaps afterward (e.g., `1, 2, 2, 2, 5`).
+- **`DENSE_RANK()`:** gives tied rows the same rank with no gaps (`1, 2, 2, 2, 3`).
+
+Leave `id` out of the window `ORDER BY` whenever equal salaries are supposed to tie.
 
 ```sql
 SELECT name, salary,
@@ -373,7 +377,7 @@ Result:
 | Cara | 70 | 5 | 5 | 3 |
 
 ## Top N per group and Nth-highest salary
-Filter window results with an outer query or CTE. This returns the top two **distinct salary bands** per department, so ties may produce more than two employees. For exactly two rows per group, use ROW_NUMBER with salary DESC, id. For the Nth-highest distinct salary overall, omit PARTITION BY, use DENSE_RANK and filter rank = N (returning no rows if absent; an alternative `SELECT DISTINCT salary ... ORDER BY salary DESC OFFSET N-1 LIMIT 1` returns empty rather than NULL unless wrapped in a scalar subquery).
+Because window functions run after `WHERE`, wrap them in a CTE or subquery to filter their results. The query below returns the top two *distinct salary bands* per department (so ties can yield more than two employees); swap in `ROW_NUMBER()` ordered by `salary DESC, id` if you want strictly two rows per group. For the $N$-th highest distinct salary overall, drop `PARTITION BY` and filter `DENSE_RANK() = N` (using `OFFSET N-1 LIMIT 1` instead returns an empty result rather than `NULL` unless wrapped in a scalar subquery).
 
 ```sql
 WITH ranked AS (
@@ -393,7 +397,7 @@ Result:
 | Dev | 20 | 80 |
 
 ## Finding duplicate records
-Define which columns make a duplicate. Email is constrained unique, so this example finds repeated (dept_id, salary) groups. GROUP BY/HAVING finds duplicate groups, not an arbitrary row that is safe to delete.
+Always state which columns define a duplicate. Because `email` is already `UNIQUE`, this query spots duplicate `(dept_id, salary)` pairs (it identifies duplicated groups, not which specific row is safe to delete).
 
 ```sql
 SELECT dept_id,salary,COUNT(*) AS copies FROM Employees
@@ -424,9 +428,9 @@ Result:
 | Dev | 20 | 80 |
 
 ## Views vs materialized views
-A **view** stores a query definition and usually reflects current underlying data when queried; simple single-table views without aggregates, `DISTINCT` or `GROUP BY` are often updatable, and views help restrict column/row visibility. A **materialized view** stores the result, which can become stale until refreshed. It trades storage/refresh work for potentially faster reads. PostgreSQL supports REFRESH MATERIALIZED VIEW; automatic refresh and updateability rules vary by engine.
+A **view** stores only the query definition and reads live data each time it is queried, making it useful for restricting column or row visibility (simple single-table views without aggregates, `DISTINCT`, or `GROUP BY` are often updatable). A **materialized view** persists the computed result on disk, trading extra storage and refresh work (`REFRESH MATERIALIZED VIEW` in PostgreSQL) for faster reads that stay stale until refreshed.
 
 ## Procedures, functions and triggers
-A **stored procedure** packages server-side work, invoked using CALL in PostgreSQL. A **function** returns a value or table and can appear in suitable query expressions. A **trigger** runs automatically on a configured event (`BEFORE` or `AFTER` `INSERT`/`UPDATE`/`DELETE`, either per row or per statement). Syntax and transaction rules differ between engines. Keep hidden side effects documented; memorizing procedural-language syntax is outside this module.
+A **stored procedure** groups reusable server-side logic (invoked via `CALL` in PostgreSQL), a **function** returns a value or table usable inside queries, and a **trigger** fires automatically on `BEFORE`/`AFTER` `INSERT`, `UPDATE`, or `DELETE` events (per row or per statement). Exact syntax and transaction rules vary by engine, so document any side effects clearly rather than memorizing vendor-specific procedural syntax.
 
 Sources: [Joins](https://www.postgresql.org/docs/15/queries-table-expressions.html), [SELECT](https://www.postgresql.org/docs/15/sql-select.html), [Aggregates](https://www.postgresql.org/docs/15/functions-aggregate.html), [Window functions](https://www.postgresql.org/docs/15/tutorial-window.html), [CTEs](https://www.postgresql.org/docs/15/queries-with.html), [Views](https://www.postgresql.org/docs/15/rules-materializedviews.html).

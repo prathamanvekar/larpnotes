@@ -1,9 +1,9 @@
 # Graph algorithms
 
 ## Topological sorting: DFS and Kahn
-A **topological order** places each directed edge's source before its destination. It exists exactly for directed acyclic graphs. DFS produces an order by reversing finish order, provided active-state checks detect cycles. Time is O(V+E), with O(V) state and stack.
+A **topological order** places every directed edge's source before its destination and exists if and only if the graph is a DAG. **DFS** produces one by reversing finish order (while checking active nodes for cycles), taking $O(V + E)$ time and $O(V)$ state.
 
-**Kahn's algorithm** repeatedly removes an indegree-zero vertex and decreases its neighbors' indegrees. No incoming dependency remains when a vertex is selected. If fewer than V vertices are removed, a cycle exists. Multiple valid orders are possible.
+**Kahn's algorithm** repeatedly pops a zero-indegree vertex (one with no remaining dependencies) and decrements its neighbors' indegrees; outputting fewer than $V$ vertices proves a cycle exists. Multiple valid orders may exist.
 
 ```python
 from collections import deque
@@ -29,7 +29,7 @@ assert topological([[1], [0]]) is None
 ```
 
 ## Relaxation and Dijkstra
-**Relaxation** replaces dist[v] when dist[u]+weight is smaller. **Dijkstra** repeatedly finalizes the smallest tentative distance. Nonnegative weights ensure no later path can improve it. Negative edges invalidate this argument, even without a negative cycle.
+**Relaxation** updates `dist[v]` whenever `dist[u] + weight` improves it. **Dijkstra** greedily settles the unvisited vertex with smallest tentative distance, which is final only when all edge weights are nonnegative (even a single negative edge can break it, without needing a negative cycle).
 
 ```python
 import heapq
@@ -54,7 +54,7 @@ def dijkstra(graph, start):
 assert dijkstra([[(1, 4), (2, 1)], [], [(1, 2)]], 0) == [0, 3, 1]
 ```
 
-Lazy heap entries require stale-distance checks. With a simple graph, time is O((V+E) log V). More generally, the lazy heap bound is O(V+E log(E+1)), with O(V+E) extra storage. Unreachable distances remain infinity.
+With lazy heap entries, skip popped pairs whose distance is stale (`current != distance[u]`). Complexity is $O((V + E) \log V)$ on simple graphs (more generally $O(V + E \log(E + 1))$ with $O(V + E)$ space), and unreachable vertices remain at infinity.
 
 
 **Dijkstra relaxation - selected execution states**
@@ -71,7 +71,7 @@ Lazy heap entries require stale-distance checks. With a simple graph, time is O(
 
 
 ## Bellman-Ford
-**Bellman-Ford** relaxes every edge for up to V-1 passes. A shortest simple path has at most V-1 edges. One additional improving pass detects a negative cycle reachable from the source. Such a cycle makes some shortest distances unbounded below. Unreachable negative cycles do not affect that source's result. Time is O(VE), space O(V), excluding edges.
+**Bellman-Ford** relaxes every edge across up to $V - 1$ passes (the maximum edges in any simple path) in $O(VE)$ time and $O(V)$ space beyond the edge list. If one extra pass still relaxes an edge, a negative cycle is reachable from the source and drives those distances arbitrarily low (unreachable negative cycles do not affect that source).
 
 ```python
 def bellman_ford(n, edges, start):
@@ -93,7 +93,9 @@ assert bellman_ford(3, [(0, 1, 4), (1, 2, -2)], 0) == ([0, 4, 2], False)
 ```
 
 ## Floyd-Warshall
-**Floyd-Warshall** computes all-pairs shortest distances. After processing intermediate vertex k, each entry permits only vertices 0..k internally. The transition is dist[i][j]=min(dist[i][j],dist[i][k]+dist[k][j]). Keep k as the outer loop. Initialize the diagonal to zero, missing edges to infinity, and parallel edges to their minimum. Time is O(V³), space O(V²). A negative diagonal indicates a negative cycle; pairs that can reach and leave that cycle have no finite shortest distance. (In fixed-width languages such as C++ or Java, guard `dist[i][k] < INF and dist[k][j] < INF` before adding to avoid infinity overflow.) For sparse graphs with negative edges, **Johnson's algorithm** reweights edges via Bellman-Ford and runs Dijkstra from each vertex in $O(V^2 \log V + VE)$.
+**Floyd-Warshall** computes all-pairs shortest paths in $O(V^3)$ time and $O(V^2)$ space by allowing intermediate vertices `0..k` one at a time. Keep `k` as the **outer loop**, initialize the diagonal to `0` (missing edges to `INF`, parallel edges to their minimum), and relax `dist[i][j] = min(dist[i][j], dist[i][k] + dist[k][j])`. Any negative diagonal entry signals a negative cycle, leaving paths passing through it unbounded below.
+
+In fixed-width languages like C++ or Java, guard `dist[i][k] < INF and dist[k][j] < INF` before adding to avoid overflow. For sparse graphs with negative edges, **Johnson's algorithm** reweights via Bellman-Ford and runs Dijkstra from each vertex in $O(V^2 \log V + VE)$.
 
 ```python
 def floyd_warshall(n, edges):
@@ -112,9 +114,7 @@ assert floyd_warshall(3, [(0, 1, 4), (1, 2, -2)])[0][2] == 2
 ```
 
 ## Minimum spanning trees and Prim
-A **minimum spanning tree (MST)** connects all vertices of a weighted undirected connected graph with minimum total weight and V-1 edges. It does not minimize every source-to-vertex path. A disconnected graph instead has a minimum spanning forest. Negative weights are allowed.
-
-**Prim's algorithm** grows a tree using the lightest edge crossing from selected to unselected vertices. The cut property makes such an edge safe. A lazy heap implementation takes O(E log E) time and O(V+E) storage. Restart from unvisited vertices for a forest. A dense matrix implementation takes O(V²).
+A **minimum spanning tree (MST)** connects all vertices of a connected undirected weighted graph (negative weights allowed) with $V - 1$ edges and minimum *total* weight (not shortest individual paths from one source; disconnected graphs yield a minimum spanning forest). **Prim's algorithm** repeatedly adds the lightest edge leaving the current tree (guaranteed safe by the cut property). It runs in $O(E \log E)$ with a lazy heap and $O(V + E)$ space (or $O(V^2)$ on a dense matrix); restart from unvisited vertices to cover a forest.
 
 ```python
 def prim_forest(graph):
@@ -141,7 +141,7 @@ assert prim_forest([[(1, 4), (2, 1)], [(0, 4), (2, 2)],
 ```
 
 ## Disjoint Set Union
-**DSU** tracks a partition into disjoint components. find returns a representative. union merges representatives. Path compression (shown iteratively below as **path halving**) shortens future paths; union by size attaches the smaller tree. Together they give $O(\alpha(V))$ amortized time per operation, where the inverse Ackermann function $\alpha(V) \le 4$ for all practical inputs, with O(V) space. A representative is not necessarily a semantic leader.
+**DSU (Union-Find)** tracks disjoint sets using `find` (returning a component representative) and `union` (merging two components). Combining **path compression** (implemented iteratively below as path halving) with **union by size** gives amortized $O(\alpha(V))$ per operation in $O(V)$ space, where the inverse Ackermann function satisfies $\alpha(V) \le 4$ for all practical inputs. The representative simply labels the component and need not hold special domain meaning.
 
 ```python
 class DSU:
@@ -167,7 +167,7 @@ class DSU:
 ```
 
 ## Kruskal
-**Kruskal's algorithm** processes edges from smallest weight upward, accepting only edges that join different DSU components. Rejected edges would form a cycle. Each accepted lightest crossing edge is safe by the cut property. Sorting costs O(E log E); DSU work adds O(E α(V)).
+**Kruskal's algorithm** sorts edges by ascending weight and greedily adds each edge that connects two distinct DSU components (skipping cycle-forming edges, justified by the cut property). Sorting takes $O(E \log E)$ and DSU work adds $O(E\,\alpha(V))$.
 
 ```python
 def kruskal(n, edges):
@@ -182,7 +182,7 @@ def kruskal(n, edges):
 assert kruskal(3, [(4, 0, 1), (1, 0, 2), (2, 2, 1)])[0] == 3
 ```
 
-This returns a forest if disconnected. A nonempty graph has a spanning tree only if exactly V-1 edges were accepted. In practice, **Kruskal** works best on sparse graphs or edge lists, whereas **Prim** fits dense graphs.
+Disconnected graphs return a forest (a nonempty graph forms a single spanning tree only if exactly $V - 1$ edges are accepted). In practice, **Kruskal** fits sparse graphs or edge lists well, while **Prim** suits dense graphs.
 
 
 **Kruskal: accept only component joins - selected execution states**
@@ -199,7 +199,7 @@ This returns a forest if disconnected. A nonempty graph has a spanning tree only
 
 
 ## Strongly connected components
-An **SCC** is a maximal set of directed vertices that can all reach one another. Kosaraju first records DFS finish order, then traverses the reversed graph in reverse finish order. Each second-pass traversal yields one SCC. Time and storage are O(V+E). Contracting SCCs produces a DAG. **Tarjan's algorithm** detects SCCs in a single DFS pass using discovery (`disc`) and lowest-reachable (`low`) timestamps; that same `disc`/`low` framework finds undirected **bridges** (`low[v] > disc[u]`) and **articulation points** (`low[v] >= disc[u]` for non-root nodes). This differs from undirected components and from finding a single directed cycle.
+A **strongly connected component (SCC)** is a maximal directed subgraph where every vertex reaches every other, and contracting SCCs yields a DAG. **Kosaraju's algorithm** runs DFS to record finish order, then explores the reversed graph in reverse finish order in $O(V + E)$ time and space (each second-pass DFS yields one SCC). **Tarjan's algorithm** finds SCCs in one DFS pass using discovery (`disc`) and lowest-reachable (`low`) timestamps; that same `disc`/`low` template detects undirected **bridges** (`low[v] > disc[u]`) and **articulation points** (`low[v] >= disc[u]` for non-root nodes).
 
 Sources: [Topological sorting](https://cp-algorithms.com/graph/topological-sort.html), [Dijkstra](https://cp-algorithms.com/graph/dijkstra.html), [Bellman-Ford](https://cp-algorithms.com/graph/bellman_ford.html), [Floyd-Warshall](https://cp-algorithms.com/graph/all-pair-shortest-path-floyd-warshall.html), [MST](https://cp-algorithms.com/graph/mst_kruskal_with_dsu.html), [SCC](https://cp-algorithms.com/graph/strongly-connected-components.html).
 

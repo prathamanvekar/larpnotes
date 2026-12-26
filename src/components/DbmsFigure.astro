@@ -6,12 +6,12 @@ interface Props{kind:string}
 const {kind}=Astro.props;
 const options=kind==='db-join'?[['left','LEFT'],['inner','INNER'],['right','RIGHT'],['full','FULL']]:kind==='db-anomalies'?[['lost','Lost update'],['dirty','Dirty read'],['repeat','Non-repeatable read'],['phantom','Phantom']]:[];
 const initial=dbmsFrame(kind,0,options[0]?.[0]);
-const animated=kind!=='db-er';
+const animated=!['db-er','db-er-notation'].includes(kind);
 ---
 <figure class="diagram db-figure" data-db-figure={kind}>
  <div class="figure-heading"><strong>{dbmsVisualTitles[kind]}</strong>{animated&&<ResetAnimation title={dbmsVisualTitles[kind]}/>}</div>
  {options.length>0&&<label class="db-choice">Scenario <select data-db-option disabled>{options.map(([v,label])=><option value={v}>{label}</option>)}</select></label>}
- <div class="db-canvas" role="region" tabindex="0" aria-label={`${dbmsVisualTitles[kind]} - tables scroll horizontally when needed`}><div data-db-body set:html={initial.html}/></div>
+ <div class="db-canvas" role="region" tabindex="0" aria-label={kind==='db-er-notation'?`${dbmsVisualTitles[kind]} - Chen and Crow's-foot reference`:`${dbmsVisualTitles[kind]} - tables scroll horizontally when needed`}><div data-db-body set:html={initial.html}/></div>
  {!['db-index-scan','db-normalization','db-btree'].includes(kind)&&<figcaption>{initial.caption}</figcaption>}
 </figure>
 <script src="../scripts/dbms.ts"></script>

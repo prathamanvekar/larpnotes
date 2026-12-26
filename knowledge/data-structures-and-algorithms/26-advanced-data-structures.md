@@ -1,9 +1,7 @@
 # Advanced data structures
 
 ## Segment trees: construction and combination
-A **segment tree** stores an aggregate for each interval in a binary decomposition. A node combines its two children with an associative operation, such as sum or minimum. The identity value represents an empty interval. Commutativity is not required if query combination preserves order.
-
-Building bottom-up takes O(n) time and O(n) space. A point update changes O(log n) ancestors. A range query combines O(log n) boundary nodes. This implementation uses half-open ranges and point replacement; it does not implement lazy range updates.
+A **segment tree** stores aggregates over a binary decomposition of array intervals, merging children with any associative operation (plus its identity value for empty ranges; commutativity is unnecessary as long as left/right combine order is preserved). Building bottom up takes $O(n)$ time and space, and both point updates and range queries touch $O(\log n)$ nodes. (The half-open implementation below supports point replacement without lazy range updates.)
 
 ```python
 class SegmentTree:
@@ -60,7 +58,7 @@ assert st.query(1, 4) == 11
 
 
 ## Fenwick trees and low bits
-A **Fenwick tree**, or Binary Indexed Tree, stores sums over ranges whose lengths equal the index's lowest set bit. Internal indices are one-based. For a prefix query, subtract i & -i to move to an earlier disjoint range. For a point addition, add i & -i to visit containing ranges. Both operations take O(log n), with O(n) storage. Repeated-add construction takes O(n log n); specialized linear construction also exists.
+A **Fenwick tree (Binary Indexed Tree)** uses 1-based indexing where each slot stores a partial sum whose length equals its lowest set bit (`i & -i`). Prefix queries jump backward by subtracting `i & -i`, and point additions jump forward by adding `i & -i`. Both run in $O(\log n)$ time with $O(n)$ space (repeated-add construction takes $O(n \log n)$, though a linear $O(n)$ build also exists).
 
 ```python
 class Fenwick:
@@ -91,7 +89,7 @@ assert fw.prefix(4) - fw.prefix(1) == 8
 ```
 
 ## Segment tree vs Fenwick tree
-Fenwick trees are compact and simple for prefix sums and point additions. A range sum subtracts two prefixes. Converting a point assignment to an addition requires its old value. General range queries need an invertible operation for prefix subtraction. A segment tree supports a wider range of associative operations, including range minimum, without such an inverse. **Lazy propagation** defers range updates at internal nodes and pushes them down only when visited, keeping both range updates and range queries $O(\log n)$ (outside this implementation's contract). For **static** arrays with idempotent operations (`min`, `max`, `gcd`), a **Sparse Table** builds in $O(n \log n)$ and answers range queries in **$O(1)$** with no updates allowed.
+Fenwick trees are shorter and lighter for prefix sums and point additions (range sums subtract two prefixes, so general queries require an invertible operation and point assignment needs the old value). Segment trees handle any associative query without needing an inverse, including range minimum; adding **lazy propagation** defers range updates at internal nodes so both range updates and queries run in $O(\log n)$. For **static** arrays with idempotent operations (`min`, `max`, `gcd`), a **Sparse Table** builds in $O(n \log n)$ and answers queries in **$O(1)$** (no updates allowed).
 
 | Structure | Build | Point update | Range query | Best suited for |
 | --- | --- | --- | --- | --- |

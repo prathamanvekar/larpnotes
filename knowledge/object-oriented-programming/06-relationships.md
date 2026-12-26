@@ -2,21 +2,15 @@
 
 ## Association: a lasting connection
 
-**Association** means objects know about or work with one another without the relationship itself specifying ownership. A doctor can be associated with a patient, while each has an independent lifetime. A stored pointer, reference or identifier may represent the connection.
-
-An arrow in a diagram can show which object knows the other. It does not automatically mean that object is responsible for deleting the other one. State ownership separately.
+**Association** describes a lasting link between objects that know about or collaborate with each other, without implying ownership. A doctor and a patient, for instance, can hold pointers, references, or IDs to one another while keeping completely independent lifetimes. An arrow on a diagram shows which side knows about the other, not who is responsible for deleting it.
 
 ## Aggregation: independently owned parts
 
-**Aggregation** describes a whole that groups parts whose lifetimes are independent of that whole. A team groups players, but removing the team does not necessarily destroy the players. A team might hold non-owning references to player objects owned elsewhere.
-
-The term is used loosely in practice; the precise ownership and lifetime contract matters more than the label. A raw pointer alone does not establish aggregation or ownership. If a group stores borrowed references, the program must ensure the referenced objects outlive their use.
+**Aggregation** is a "whole-part" grouping where the parts keep independent lifetimes and outlive the whole. A `Team` groups `Player` objects owned elsewhere, so destroying the team does not destroy the players. Because developers use this term inconsistently (and a raw pointer alone never communicates ownership), always state explicitly who owns the objects and ensure borrowed references stay alive while in use.
 
 ## Composition: owned parts
 
-**Composition** is a whole-part relationship in which the whole owns and controls the lifetime of its parts. A document can contain its pages as value members or own them through unique pointers. Destroying the owner destroys the parts it still owns.
-
-An external resource can have a separate lifetime: destroying a file-handle object closes the handle but does not necessarily erase the file. Identify exactly which object or resource is owned.
+**Composition** is a stronger "whole-part" bond where the whole *owns* its parts and controls their lifetimes. A `Document` storing `Page` values (or `std::unique_ptr<Page>` members) destroys those pages whenever the document itself is destroyed. Be clear about what is actually owned: destroying a file-handle wrapper closes the handle without deleting the underlying file on disk.
 
 ```mermaid
 flowchart LR
@@ -29,9 +23,9 @@ Composition owns the part. The non-owning grouping and one-call dependency shown
 
 ## Dependency: using something for an operation
 
-A **dependency** exists when code relies on another type or service to carry out work. A report exporter that takes a printer for one call depends on its printing interface, without necessarily storing it afterward. Dependencies can be temporary; associations usually describe a more persistent connection.
+A **dependency** is a temporary "uses" relationship needed only to carry out a single operation, typically passed as a parameter or created as a local variable rather than stored as a member. A report exporter that accepts a `Printer&` for one call depends on that interface without keeping it afterward.
 
-This declaration-only example contrasts ownership, borrowing and one-call use:
+The declaration-only snippet below contrasts composition, temporary dependency, and non-owning grouping:
 
 ```cpp
 #include <string>
@@ -54,11 +48,11 @@ struct Team {
 };
 ```
 
-`Document` owns pages, not the printer. `Team` does not delete its document pointers; another owner must keep them alive. These are design contracts expressed with suitable C++ members, not automatic consequences of English names.
+Here `Document` owns its `pages_` and only borrows `printer` during `printTo`, while `Team` holds non-owning pointers to documents managed elsewhere. C++ types express those lifetime contracts; class names alone never enforce them.
 
 | Relationship | Ownership | Lifetime coupling | Typical C++ form | UML notation |
 | --- | --- | --- | --- | --- |
-| Association | None implied | Independent | Non-owning pointer, ref or ID | Solid line |
+| Association | None implied | Independent | Non-owning pointer, ref, or ID | Solid line |
 | Aggregation | Shared / external | Part outlives whole | Non-owning pointer or ref | Hollow diamond at whole |
 | Composition | Whole owns part | Part dies with whole | Value or `std::unique_ptr` member | Filled diamond at whole |
 | Dependency | None | Temporary (one call) | Parameter or local variable | Dashed arrow |
@@ -66,21 +60,17 @@ struct Team {
 
 ## IS-A vs HAS-A and inheritance vs composition
 
-**IS-A** means substitutability: an email notifier can be used as a notifier. **HAS-A** means an object contains or refers to collaborators: a checkout service has a payment method. Public inheritance expresses the former; members commonly express the latter.
-
-Choose inheritance when the base contract is meaningful for every derived object. Choose composition when you want to assemble behavior or swap a collaborator without pretending the containing object is that collaborator. Composition also makes it easier to avoid exposing a base class's internal details to subclasses.
+Use **IS-A** (public inheritance) only when every derived object can truly substitute for the base without breaking its contract, as `EmailNotifier` substitutes for `Notifier`. Use **HAS-A** (composition via members) when a class simply collaborates with or reuses another object, as `Checkout` uses a `PaymentMethod`: composition lets you swap collaborators freely and keeps implementation details hidden from subclasses.
 
 ## Coupling and cohesion
 
-**Coupling** is how strongly one component depends on another's details. Code that reads a collaborator's internal fields is more sensitive to representation changes than code using a stable interface. **Cohesion** is how closely the responsibilities inside one component belong together.
+**Coupling** measures how tightly one component depends on another's internals. Relying on stable interfaces keeps coupling low, while reaching into internal fields raises it.
 
-Aim for focused classes and limited dependencies. A report renderer should not also manage database connections and user authentication just because all three are used on the same screen. More classes do not automatically produce lower coupling; unnecessary interfaces can add complexity without isolating a useful change.
+**Cohesion** measures how strongly a component's responsibilities belong together. A report renderer, for example, should focus on rendering instead of also managing database connections and login checks just because they appear on the same screen. Keep classes focused without inventing extra interfaces that do not shield you from a realistic change.
 
 ## Reading a basic UML class diagram
 
-A **UML class diagram** shows classes, members and relationships. A class box can list its name, attributes and operations. Visibility marks commonly use `+` for public, `-` for private and `#` for protected.
-
-A solid line denotes association; an unfilled diamond at the whole denotes aggregation, and a filled diamond denotes composition. A solid line with an unfilled triangle points from derived to base; a dashed line with an unfilled triangle denotes interface realization. A dashed arrow shows a dependency. Multiplicity such as `1` and `0..*` describes how many objects can participate. Abstract names are often italicized, and static members are underlined.
+A **UML class diagram** sketches each class as a box holding its name, attributes, and operations, using `+` (public), `-` (private), and `#` (protected) for visibility. Beyond the line and arrow shapes in the table above, a **dashed line with a hollow triangle** denotes interface realization. **Multiplicity** labels like `1` or `0..*` state how many instances participate, abstract names appear in italics, and static members are underlined.
 
 ```mermaid
 classDiagram
@@ -97,8 +87,8 @@ classDiagram
 
 The filled diamond is at the owning Document end; multiplicity allows zero or more Page objects. The dashed arrow denotes a dependency on Printer.
 
-Use these as a compact vocabulary for reasoning. In an interview, explaining who owns an object, who can call it and how long it lives is more useful than reproducing every UML notation.
+In interviews, treat UML as a quick sketching tool rather than a trivia test: explaining who owns each object, who may call it, and how long it lives matters far more than memorizing every arrow style.
 
-<details><summary>Check yourself: does storing a raw pointer imply ownership?</summary><p>No. A raw pointer can be borrowed or owning in legacy code. The design must specify the lifetime contract; modern owning pointers make it more explicit.</p></details>
+<details><summary>Check yourself: does storing a raw pointer imply ownership?</summary><p>No. In legacy C++, a raw pointer might mean either ownership or simple borrowing. Document the lifetime contract explicitly, and prefer smart pointers like <code>std::unique_ptr</code> whenever a class actually owns what it points to.</p></details>
 
 Sources: [Class relations and UML](https://www.cs.odu.edu/~zeil/cs330/web/website/Lectures/relations/page/relations.html), [UML specification](https://www.omg.org/spec/UML/2.5.1/), [Ownership guidance](https://isocpp.github.io/CppCoreGuidelines/CppCoreGuidelines#Rr-owner).

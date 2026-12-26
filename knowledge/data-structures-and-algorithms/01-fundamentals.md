@@ -1,17 +1,17 @@
 # Fundamentals
 
 ## Algorithms and data structures
-An **algorithm** is a finite sequence of steps that solves a defined problem. A **data structure** organizes data to support required operations. Choose both together. A sorted array makes searches fast but insertions expensive.
+An **algorithm** is a finite sequence of steps that solves a well-defined problem, and a **data structure** organizes data to support the operations that algorithm needs. The two choices go hand in hand: a sorted array enables fast binary search, for example, but inserting into the middle can require shifting many elements.
 
-Define inputs, outputs and constraints first. State an invariant: a fact that remains true as the algorithm runs. Check initialization, preservation and termination. This explains correctness more clearly than memorizing code.
+Before writing code, define the inputs, outputs, and constraints, then state an **invariant**: a property that holds throughout execution. Showing that the invariant holds initially, is preserved by every step, and leads to termination proves correctness far more reliably than memorizing code.
 
 ## Time and space complexity
-**Time complexity** describes how operation counts grow with input size n. **Space complexity** describes memory growth. State whether space includes output. These notes report auxiliary space unless stated otherwise. Input storage is excluded.
+**Time complexity** describes how the operation count grows with input size $n$, while **space complexity** describes how memory usage grows. Always state whether space includes the output; unless noted otherwise, these notes report **auxiliary space** (extra memory beyond the input itself).
 
-A nested loop is not automatically quadratic. Two pointers that each advance at most n times take O(n) total steps. A loop that repeatedly halves a positive size takes O(log n).
+Be careful not to judge complexity by loop nesting alone. A nested loop where two pointers each advance at most $n$ times still runs in $O(n)$ total steps, and a loop that repeatedly halves a positive size runs in $O(\log n)$.
 
 ## Big-O, Big-Omega and Big-Theta
-**O(f(n))** is an asymptotic upper bound. **Ω(f(n))** is a lower bound. **Θ(f(n))** is a tight bound. These symbols do not mean worst, best and average case. Each can describe any specified case. Ignore constant factors and lower-order terms for asymptotic analysis, but consider them when choosing a practical implementation.
+Asymptotic notations bound a function's growth rate: **$O(f(n))$** is an upper bound, **$\Omega(f(n))$** is a lower bound, and **$\Theta(f(n))$** is a tight bound. They do **not** mean worst, best, and average case; any of the three notations can describe any case you specify. Asymptotic analysis drops constant factors and lower-order terms, though those constants still matter when picking a practical implementation.
 
 | Growth rate | Typical safe $n$ (~1 s in C++/fast Python) | Example |
 | --- | --- | --- |
@@ -38,14 +38,14 @@ A nested loop is not automatically quadratic. Two pointers that each advance at 
 
 
 ## Best, average and worst cases
-Linear search finds the first item in Θ(1) time in its best case. It takes Θ(n) time when the item is absent. Average-case claims require an input distribution. Uniformly distributed successful positions give Θ(n) average time. Expected time can also depend on an algorithm's random choices.
+Linear search finds the first item in $\Theta(1)$ time in its best case and takes $\Theta(n)$ when the item is absent. Average-case bounds always depend on an assumed input distribution (if every position is equally likely, average time is $\Theta(n)$), whereas *expected* time can also come from random choices inside the algorithm itself.
 
 ## Amortized complexity
-**Amortized analysis** bounds the total cost of a sequence of operations, without a probability assumption (using aggregate, accounting or potential methods). A dynamic array occasionally copies n elements when it grows. Geometric capacity growth gives O(n) total copying across n appends. Thus append is O(1) amortized, but one append can take O(n).
+**Amortized analysis** bounds the average cost per operation over a worst-case sequence without making any probability assumption (using aggregate, accounting, or potential methods). For example, when a dynamic array grows by a fixed factor (such as doubling), $n$ appends cause only $O(n)$ total element copies, so append is $O(1)$ amortized even though an individual resize still takes $O(n)$.
 
 ## Python cost model
-List indexing is O(1). A slice of k elements takes O(k) time and additional space. List append is amortized O(1); insertion or deletion near the front is O(n). Dictionary and set operations are expected O(1), not guaranteed worst-case O(1).
+In Python, list indexing is $O(1)$, appending is amortized $O(1)$, inserting or deleting near the front is $O(n)$, and slicing $k$ elements takes $O(k)$ time and extra space. Dictionary and set operations run in *expected* $O(1)$ time rather than guaranteed worst-case $O(1)$.
 
-Python integers have arbitrary precision. Arithmetic and bit operations on very large integers are not constant-time. Complexity statements below use the usual machine-sized value model unless stated otherwise. Compare constraints with your operation count before coding.
+Because Python integers have arbitrary precision, arithmetic and bit operations slow down once numbers grow very large. Unless noted otherwise, the complexity bounds below assume fixed machine-sized integers; always compare constraints against your operation count before coding.
 
 Sources: [Python data structures](https://docs.python.org/3/tutorial/datastructures.html), [Boot.dev DSA](https://www.boot.dev/courses/learn-data-structures-and-algorithms-python).

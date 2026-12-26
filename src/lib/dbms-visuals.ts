@@ -1,5 +1,23 @@
 import examples from '../data/dbms-examples.json' with {type:'json'};
-export const dbmsVisualTitles:Record<string,string>={'db-index-scan':'Find employee 42: scan or seek','db-er':'Relationships become foreign keys','db-query-order':'Rows become groups, then results','db-join':'Match rows, preserve unmatched rows','db-normalization':'Give each fact one home','db-schedule':'Conflicts determine the serial order','db-anomalies':'Two transactions, different anomalies','db-btree':'Find the leaf, then follow the range'};
+export const dbmsVisualTitles:Record<string,string>={'db-index-scan':'Find employee 42: scan or seek','db-er':'Relationships become foreign keys','db-er-notation':'ER notation symbols','db-query-order':'Rows become groups, then results','db-join':'Match rows, preserve unmatched rows','db-normalization':'Give each fact one home','db-schedule':'Conflicts determine the serial order','db-anomalies':'Two transactions, different anomalies','db-btree':'Find the leaf, then follow the range'};
+const erTile=(label:string,sub:string,svg:string)=>`<div class="db-notation-tile"><svg viewBox="0 0 96 48" width="96" height="48" shape-rendering="geometricPrecision" aria-hidden="true">${svg}</svg><span class="db-notation-label">${label}</span>${sub?`<span class="db-notation-sub">${sub}</span>`:''}</div>`;
+const chenSymbols=():string=>[
+ erTile('Entity set','rectangle',`<rect x="18" y="10" width="60" height="28" rx="3"/>`),
+ erTile('Weak entity','double rectangle',`<rect x="15" y="8" width="66" height="32" rx="3"/><rect x="20" y="13" width="56" height="22" rx="1.5"/>`),
+ erTile('Relationship','diamond',`<polygon points="48,5 80,24 48,43 16,24"/>`),
+ erTile('Attribute','oval',`<ellipse cx="48" cy="24" rx="30" ry="15"/>`),
+ erTile('Derived','dashed oval',`<ellipse cx="48" cy="24" rx="30" ry="15" class="db-sym-dash"/>`),
+ erTile('Multivalued','double oval',`<ellipse cx="48" cy="24" rx="32" ry="16"/><ellipse cx="48" cy="24" rx="26.5" ry="11.5"/>`),
+ erTile('Identifying rel.','double diamond',`<polygon points="48,4 82,24 48,44 14,24"/><polygon points="48,9.5 72.5,24 48,38.5 23.5,24"/>`),
+ erTile('Total particip.','double line',`<rect x="10" y="13" width="20" height="22" rx="2"/><line x1="30" y1="21" x2="64" y2="21"/><line x1="30" y1="27" x2="64" y2="27"/><polygon points="75,13 86,24 75,35 64,24"/>`),
+ erTile('Discriminator','dashed underline',`<ellipse cx="48" cy="24" rx="33" ry="15.5"/><text x="48" y="25" class="db-sym-text">dep_no</text><line x1="31" y1="30.5" x2="65" y2="30.5" class="db-sym-disc"/>`),
+].join('');
+const crowsFootSymbols=():string=>[
+ erTile('Exactly one','1..1',`<line x1="12" y1="24" x2="82" y2="24"/><line x1="65" y1="13" x2="65" y2="35"/><line x1="73" y1="13" x2="73" y2="35"/><line x1="82" y1="10" x2="82" y2="38" class="db-sym-edge"/>`),
+ erTile('Zero or one','0..1',`<line x1="12" y1="24" x2="82" y2="24"/><circle cx="62" cy="24" r="5.5"/><line x1="74" y1="13" x2="74" y2="35"/><line x1="82" y1="10" x2="82" y2="38" class="db-sym-edge"/>`),
+ erTile('One or many','1..N',`<line x1="12" y1="24" x2="82" y2="24"/><line x1="64" y1="13" x2="64" y2="35"/><path d="M69 24L82 14M69 24L82 34"/><line x1="82" y1="10" x2="82" y2="38" class="db-sym-edge"/>`),
+ erTile('Zero or many','0..N',`<line x1="12" y1="24" x2="82" y2="24"/><circle cx="60" cy="24" r="5.5"/><path d="M69 24L82 14M69 24L82 34"/><line x1="82" y1="10" x2="82" y2="38" class="db-sym-edge"/>`),
+].join('');
 const esc=(v:unknown)=>String(v??'NULL').replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const table=(title:string,cols:string[],rows:unknown[][],active=-1)=>`<div><strong class="db-table-title">${title}</strong><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r,i)=>`<tr class="${i===active?'db-active':''}">${r.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 const node=(name:string,detail:string,active=false)=>`<div class="db-node ${active?'db-active':''}"><b>${name}</b><span>${detail}</span></div>`;
@@ -9,6 +27,7 @@ export function dbmsFrame(kind:string,step:number,option='left'):{html:string;ca
   return {html:`<div class="db-two"><div>${table('Table scan · '+scanned+' / 8 rows checked',['row','employee id'],ids.map((id,i)=>[i+1,id]),scanned-1)}</div><div><strong class="db-table-title">Indexed lookup · employee_id = 42</strong><div class="db-flow">${node('Index root','42 selects this leaf',phase===0)}</div><div class="db-flow">${node('Index leaf','42 → row 8',phase===1)}</div><div class="db-flow">${node('Table row 8','employee 42 found',phase>=2)}</div></div></div>`,caption:phase<2?'Both seek the same row. The scan tests rows in storage order; the index follows a search path.':'The indexed lookup has found row 8 while the scan continues. This illustrative layout shows less work, not measured time: index pages and row fetches also cost I/O.'};
  }
  if(kind==='db-er')return {html:`<div class="db-flow">${node('Departments','PK dept_id')}<span>1 to 0..many</span>${node('Employees','PK id · FK dept_id')}</div><div class="db-flow">${node('Students','PK student_id')}<span>1 to many</span>${node('Enrollment','PK (student_id, course_id)')}<span>many to 1</span>${node('Courses','PK course_id')}</div>`,caption:'Foreign keys sit on the many side. Enrollment turns a many-to-many relationship into two one-to-many relationships.'};
+ if(kind==='db-er-notation')return {html:`<div class="db-notation"><div class="db-notation-group"><div class="db-notation-heading">Chen notation</div><div class="db-notation-grid db-notation-chen">${chenSymbols()}</div></div><div class="db-notation-group"><div class="db-notation-heading">Crow's-foot line ends</div><div class="db-notation-grid db-notation-crow">${crowsFootSymbols()}</div></div></div>`,caption:'Read Chen shapes by outline style (single, double, dashed) and Crow\u2019s-foot line ends from inside out: optionality first (circle or bar), then multiplicity (bar or foot).'};
  if(kind==='db-join'){
   const k=['inner','left','right','full'].includes(option)?option:'left',c=examples.cases[k as 'left'];
   const input=step%6, employee=input<5?input+1:null, dept=[10,10,null,20,10,30][input];

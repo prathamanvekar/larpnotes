@@ -14,7 +14,7 @@ test('DBMS topics and complete query results exist in both independent editions'
 });
 test('DBMS navigation, indexes, search, joins and reduced-motion playback work',async({page})=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('/');await page.getByRole('link',{name:'Open DBMS notes'}).click();
- await expect(page).toHaveURL(/database-management-systems\/$/);await expect(page.locator('[data-chapter]')).toHaveCount(9);await expect(page.locator('[data-db-figure]')).toHaveCount(8);
+ await expect(page).toHaveURL(/database-management-systems\/$/);await expect(page.locator('[data-chapter]')).toHaveCount(9);await expect(page.locator('[data-db-figure]')).toHaveCount(9);
  const broken=await page.locator('main a[href^="#"],.contents a[href^="#"]').evaluateAll(a=>a.map(n=>n.getAttribute('href')!).filter(h=>!document.getElementById(h.slice(1))));expect(broken).toEqual([]);
  await page.getByRole('button',{name:'Search notes'}).click();await page.getByRole('searchbox').fill('BCNF');await expect(page.locator('[data-search-results] a').first()).toBeVisible();await page.keyboard.press('Escape');
  const root=page.locator('[data-db-figure="db-join"]');await root.scrollIntoViewIfNeeded();await root.locator('select').selectOption('full');await expect(root.locator('[data-db-body]')).toContainText('Support');await root.getByRole('button',{name:/^Reset/}).click();await expect(root).toHaveAttribute('data-step','0');await expect(root.locator('select')).toHaveValue('full');expect(errors).toEqual([]);
@@ -25,7 +25,7 @@ test('DBMS fits narrow screens, both themes and accessibility checks',async({pag
  await page.goto('/database-management-systems/');for(const mode of ['light','dark']){await page.evaluate(t=>document.documentElement.dataset.theme=t,mode);for(const width of [1440,390,320]){await page.setViewportSize({width,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}expect((await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze()).violations).toEqual([]);}
 });
 test('DBMS is readable without JavaScript',async({browser})=>{
- const c=await browser.newContext({javaScriptEnabled:false});const p=await c.newPage();await p.goto('/database-management-systems/');await expect(p.locator('[data-chapter]')).toHaveCount(9);await expect(p.locator('[data-db-figure]')).toHaveCount(8);await expect(p.getByRole('heading',{name:'Third Normal Form (3NF)',exact:true})).toHaveCount(1);await c.close();
+ const c=await browser.newContext({javaScriptEnabled:false});const p=await c.newPage();await p.goto('/database-management-systems/');await expect(p.locator('[data-chapter]')).toHaveCount(9);await expect(p.locator('[data-db-figure]')).toHaveCount(9);await expect(p.getByRole('heading',{name:'Third Normal Form (3NF)',exact:true})).toHaveCount(1);await c.close();
 });
 test('DBMS timelines advance only while visible and reset to the start',async({page})=>{
  await page.emulateMedia({reducedMotion:'no-preference'});await page.clock.install();await page.goto('/database-management-systems/');

@@ -1,25 +1,25 @@
 # Transactions, concurrency and recovery
 
 ## Transactions and bank transfers
-A **transaction** is a unit of work that should complete or be undone as a unit. Transferring 20 from account A to B requires both a debit and a credit. Application logic must still verify funds and handle failures; transactions do not make incorrect business logic correct.
+A **transaction** groups database operations into a single all-or-nothing unit of work: `COMMIT` makes its changes permanent, and `ROLLBACK` undoes them. In a transfer of 20 from A (80) to B (40), debiting A and crediting B leaves 60 in each on commit, or restores 80 and 40 on rollback. Either way, the total of 120 holds (application logic still checks sufficient balance and errors). **ACID** stands for the four guarantees below.
 
 ## Atomicity
-**Atomicity** means all transaction effects occur or none remain. Failure between debit and credit must not leave a permanent half-transfer. Rollback and recovery support this property.
+**Atomicity** ensures that either every operation in a transaction succeeds or none of its effects persist, preventing a half-finished transfer if a failure strikes between debit and credit. Rollback and crash recovery enforce this.
 
 ## Consistency
-**Consistency** means a valid transaction preserves correctness rules, such as nonnegative balances and conservation of the transferred amount. The DBMS enforces declared constraints; application logic must enforce other rules. This differs from CAP's replica consistency.
+**Consistency** ensures that a valid transaction moves the database from one valid state to another, preserving rules like nonnegative balances and total-money conservation. The DBMS enforces declared constraints while application code enforces domain rules. (Do not confuse ACID consistency with CAP's replica consistency.)
 
 ## Isolation
-**Isolation** controls concurrent transactions' observations and interference. A transfer should not expose its unfinished debit/credit as committed data. Precise guarantees depend on the isolation level and mechanism.
+**Isolation** controls what concurrent transactions can see of one another's in-flight work. Under `Read Committed`, another transaction cannot observe an uncommitted debit on A, though two separate reads in that transaction can still see different committed states if the transfer commits between them.
 
 ## Durability
-**Durability** means a successfully committed change survives failures covered by the system's durability contract. Logging and persistent storage support it. It does not replace backups or make an uncommitted change permanent.
+**Durability** guarantees that once a commit succeeds, its changes survive crashes covered by the engine's durability contract via logging and persistent storage. It neither protects uncommitted work nor replaces offline backups.
 
 ## Transaction states
-A transaction is **active** while executing, **partially committed** after its final statement but before commit is secured, and then **committed**. An error can make it **failed**; undo leads to **aborted**, after which it terminates or restarts as a new attempt. These are textbook states, not necessarily literal client status names.
+In the textbook lifecycle, a transaction starts **active** while executing, enters **partially committed** after its final statement (before durability is flushed), and finishes **committed**. If an error interrupts execution, it enters **failed**, rolls back to **aborted**, and then either terminates or retries as a new transaction. (Real client libraries expose simpler status names.)
 
 ## COMMIT, ROLLBACK, SAVEPOINT and autocommit
-COMMIT accepts work; ROLLBACK abandons it. SAVEPOINT permits partial rollback without discarding earlier valid work. PostgreSQL normally commits successful statements individually outside an explicit transaction: **autocommit**. Client-library settings can change how transactions begin.
+`COMMIT` finalizes a transaction, `ROLLBACK` cancels all of it, and `SAVEPOINT` rolls back only part of it while keeping earlier work intact. Outside an explicit `BEGIN` block, PostgreSQL runs in **autocommit** mode, committing each successful statement on its own (client drivers can override this default).
 
 ```sql
 BEGIN;
@@ -30,32 +30,32 @@ COMMIT;
 ```
 
 ## Serial and concurrent schedules
-A **schedule** orders operations while respecting each transaction's own order. A **serial schedule** completes one transaction before another starts. A **concurrent schedule** interleaves work. **Serializability** asks whether concurrent behavior is equivalent to some serial execution, without requiring actual non-overlap.
+A **schedule** interleaves operations from multiple transactions while keeping each transaction's internal order intact. A **serial schedule** runs one transaction completely before starting the next, whereas a **concurrent schedule** overlaps them. **Serializability** asks whether a concurrent schedule produces the same outcome as *some* serial order.
 
 ## Conflict serializability and precedence graphs
-Operations conflict when they belong to different transactions, access the same item and at least one writes (`RW`, `WR` or `WW`; two reads `RR` never conflict). For every conflict ordered Ti before Tj, draw Ti → Tj. A schedule is **conflict-serializable** exactly when this precedence graph is acyclic; a topological order supplies an equivalent serial order.
+Two operations **conflict** if they belong to different transactions, touch the same item, and at least one is a write (`RW`, `WR`, or `WW`; two reads `RR` never conflict). Draw a directed edge `Ti → Tj` whenever an operation of `Ti` conflicts with and precedes one of `Tj`. A schedule is **conflict-serializable** if and only if this **precedence graph** is acyclic, and any topological order of the graph gives an equivalent serial order.
 
-Example: r1(A), w1(A), r2(A), w2(A), r2(B), w2(B). Conflicts on A produce T1 → T2, with no reverse edge, so it is equivalent to T1 then T2. Adding a conflicting T2-before-T1 access on B would create a cycle.
+For example, in `r1(A), w1(A), r2(A), w2(A), r2(B), w2(B)`, every conflict on `A` points `T1 → T2` with no reverse edge, making it equivalent to `T1` followed by `T2`. Adding a conflicting `T2`-before-`T1` access on `B` would create a cycle and break conflict serializability.
 
 Conflicts on A go from T1 to T2, giving the graph T1 → T2. No reverse edge exists, so the graph is acyclic and the schedule is conflict-serializable.
 
 ## View serializability
-**View serializability** preserves which initial values are read, which transaction supplies each read, and the final writer of each item relative to a serial schedule. Every conflict-serializable schedule is view-serializable, while the converse is false: blind-write schedules can be view-serializable without being conflict-serializable. No complex checking algorithm is needed here.
+**View serializability** checks equivalence to a serial schedule under three rules: matching initial reads, matching read-from sources, and the same final write per item. Every conflict-serializable schedule is view-serializable, while the reverse fails because **blind writes** (writing without reading first) can make a schedule view-serializable even when its precedence graph has a cycle.
 
 ## Recoverable and cascadeless schedules
-A **recoverable schedule** permits a reader to commit only after transactions whose writes it read have committed. It can still read uncommitted data. A **cascadeless schedule** reads only committed writes, preventing a failed writer from forcing readers to abort. **Cascading rollback** is that chain of dependent aborts. Serializability and recoverability are separate guarantees.
+A **recoverable schedule** lets a transaction commit only after every transaction whose writes it read has already committed (preventing committed data from depending on aborted writes). A stronger **cascadeless schedule** allows reading *only committed writes*, preventing **cascading rollbacks** where one abort forces a chain of dependent readers to abort too. Note that serializability and recoverability are separate properties.
 
 ## Lost updates
-T1 and T2 read balance 100. T1 subtracts 10 and writes 90; T2 adds 20 using its old read and writes 120. T1's update disappears; the correct combined balance was 110. Prevent this read-modify-write error with atomic relative updates (`UPDATE ... SET balance = balance - 10 WHERE id = 1 AND balance >= 10`), pessimistic row locking (`SELECT ... FOR UPDATE`), or optimistic version checks (`WHERE id = 1 AND version = :expected`, verifying one row updated).
+Suppose `T1` and `T2` both read balance `100`: `T1` subtracts `10` and writes `90`, then `T2` adds `20` to its stale `100` and writes `120`, silently erasing `T1`'s update (the true balance should be `110`). Prevent lost updates with atomic relative updates (`UPDATE ... SET balance = balance - 10 WHERE id = 1 AND balance >= 10`), pessimistic row locks (`SELECT ... FOR UPDATE`), or optimistic version checks (`WHERE id = 1 AND version = :expected`, verifying one row changed).
 
 ## Dirty reads
-T1 writes 90 without committing. T2 reads 90. T1 rolls back to 100, so T2 used a value that never committed. This differs from reading an old committed snapshot.
+`T1` writes `90` without committing, `T2` reads `90`, and then `T1` rolls back to `100`. `T2` acted on a value that never existed in committed history.
 
 ## Non-repeatable reads
-T1 reads a salary as 80. T2 updates that row to 90 and commits. T1 rereads it and sees 90: a previously read row changed between reads.
+`T1` reads a salary of `80`, `T2` updates it to `90` and commits, and `T1` rereads the same row and sees `90`: an already-read row changed mid-transaction.
 
 ## Phantom reads
-T1 queries salaries >= 80. T2 inserts a qualifying employee and commits. Repeating the predicate in T1 returns an additional row. A phantom changes the qualifying set rather than just a value in an already returned row.
+`T1` queries `salary >= 80`, `T2` inserts a new qualifying employee and commits, and repeating the same query in `T1` returns an extra row. Unlike a non-repeatable read, the *set of matching rows* changed rather than an existing row's value.
 
 Lost update: T1 reads 100; T2 reads 100; T1 writes 90; T2 writes 120. Dirty read: T1 writes 90; T2 reads 90; T1 aborts. Non-repeatable read: T1 reads 80; T2 commits 90; T1 reads 90. Phantom: T1 counts qualifying rows; T2 inserts a qualifying row and commits; T1 sees another row.
 
@@ -69,30 +69,35 @@ These are SQL-standard minimum protections. Possible does not require an engine 
 | Repeatable Read | Prevented | Prevented | Possible |
 | Serializable | Prevented | Prevented | Prevented |
 
-**Read Uncommitted** offers the weakest standard promises; PostgreSQL maps it to Read Committed. **Read Committed** (PostgreSQL's default) reads committed data, though successive statements can use different snapshots. **Repeatable Read** strengthens read stability. MySQL InnoDB defaults to Repeatable Read, using MVCC snapshots for consistent reads and gap/next-key locks for locking reads to prevent phantoms. PostgreSQL implements Repeatable Read as Snapshot Isolation, which prevents phantoms but still permits **write skew** (for example, two transactions both checking `on_call >= 2` and each stepping down). SQL-92's anomaly table misses phenomena such as write skew, which is why real engines differ. **Serializable** permits only outcomes consistent with some serial execution; PostgreSQL uses **SSI (Serializable Snapshot Isolation)**, aborting conflicting work (SQLSTATE `40001`) so the application must retry. Stronger isolation costs waiting, validation or retries, not simply a fixed reduction in connection count.
+Each level defines minimum SQL-standard protections (real engines may be stricter than required):
+
+- **Read Uncommitted:** weakest level (PostgreSQL promotes it to Read Committed).
+- **Read Committed (PostgreSQL default):** reads only committed data, though successive statements can see fresh snapshots.
+- **Repeatable Read (MySQL InnoDB default):** gives stable reads inside a transaction. InnoDB pairs MVCC snapshots with gap/next-key locks on locking reads to stop phantoms. PostgreSQL uses **Snapshot Isolation**, which prevents phantoms too but still allows **write skew** (for instance, two doctors both checking `on_call >= 2` and stepping down concurrently). SQL-92's table misses anomalies like write skew, which is why engine behavior matters.
+- **Serializable:** guarantees outcomes match some serial execution. PostgreSQL implements it via **SSI (Serializable Snapshot Isolation)**, aborting conflicting transactions with SQLSTATE `40001` so applications retry them. Stronger isolation trades extra waits, validation, or retries for cleaner correctness.
 
 ## Shared and exclusive locks
-A textbook **shared lock (S)** allows reading while excluding conflicting writers. An **exclusive lock (X)** excludes other S and X locks on the item. S/S is compatible; S/X, X/S and X/X are incompatible. Real engines have more modes; MVCC reads need not take this simple kind of read lock.
+In the classic two-mode model, a **shared lock (S)** allows concurrent reads while blocking writers, and an **exclusive lock (X)** blocks all other `S` and `X` locks on that item (`S/S` is compatible; `S/X`, `X/S`, and `X/X` conflict). Real engines add more granular modes, and MVCC reads often avoid `S` locks altogether.
 
 ## Two-Phase Locking
-**2PL** has a growing phase acquiring locks and a shrinking phase releasing them; no new lock is acquired after releasing one. Under standard locking assumptions, basic 2PL guarantees conflict serializability, **but not cascadelessness or deadlock freedom**. Two phases do not mean locking a table twice.
+**Two-Phase Locking (2PL)** splits lock handling into a **growing phase** (acquiring locks) followed by a **shrinking phase** (releasing locks): once a transaction releases its first lock, it may never acquire another. Basic 2PL guarantees conflict serializability, **but neither cascadelessness nor deadlock freedom**.
 
 ## Strict Two-Phase Locking
-**Strict 2PL** holds exclusive locks until commit/abort, preventing reads or overwrites of uncommitted writes and guaranteeing both conflict serializability and cascadeless/strict schedules (though deadlocks remain possible). **Rigorous 2PL** (strong strict 2PL) holds both shared and exclusive locks until the end, additionally ensuring commit order matches serialization order. State the convention you use.
+**Strict 2PL** holds every exclusive (`X`) lock until commit or abort, preventing dirty reads and overwrites while guaranteeing both conflict serializability and cascadeless, strict schedules (deadlocks can still happen). **Rigorous 2PL** holds *both* `S` and `X` locks until commit or abort, which also forces commit order to match serialization order.
 
 ## Deadlocks and resolution
-A **deadlock** can occur when T1 owns A and waits for B while T2 owns B and waits for A. Classic strategies include **detection and recovery** (finding a wait-for graph cycle and aborting the lowest-cost victim, watching for starvation), **prevention** (consistent lock ordering, or timestamp schemes such as **Wait-Die** and **Wound-Wait**), and **lock timeouts** (a heuristic that alone does not prove deadlock). The application must retry aborted transactions safely.
+A **deadlock** occurs when `T1` holds `A` waiting for `B` while `T2` holds `B` waiting for `A`. Engines handle deadlocks with **detection and recovery** (finding a wait-for cycle and aborting the lowest-cost victim, guarding against repeated starvation), **prevention** (consistent lock order, or timestamp schemes like **Wait-Die** and **Wound-Wait**), or **lock timeouts** (a practical heuristic that cannot prove a true deadlock). Applications should always retry aborted transactions safely.
 
 ## Optimistic vs pessimistic concurrency control
-**Pessimistic control** coordinates conflicts before proceeding, commonly through locks. **Optimistic control** allows work and validates it at update/commit, retrying conflicts. Optimism helps when conflicts are rare, but retries can become costly under contention. Isolation is a guarantee; these are mechanisms.
+**Pessimistic control** assumes conflicts are likely and blocks competing work up front using locks. **Optimistic control** lets transactions proceed without locks, validates at commit time, and retries if a conflict occurred. Optimism wins when contention is low, while frequent retries make it costly under heavy write contention. (Remember: isolation levels define *what* is guaranteed; locking and optimism are *how* engines achieve it.)
 
 ## MVCC
-**Multi-Version Concurrency Control** retains versions so readers can use an appropriate committed snapshot while writers create new versions. It reduces some read/write blocking. It does not mean writers never conflict, locks disappear, or every snapshot is serializable. Old versions require cleanup (PostgreSQL runs `VACUUM` to reclaim dead tuples and prevent transaction-ID wraparound; MySQL InnoDB purges obsolete undo-log versions); snapshot rules still depend on the isolation level.
+**Multi-Version Concurrency Control (MVCC)** keeps older row versions so readers see a consistent committed snapshot while writers create new versions, sharply reducing read-write blocking. Write-write conflicts and some locks still apply, and snapshots are not automatically serializable on their own. Engines reclaim obsolete versions in the background (PostgreSQL runs `VACUUM` to clean dead tuples and prevent XID wraparound; MySQL InnoDB purges old undo logs).
 
 ## Recovery and Write-Ahead Logging
-**Recovery** restores valid durable state after failure. **WAL** requires relevant log records to become persistent before corresponding changed data pages. Commit acknowledgement must satisfy the configured log-durability contract; changing durability settings can weaken guarantees.
+**Write-Ahead Logging (WAL)** requires the engine to flush log records durably to disk *before* writing modified data pages, ensuring crash recovery can always restore committed state (weakening durability settings weakens this guarantee).
 
 ## Undo, redo and checkpoints
-**Undo** removes uncommitted effects; **redo** reapplies logged changes when data pages lag durable records. Classic **ARIES** recovery pairs **steal** (dirty uncommitted pages may flush to disk, requiring undo) and **no-force** (avoiding flushing every modified page at commit, requiring redo) across three phases: **Analysis, Redo and Undo**. These are conceptual actions: PostgreSQL uses version visibility and WAL redo rather than a generic in-place undo log. A **checkpoint** (often **fuzzy**, running alongside active work) records progress and bounds recovery work. It is neither a backup nor proof that every active transaction committed.
+**Undo** rolls back uncommitted changes, while **redo** replays committed changes missing from data pages. Classic **ARIES** recovery pairs **steal** (letting dirty uncommitted pages hit disk, so undo is needed) with **no-force** (skipping flushing every dirty page at commit, so redo is needed) across three phases: **Analysis, Redo, and Undo**. (PostgreSQL relies on MVCC tuple visibility and WAL redo rather than a traditional undo log.) A **checkpoint** (often **fuzzy**, running alongside active traffic) bounds how far back recovery must scan, though it is neither a backup nor proof that active transactions committed.
 
 Sources: [Isolation](https://www.postgresql.org/docs/15/transaction-iso.html), [Locks and deadlocks](https://www.postgresql.org/docs/15/explicit-locking.html), [WAL](https://www.postgresql.org/docs/15/wal-intro.html), [Concurrency and recovery](https://codex.cs.yale.edu/avi/db-book/slides-dir/index.html).

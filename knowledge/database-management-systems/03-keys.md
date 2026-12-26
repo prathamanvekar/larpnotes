@@ -1,7 +1,7 @@
 # Keys and constraints
 
 ## Consistent sample tables
-Queries reuse these small tables. Amounts are integer teaching units, not a payroll model. NULL means missing/unknown, not the string "NULL". Cara deliberately has no department; Support deliberately has no employee.
+All queries in this module share these two small tables, using simple integer amounts rather than a full payroll schema. `NULL` always means missing or unknown (never the text `"NULL"`). Notice that Cara has no department and Support has no employees, which makes outer-join and `NULL` edge cases visible right away.
 
 **Departments**
 
@@ -21,7 +21,7 @@ Queries reuse these small tables. Amounts are integer teaching units, not a payr
 | 4 | Dev | 20 | 80 | NULL |
 | 5 | Esha | 10 | 80 | 1 |
 
-The following PostgreSQL setup is complete. Recreate it before an independent example that changes data.
+This PostgreSQL script creates both tables with sample data; rerun it before any standalone example that modifies rows.
 
 ```sql
 CREATE TABLE Departments (
@@ -46,33 +46,41 @@ INSERT INTO Employees VALUES
 ```
 
 ## Super key
-A **super key** is any attribute set that uniquely identifies a row under the intended data rules. If id is unique, {id} and {id, name} are both super keys. Uniqueness in today's small sample is insufficient: it must hold for every valid instance.
+A **super key** is any set of columns that uniquely identifies every row under the table's business rules (not just in one small sample). If `id` is unique, both `{id}` and `{id, name}` are super keys.
 
 ## Candidate key
-A **candidate key** is a minimal super key: removing any attribute destroys the guarantee. Here *minimal* means no redundant attribute, not necessarily the fewest columns overall: a 1-column key and a 2-column key can both be candidate keys. If id and mandatory unique email each identify an employee, each is a candidate key. Our email is UNIQUE and NOT NULL for that reason.
+A **candidate key** is a *minimal* super key: removing any column breaks uniqueness. Here *minimal* means no redundant columns, not fewest columns overall, so a 1-column key and a 2-column key can both be candidate keys. Because both `id` and mandatory unique `email` identify an employee in our schema, both are candidate keys (which is why `email` is `UNIQUE NOT NULL`).
 
 ## Primary and alternate keys
-The **primary key** is the candidate key chosen as the principal identifier. Other candidate keys are **alternate keys**. Choosing id does not stop email being a candidate key. One primary key constraint can contain several columns.
+The **primary key** is the candidate key you choose as the table's main identifier; every other candidate key becomes an **alternate key**. Picking `id` does not stop `email` from remaining a candidate key, and a primary key can span multiple columns.
 
 ## Composite keys
-A **composite key** contains several attributes. Enrollment(student_id, course_id) needs the pair when neither column alone identifies an enrollment. A composite super key containing unnecessary columns is not a candidate key.
+A **composite key** combines multiple columns when no single column identifies a row on its own, as in `Enrollment(student_id, course_id)`. A composite super key that includes extra, unneeded columns is not a candidate key.
 
 ## Natural vs surrogate keys
-A **natural key** has domain meaning, such as an officially unique employee code. A **surrogate key** is introduced as an identifier, such as a generated integer. Surrogates can provide stable references but do not remove the need to enforce business uniqueness separately.
+A **natural key** comes from the domain itself (such as an employee badge code), whereas a **surrogate key** is an artificial identifier generated purely for the database (such as an auto-incremented integer). Surrogate keys keep references stable when business fields change, though you still need `UNIQUE` constraints for true business uniqueness.
 
 ## Foreign keys
-A **foreign key** requires a referencing value to match a `PRIMARY KEY` or `UNIQUE` key in another or the same table (a self-referencing foreign key, such as `manager_id` referencing `Employees.id`). Employees.dept_id references Departments.dept_id. Repeated department IDs in Employees are expected: foreign keys need not be unique. A nullable foreign key can mean no department.
+A **foreign key** forces each non-null referencing value to match an existing `PRIMARY KEY` or `UNIQUE` key in another table or the same table (a self-referencing key, like `Employees.manager_id` pointing to `Employees.id`). Foreign keys do not need to be unique (many employees can share a department) and may be `NULL` when the relationship is optional.
 
 ## PRIMARY KEY vs UNIQUE
-PRIMARY KEY enforces uniqueness and non-nullness. A table has one primary key but can have several UNIQUE constraints. Standard SQL, PostgreSQL and MySQL (InnoDB) allow multiple NULLs in an ordinary UNIQUE column (PostgreSQL 15+ adds `UNIQUE NULLS NOT DISTINCT` to forbid them). SQL Server historically allows only one NULL in a standard UNIQUE constraint. UNIQUE alone on nullable email would not provide the mandatory identifier assumed above.
+A table can have only one **`PRIMARY KEY`** (unique and `NOT NULL`), but any number of **`UNIQUE`** constraints. In standard SQL, PostgreSQL, and MySQL InnoDB, an ordinary `UNIQUE` column allows multiple `NULL` values (PostgreSQL 15+ adds `UNIQUE NULLS NOT DISTINCT` to forbid them), whereas SQL Server historically allows only one `NULL`. That is why `UNIQUE` alone on a nullable `email` would not guarantee a mandatory identifier.
 
 ## Domain, entity and referential integrity
-**Domain integrity** restricts values to types and permitted ranges. **Entity integrity** makes primary keys unique and non-null. **Referential integrity** keeps references valid. They address different problems and complement transaction logic.
+Databases enforce three foundational integrity rules alongside application logic: **domain integrity** keeps column values within valid types and ranges, **entity integrity** keeps primary keys unique and non-null, and **referential integrity** keeps foreign-key links pointing to real rows.
 
 ## NOT NULL, CHECK and DEFAULT
-NOT NULL rejects missing values. CHECK validates a condition, such as salary >= 0. In PostgreSQL, CHECK evaluating to unknown because of NULL is not a violation, so NOT NULL may also be needed. DEFAULT supplies a value when omitted or requested with DEFAULT; it does not replace an explicit NULL.
+`NOT NULL` forbids missing values, while `CHECK` validates a rule such as `salary >= 0`. Watch out for a classic PostgreSQL trap: `CHECK` allows `NULL` because an `UNKNOWN` predicate is not rejected, so pair it with `NOT NULL` when values are required. `DEFAULT` supplies a fallback only when a column is omitted or given `DEFAULT` explicitly; passing `NULL` still stores `NULL`.
 
 ## CASCADE, SET NULL and RESTRICT
-On referenced-row deletion, **CASCADE** deletes corresponding referencing rows; **SET NULL** clears nullable foreign keys; **SET DEFAULT** assigns the column's default value (which must still satisfy the reference); **RESTRICT** rejects deletion immediately while references remain. In PostgreSQL, the default **NO ACTION** also rejects deletion, but unlike RESTRICT it can be deferred until statement or transaction end so another action may clear the reference first. Choose based on ownership and retention rules. Deleting a department should not casually delete employees. Similar actions can apply to key updates.
+When a referenced parent row is deleted (or its key updated), referential actions decide what happens to child rows:
+
+- **`CASCADE`:** deletes (or updates) the dependent child rows automatically.
+- **`SET NULL`:** clears nullable foreign-key columns in the child rows.
+- **`SET DEFAULT`:** assigns the column's default value (which must itself reference a valid parent).
+- **`RESTRICT`:** rejects the deletion immediately while any child row still references it.
+- **`NO ACTION` (PostgreSQL default):** also rejects lingering references, but unlike `RESTRICT` it can be deferred until statement or transaction end so another action can clear the reference first.
+
+Choose these actions from real ownership rules: deleting a department should rarely wipe out its employees automatically.
 
 Sources: [Constraints and referential actions](https://www.postgresql.org/docs/15/ddl-constraints.html), [Relational keys](https://codex.cs.yale.edu/avi/db-book/slides-dir/index.html).

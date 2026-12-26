@@ -1,12 +1,12 @@
 # Linked lists
 
 ## Singly, doubly and circular lists
-A **singly linked list** stores a value and next reference per node. A **doubly linked list** also stores prev, supporting backward traversal and O(1) removal when the node is known. A **circular list** links its last node back to the first. Traversal must stop after returning to its starting node, not only at None.
+A **singly linked list** stores a value and `next` pointer per node, while a **doubly linked list** adds `prev` for backward walks and $O(1)$ removal given the node itself. A **circular list** points its tail back to the head, so traversals must stop upon returning to the start rather than only at `None`.
 
-Locating an index or value takes O(n). Inserting after a known node takes O(1). Removing a singly linked node normally requires its predecessor; finding it can take O(n). Maintaining a tail permits O(1) append. Unlike a Python list, linked nodes do not support O(1) indexed access and carry reference overhead.
+Unlike Python lists, linked lists lack $O(1)$ random indexing and carry per-node pointer overhead. Lookup takes $O(n)$, inserting after a known node takes $O(1)$, appending takes $O(1)$ with a tail pointer, and deleting a singly linked node usually requires finding its predecessor in $O(n)$.
 
 ## Reversal and pointer reassignment
-Save the next reference before overwriting it. Then link the current node to the reversed prefix. Each iteration preserves all remaining nodes. Time is O(n), auxiliary space O(1).
+To reverse a list in $O(n)$ time and $O(1)$ space, save `current.next` before redirecting it to `previous`, keeping every remaining node reachable after each iteration.
 
 ```python
 class Node:
@@ -43,7 +43,7 @@ assert head.value == 3 and head.next.next.value == 1
 
 
 ## Merging sorted lists
-Keep a dummy head and output tail. Repeatedly attach the smaller current node, then advance that input and the tail. Finally attach the remaining suffix. Reusing nodes takes O(n+m) time and O(1) extra space. This mutates input links, so do not use it when the caller requires unchanged independent lists.
+Use a dummy head and `tail` pointer to attach the smaller current node from either list in $O(n + m)$ time and $O(1)$ extra space, then link whichever suffix remains. Because this reuses existing nodes, it mutates the input lists.
 
 ```python
 def merge_lists(a, b):
@@ -61,9 +61,9 @@ assert merge_lists(Node(1, Node(3)), Node(2)).next.value == 2
 ```
 
 ## Middle node and Floyd cycle detection
-Move slow one link and fast two links. On an acyclic list, slow reaches the middle when fast reaches the end. With an even length, the usual loop returns the second middle.
+Advancing `slow` by one step and `fast` by two steps lands `slow` at the middle of an acyclic list once `fast` reaches the end (returning the second middle for even lengths).
 
-**Floyd's algorithm** detects a cycle when these references meet. Inside a cycle, their relative position advances one step each iteration. A meeting therefore occurs within one cycle length. Reset one reference to head and move both one step; their next meeting is the cycle entry: if the entry lies distance $a$ from head, the meeting lies $b$ past entry, and the cycle has length $C$, then $2(a + b) = a + b + kC$ yields $a = kC - b$, so advancing $a$ steps from both points meets at entry. Time is O(n), auxiliary space O(1). Compare node identity, not equal values. Combining a **doubly linked list** with a hash map (key → node) also implements an **LRU cache** with $O(1)$ `get` and `put`.
+If a cycle exists, **Floyd's algorithm** guarantees the pointers meet inside it within one cycle length because `fast` closes the gap by one node per iteration. To locate the cycle entry in $O(n)$ time and $O(1)$ space, reset one pointer to `head` and walk both one step at a time until they meet again. If the entry sits distance $a$ from `head`, the meeting sits $b$ past entry, and the cycle length is $C$, then $2(a + b) = a + b + kC$ rearranges to $a = kC - b$, so both pointers arrive at the entry together. Always compare node identity (`is`), never node values. Pairing a **doubly linked list** with a hash map (`key → node`) also builds an **LRU cache** with $O(1)$ `get` and `put`.
 
 ```python
 def cycle_entry(head):
