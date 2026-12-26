@@ -81,6 +81,15 @@ When a referenced parent row is deleted (or its key updated), referential action
 - **`RESTRICT`:** rejects the deletion immediately while any child row still references it.
 - **`NO ACTION` (PostgreSQL default):** also rejects lingering references, but unlike `RESTRICT` it can be deferred until statement or transaction end so another action can clear the reference first.
 
+```sql
+-- Syntax snippets (ON UPDATE accepts the same actions)
+dept_id integer REFERENCES Departments(dept_id) ON DELETE CASCADE
+dept_id integer REFERENCES Departments(dept_id) ON DELETE SET NULL
+dept_id integer DEFAULT 0 REFERENCES Departments(dept_id) ON DELETE SET DEFAULT
+dept_id integer REFERENCES Departments(dept_id) ON DELETE RESTRICT
+dept_id integer REFERENCES Departments(dept_id) ON DELETE NO ACTION
+```
+
 Choose these actions from real ownership rules: deleting a department should rarely wipe out its employees automatically.
 
 Sources: [Constraints and referential actions](https://www.postgresql.org/docs/15/ddl-constraints.html), [Relational keys](https://codex.cs.yale.edu/avi/db-book/slides-dir/index.html).

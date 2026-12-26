@@ -23,7 +23,7 @@ for(const folder of ['knowledge/database-management-systems','src/content/dbms']
  const md=await readFile(`${folder}/${file}`,'utf8');
  for(const m of md.matchAll(/```sql\r?\n([\s\S]*?)```/g)){
   let sql=m[1];
-  if(sql.includes('CREATE TABLE Departments'))continue;
+  if(sql.includes('CREATE TABLE Departments')||sql.trimStart().startsWith('-- Syntax snippets'))continue;
   // Preserve SAVEPOINT semantics but keep the verifier's enclosing transaction.
   sql=sql.replace(/^BEGIN;\s*$/gm,'').replace(/^(?:COMMIT|ROLLBACK);\s*$/gm,'');
   await run(sql);snippets++;
