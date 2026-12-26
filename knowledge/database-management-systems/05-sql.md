@@ -1,7 +1,13 @@
 # SQL queries and interview patterns
 
 ## SQL command families
-**SQL** groups its statements into a few standard families (teaching categories rather than rigid engine boundaries): **DDL** defines structure (`CREATE`, `ALTER`, `DROP`), **DML** modifies rows (`INSERT`, `UPDATE`, `DELETE`), **DQL** queries data (`SELECT`, often grouped under DML), **DCL** manages privileges (`GRANT`, `REVOKE`), and **TCL** controls transactions (`COMMIT`, `ROLLBACK`, `SAVEPOINT`).
+**SQL** groups its statements into five standard families (teaching categories rather than rigid engine boundaries):
+
+- **DDL (Data Definition Language):** defines structure (`CREATE`, `ALTER`, `DROP`).
+- **DML (Data Manipulation Language):** modifies rows (`INSERT`, `UPDATE`, `DELETE`).
+- **DQL (Data Query Language):** queries data (`SELECT`, often grouped under DML).
+- **DCL (Data Control Language):** manages privileges (`GRANT`, `REVOKE`).
+- **TCL (Transaction Control Language):** controls transactions (`COMMIT`, `ROLLBACK`, `SAVEPOINT`).
 
 ## CREATE, ALTER and DROP
 `CREATE` creates a database object, `ALTER` modifies its definition, and `DROP` removes it entirely. The setup chapter shows `CREATE TABLE`; this scratch example leaves the sample tables untouched:
