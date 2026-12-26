@@ -64,7 +64,7 @@ A **natural key** comes from the domain itself (such as an employee badge code),
 A **foreign key** forces each non-null referencing value to match an existing `PRIMARY KEY` or `UNIQUE` key in another table or the same table (a self-referencing key, like `Employees.manager_id` pointing to `Employees.id`). Foreign keys do not need to be unique (many employees can share a department) and may be `NULL` when the relationship is optional.
 
 ## PRIMARY KEY vs UNIQUE
-A table can have only one **`PRIMARY KEY`** (unique and `NOT NULL`), but any number of **`UNIQUE`** constraints. In standard SQL, PostgreSQL, and MySQL InnoDB, an ordinary `UNIQUE` column allows multiple `NULL` values (PostgreSQL 15+ adds `UNIQUE NULLS NOT DISTINCT` to forbid them), whereas SQL Server historically allows only one `NULL`. That is why `UNIQUE` alone on a nullable `email` would not guarantee a mandatory identifier.
+A table can have only one **`PRIMARY KEY`** (unique and `NOT NULL`), but any number of **`UNIQUE`** constraints. In standard SQL, PostgreSQL, and MySQL InnoDB, an ordinary `UNIQUE` column allows multiple `NULL` values (PostgreSQL 15+ adds `UNIQUE NULLS NOT DISTINCT` to forbid them), whereas SQL Server historically allows only one `NULL`, because a second `NULL` would be counted as a duplicate and hence not `UNIQUE`. That is why `UNIQUE` alone on a nullable `email` would not guarantee a mandatory identifier.
 
 ## Domain, entity and referential integrity
 Databases enforce three foundational integrity rules alongside application logic: **domain integrity** keeps column values within valid types and ranges, **entity integrity** keeps primary keys unique and non-null, and **referential integrity** keeps foreign-key links pointing to real rows.
