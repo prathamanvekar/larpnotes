@@ -48,7 +48,10 @@ export function dbmsFrame(kind:string,step:number,option='left'):{html:string;ca
   const rows=timelines[option]||timelines.lost;
   return {html:table('Execution order',['T1','T2'],rows,step%rows.length),caption:'Read from top to bottom. The highlighted operation advances automatically; the complete timeline stays visible.'};
  }
- if(kind==='db-schedule')return {html:`${table('Schedule',['step','operation'],[[1,'r1(A)'],[2,'w1(A)'],[3,'r2(A)'],[4,'w2(A)'],[5,'r2(B)'],[6,'w2(B)']],step%6)}<div class="db-flow">${node('T1','earlier access to A',true)}<span>→</span>${node('T2','conflicting later access')}</div>`,caption:'Only T1 → T2 exists. The acyclic graph admits serial order T1, T2; serializability does not require this schedule to be physically serial.'};
+ if(kind==='db-schedule'){
+  const phase=step%6,hit=phase===3||phase===4;
+  return {html:`${table('Interleaved schedule',['step','op','effect / conflict'],[[1,'r1(A)','reads A'],[2,'r2(B)','reads B (no conflict)'],[3,'w1(A)','writes A'],[4,'r2(A)','WR conflict: T1 → T2'],[5,'w2(A)','RW/WW conflict: T1 → T2'],[6,'w2(B)','writes B (no conflict)']],phase)}<div class="db-flow">${node('T1','reads/writes A first',hit)}<span>→</span>${node('T2','reads/writes A later',hit)}</div>`,caption:'T1 and T2 are interleaved (r2(B) runs between T1\u2019s ops), yet every conflict on A points T1 → T2. With no cycle, the schedule is equivalent to serial order T1, T2.'};
+ }
  if(kind==='db-btree'){
   const i=step%4;
   return {html:`<div class="db-tree"><div>${node('Root separators','20 | 40',i===0)}</div><svg class="db-tree-links" viewBox="0 0 600 35" aria-hidden="true"><path d="M300 0V12M100 35V12H500V35M300 12V35"/></svg><div class="db-flow">${node('Leaf','5 | 10 | 15') }<span>→</span>${node('Leaf','20 | 25 | 35',i===1||i===2)}<span>→</span>${node('Leaf','40 | 45 | 50',i===3)}</div></div>`,caption:['Search range 25..45: separators route the start to the middle leaf.','Locate 25 in the leaf, rather than restarting at the root for every value.','Read 25 and 35, then follow the next-leaf link.','Read 40 and 45; stop before 50. Internal separators guide search, not extra data rows.'][i]};

@@ -638,6 +638,7 @@ function openSearch() {
   ensureSearchIndex();
   dialog.showModal();
   searchInput.focus();
+  searchInput.select();
 }
 const searchTrigger = $<HTMLButtonElement>("[data-search-open]");
 searchTrigger.addEventListener("click", openSearch);
@@ -684,17 +685,40 @@ dialog.addEventListener("click", (event) => {
       dialog.close();
   }
 });
-addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && dialog.open) {
-    event.preventDefault();
-    dialog.close();
-    return;
-  }
-  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !dialog.open) {
-    event.preventDefault();
-    openSearch();
-  }
-});
+addEventListener(
+  "keydown",
+  (event) => {
+    if (event.key === "Escape" && dialog.open) {
+      event.preventDefault();
+      dialog.close();
+      return;
+    }
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey) return;
+    if (!(event.metaKey || event.ctrlKey)) return;
+
+    const key = event.key.toLowerCase();
+    if (key === "k" && !dialog.open) {
+      event.preventDefault();
+      openSearch();
+      return;
+    }
+    if (key === "f") {
+      // Pressing Ctrl/Cmd+F again while the search box is focused yields to the browser's built-in find bar.
+      if (dialog.open && document.activeElement === searchInput && !event.repeat) {
+        dialog.close();
+        return;
+      }
+      event.preventDefault();
+      if (!dialog.open) {
+        openSearch();
+      } else {
+        searchInput.focus();
+        searchInput.select();
+      }
+    }
+  },
+  { capture: true },
+);
 all<HTMLTableElement>(".prose table").forEach((table) => {
   table.tabIndex = 0;
   table.setAttribute(

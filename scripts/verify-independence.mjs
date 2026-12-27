@@ -43,8 +43,8 @@ const oopHtml = await readFile(resolve(isolated, 'dist/object-oriented-programmi
 if ([...oopHtml.matchAll(/data-chapter=/g)].length !== 8 || [...oopHtml.matchAll(/data-motion="oop-/g)].length !== 7 || [...oopHtml.matchAll(/data-static-figure="oop-/g)].length !== 5)
   throw new Error('The independent OOP build must contain eight chapters and twelve teaching figures.');
 const dbmsHtml = await readFile(resolve(isolated, 'dist/database-management-systems/index.html'), 'utf8');
-if ([...dbmsHtml.matchAll(/data-chapter=/g)].length !== 9 || [...dbmsHtml.matchAll(/<figure\b[^>]*\bdata-db-figure=/g)].length !== 8)
-  throw new Error('The independent DBMS build must contain nine chapters and eight teaching figures.');
+if ([...dbmsHtml.matchAll(/data-chapter=/g)].length !== 9 || [...dbmsHtml.matchAll(/<figure\b[^>]*\bdata-db-figure=/g)].length !== 9)
+  throw new Error('The independent DBMS build must contain nine chapters and nine teaching figures.');
 const dsaHtml = await readFile(resolve(isolated, 'dist/data-structures-and-algorithms/index.html'), 'utf8');
 if ([...dsaHtml.matchAll(/data-chapter=/g)].length !== 27 || [...dsaHtml.matchAll(/data-dsa=/g)].length !== 31) throw new Error('Expected 27 DSA chapters and 31 figures.');
 console.log(

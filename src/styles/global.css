@@ -1271,10 +1271,16 @@
   }
   .self-check summary:is(:hover,:focus-visible) .review-arrow { background: var(--soft-accent); }
   details[open] > summary .review-arrow { transform: rotate(180deg); }
-  .prose .self-check > p {
+  .prose .self-check > :is(p, ul) {
     margin: 0;
     padding: 0 var(--inset) 20px;
     line-height: 1.65;
+  }
+  .prose .self-check > ul {
+    padding-left: calc(var(--inset) + 20px);
+  }
+  .prose .self-check > ul li + li {
+    margin-top: 8px;
   }
   .prose details.source-links { margin-top: 12px; }
   .prose .source-links summary {

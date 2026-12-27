@@ -33,11 +33,13 @@ COMMIT;
 A **schedule** interleaves operations from multiple transactions while keeping each transaction's internal order intact. A **serial schedule** runs one transaction completely before starting the next, whereas a **concurrent schedule** overlaps them. **Serializability** asks whether a concurrent schedule produces the same outcome as *some* serial order.
 
 ## Conflict serializability and precedence graphs
-Two operations **conflict** if they belong to different transactions, touch the same item, and at least one is a write (`RW`, `WR`, or `WW`; two reads `RR` never conflict). Draw a directed edge `Ti → Tj` whenever an operation of `Ti` conflicts with and precedes one of `Tj`. A schedule is **conflict-serializable** if and only if this **precedence graph** is acyclic, and any topological order of the graph gives an equivalent serial order.
+Two operations **conflict** when they belong to different transactions, access the same item, and at least one is a write (`RW`, `WR`, or `WW`; two reads `RR` never conflict). A concurrent schedule is **conflict-serializable** if it can be rearranged into some serial schedule simply by swapping adjacent *non-conflicting* operations (keeping every conflicting pair in the same order).
 
-For example, in `r1(A), w1(A), r2(A), w2(A), r2(B), w2(B)`, every conflict on `A` points `T1 → T2` with no reverse edge, making it equivalent to `T1` followed by `T2`. Adding a conflicting `T2`-before-`T1` access on `B` would create a cycle and break conflict serializability.
+A **precedence graph** (serialization graph) tests this cleanly: draw one node per transaction, and add a directed edge `Ti → Tj` whenever an operation of `Ti` conflicts with and precedes one of `Tj`. A schedule is conflict-serializable if and only if this graph has **no cycles**; any topological order gives an equivalent serial schedule.
 
-Conflicts on A go from T1 to T2, giving the graph T1 → T2. No reverse edge exists, so the graph is acyclic and the schedule is conflict-serializable.
+In the interleaved schedule below (`r` = read, `w` = write; subscript = transaction), `T1` and `T2` overlap, yet every conflict on `A` points `T1 → T2` with no reverse edge (swapping `r2(B)` past `w1(A)` yields `T1` then `T2`). If `T1` later accessed `B` after `w2(B)`, that would add `T2 → T1`, forming a cycle and breaking conflict serializability.
+
+Steps: 1: r1(A), 2: r2(B) [no conflict], 3: w1(A), 4: r2(A) [WR: T1 → T2], 5: w2(A) [RW/WW: T1 → T2], 6: w2(B) [no conflict]. Precedence graph: T1 → T2 (acyclic, so conflict-serializable).
 
 ## View serializability
 **View serializability** checks equivalence to a serial schedule under three rules: matching initial reads, matching read-from sources, and the same final write per item. Every conflict-serializable schedule is view-serializable, while the reverse fails because **blind writes** (writing without reading first) can make a schedule view-serializable even when its precedence graph has a cycle.

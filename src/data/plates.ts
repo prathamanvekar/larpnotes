@@ -129,7 +129,7 @@ export const examples: Record<string,Record<string,Example>> = {
     'attribute-closure-and-a-candidate-key':['grid','Start +A · +C ·;A_→_B A +B C ·;BC_→_D A B C +D','Start with AC. B becomes available first, which lets BC determine D.'],
     'redundancy-and-modification-anomalies':['grid','Student A B C;Dept 7 7 7;Name +IT +IT Tech','A partial rename leaves two names for department 7. Storing the name once prevents this inconsistency.'],
     'second-normal-form-2nf':['fork','Enrollment|Student · name|Course · title|Pair · grade','Move facts that depend on one part of the key into separate relations. The grade needs the whole pair.'],
-    'lossless-decomposition':['merge','A B C|A B|B C','If B determines C, joining these projections on B restores exactly the original tuples.'],
+    'lossless-decomposition':['merge','R: A B C|R1: A B|R2: B C','Join R1 and R2 on their shared column B. Because B → C, each B matches one C, restoring R with zero fake rows.'],
     'transactions-and-bank-transfers':['grid','Balance A B Total;Before 80 40 120;Commit +60 +60 120;Rollback 80 40 120','Commit and rollback are alternative outcomes. Neither leaves half a transfer.'],
     'transaction-states':['fork','Active|Finish → commit|Fail → abort','The successful path makes the commit durable. The failure path undoes incomplete work.'],
     'commit-rollback-savepoint-and-autocommit':['time','Work 0/4/+A 4/8/B 8/12/+C;Kept 0/4/+A 8/12/+C','Set a savepoint after A. Rolling back to it removes B. C can still run before commit.'],

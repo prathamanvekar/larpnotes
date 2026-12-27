@@ -212,7 +212,7 @@ function chapterReview(html:string) {
   const icon = (path:string) => `<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
   const arrow = `<span class="review-arrow">${icon('m6 9 6 6 6-6')}</span>`;
   const book = icon('M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14');
-  return html.replace(/<details><summary>(Check your understanding|Check yourself): (.*?)<\/summary>/g,
+  return html.replace(/<details><summary>(Check your understanding|Check yourself|Interview recap): (.*?)<\/summary>/g,
     (_,label:string,question:string) =>
       `<details class="self-check"><summary><span class="review-label">${label}</span><span class="review-question">${question.replace(/^[a-z]/,c=>c.toUpperCase())}</span>${arrow}</summary>`)
     .replace(/<summary class="practice-toggle">(.*?)<\/summary>/g, `<summary>$1${arrow}</summary>`)

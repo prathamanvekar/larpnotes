@@ -17,7 +17,7 @@ DROP TABLE draft;
 ```
 
 ### INSERT, UPDATE and DELETE
-`INSERT` adds rows (with upsert support via `ON CONFLICT` in PostgreSQL or `ON DUPLICATE KEY UPDATE` in MySQL), `UPDATE` modifies matching rows, and `DELETE` removes them. Leaving off `WHERE` makes `UPDATE` or `DELETE` affect *every* row in the table. In application code, always bind user input through **parameterized queries (prepared statements)** instead of concatenating strings so you block **SQL injection**. This transaction exercises all three commands and then rolls back cleanly:
+`INSERT` adds rows (with upsert support via `ON CONFLICT` in PostgreSQL or `ON DUPLICATE KEY UPDATE` in MySQL), `UPDATE` modifies matching rows, and `DELETE` removes them. Leaving off `WHERE` makes `UPDATE` or `DELETE` affect *every* row in the table. When you actually write application code, always pass user input through your database library's **parameterized queries (prepared statements)** instead of concatenating user input directly into SQL strings, to prevent **SQL injection**. This transaction exercises all three commands and then rolls back cleanly:
 
 ```sql
 BEGIN;
@@ -348,12 +348,103 @@ Result:
 `UNION` merges compatible result sets and removes duplicates, while `UNION ALL` keeps duplicates and skips that deduplication cost. `INTERSECT` keeps rows present in both sets, and `EXCEPT` keeps left-side rows absent from the right. Plain forms deduplicate; PostgreSQL also offers `ALL` variants that preserve multiplicities. See the relational algebra chapter for short executable examples.
 
 ### Common Table Expressions
-A **CTE** (`WITH`) gives a readable name to an intermediate query within a single statement, and **`WITH RECURSIVE`** traverses hierarchies such as `manager_id` org charts or bill-of-materials trees. A CTE is not automatically persisted or faster; PostgreSQL decides whether to inline or materialize it based on the query.
+A **Common Table Expression (CTE)** uses **`WITH`** to give a temporary name to a helper query inside a single SQL statement, like saving an intermediate result in a named variable instead of nesting subqueries inside each other:
+
+```sql
+WITH dept_avg AS (
+  SELECT dept_id, ROUND(AVG(salary), 2) AS avg_sal
+  FROM Employees
+  WHERE dept_id IS NOT NULL
+  GROUP BY dept_id
+)
+SELECT e.name, e.salary, d.avg_sal
+FROM Employees e
+JOIN dept_avg d ON e.dept_id = d.dept_id
+WHERE e.salary > d.avg_sal;
+```
+
+Result:
+
+| name | salary | avg_sal |
+| --- | --- | --- |
+| Ana | 100 | 86.67 |
+
+To walk hierarchies of unknown depth (such as `manager_id` org charts or category trees), use **`WITH RECURSIVE`**. It pairs a **base case** (the starting rows) with a **recursive step** (which references the CTE itself to fetch the next level) via `UNION ALL`, stopping once no new rows are produced:
+
+```sql
+WITH RECURSIVE org AS (
+  SELECT id, name, 0 AS depth            -- base case: starting manager
+  FROM Employees WHERE id = 1
+  UNION ALL
+  SELECT e.id, e.name, o.depth + 1       -- recursive step: direct reports
+  FROM Employees e
+  JOIN org o ON e.manager_id = o.id
+)
+SELECT name, depth FROM org ORDER BY depth, id;
+```
+
+Result:
+
+| name | depth |
+| --- | --- |
+| Ana | 0 |
+| Ben | 1 |
+| Esha | 1 |
+
+A CTE exists only for that one statement (it is not saved to disk or automatically faster; PostgreSQL chooses whether to inline or materialize it).
 
 ### Window functions, OVER and PARTITION BY
-Unlike `GROUP BY` (which collapses each group into one row), a **window function** computes aggregates or rankings across related rows while keeping every individual row intact. Inside `OVER(...)`, `PARTITION BY` defines groups and `ORDER BY` sets calculation order within each group (without necessarily sorting the final output). **`LAG` and `LEAD`** peek at preceding or following rows (ideal for retention and day-over-day comparisons), while `FIRST_VALUE` and `LAST_VALUE` read the frame's boundaries.
+`GROUP BY` **collapses** every group into one summary row. A **window function** solves the opposite problem: it calculates across a group of related rows while **keeping every individual row intact**.
 
-Beware of the default frame trap: when `ORDER BY` is present, window aggregates default to `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW` rather than `ROWS`. Because `RANGE` groups tied `ORDER BY` values together, `LAST_VALUE` stops at the current peer group unless you explicitly specify `ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING`.
+Three keywords inside `OVER(...)` control which rows the function sees (its "window"):
+
+- **`OVER (...)`** marks the function as a window function; leaving it empty (`OVER ()`) covers the whole result set.
+- **`PARTITION BY`** splits rows into independent groups (similar to `GROUP BY`, without collapsing rows).
+- **`ORDER BY`** sets row order *within* each partition for neighbor lookups or running totals (use an outer `ORDER BY` to sort the final output).
+
+**`LAG`** and **`LEAD`** read the previous or next row inside that partition (handy for day-over-day diffs and retention):
+
+```sql
+SELECT name, salary,
+  SUM(salary)  OVER (PARTITION BY dept_id) AS dept_total,
+  LAG(salary)  OVER (PARTITION BY dept_id ORDER BY salary, id) AS prev_sal,
+  LEAD(salary) OVER (PARTITION BY dept_id ORDER BY salary, id) AS next_sal
+FROM Employees
+WHERE dept_id = 10
+ORDER BY salary, id;
+```
+
+Result:
+
+| name | salary | dept_total | prev_sal | next_sal |
+| --- | --- | --- | --- | --- |
+| Ben | 80 | 260 | NULL | 80 |
+| Esha | 80 | 260 | 80 | 100 |
+| Ana | 100 | 260 | 80 | NULL |
+
+**`FIRST_VALUE`** and **`LAST_VALUE`** read the first and last rows inside the current **frame** (the slice of the partition evaluated for each row). Watch out for the classic trap: whenever `ORDER BY` is present, SQL defaults the frame to `RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`. Because **`RANGE`** groups tied `ORDER BY` values together (whereas **`ROWS`** counts individual rows), `LAST_VALUE` stops at the current row's tie group and misses later rows unless you explicitly extend the frame to **`UNBOUNDED FOLLOWING`**:
+
+```sql
+SELECT name, salary,
+  FIRST_VALUE(name) OVER (ORDER BY salary, id) AS lowest,
+  LAST_VALUE(name) OVER (
+    ORDER BY salary, id
+    ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING
+  ) AS highest
+FROM Employees
+WHERE dept_id = 10
+ORDER BY salary, id;
+```
+
+Result:
+
+| name | salary | lowest | highest |
+| --- | --- | --- | --- |
+| Ben | 80 | Ben | Ana |
+| Esha | 80 | Ben | Ana |
+| Ana | 100 | Ben | Ana |
+
+Without the `ROWS BETWEEN ... UNBOUNDED FOLLOWING` clause, `Ben`'s `highest` would stop at `Ben` instead of reaching `Ana`.
 
 ### ROW_NUMBER, RANK and DENSE_RANK
 - **`ROW_NUMBER()`:** assigns a unique sequential number to every row (add a tie-breaker like `id` if order must be deterministic).
@@ -435,6 +526,18 @@ Result:
 A **view** stores only the query definition and reads live data each time it is queried, making it useful for restricting column or row visibility (simple single-table views without aggregates, `DISTINCT`, or `GROUP BY` are often updatable). A **materialized view** persists the computed result on disk, trading extra storage and refresh work (`REFRESH MATERIALIZED VIEW` in PostgreSQL) for faster reads that stay stale until refreshed.
 
 ### Procedures, functions and triggers
-A **stored procedure** groups reusable server-side logic (invoked via `CALL` in PostgreSQL), a **function** returns a value or table usable inside queries, and a **trigger** fires automatically on `BEFORE`/`AFTER` `INSERT`, `UPDATE`, or `DELETE` events (per row or per statement). Exact syntax and transaction rules vary by engine, so document any side effects clearly rather than memorizing vendor-specific procedural syntax.
+A **stored procedure** groups reusable server-side logic (invoked via `CALL` in PostgreSQL rather than inside a `SELECT`) and can run multi-step writes or manage transactions (`COMMIT`/`ROLLBACK`) where supported. A **function** returns a value or table usable directly inside queries, typically for reusable calculations without controlling transactions. A **trigger** is not called manually; it fires automatically on `BEFORE`/`AFTER` `INSERT`, `UPDATE`, or `DELETE` events (`FOR EACH ROW` or `FOR EACH STATEMENT`).
+
+A `BEFORE` trigger runs before the row is written (letting it validate or adjust `NEW` column values), whereas an `AFTER` trigger runs once the write succeeds (ideal for audit logs).
+
+```sql
+-- Syntax snippets (exact body syntax varies by database engine)
+CALL transfer_funds(1, 2, 50);
+SELECT annual_salary(salary) FROM Employees;
+CREATE TRIGGER trg_audit AFTER UPDATE ON Employees
+  FOR EACH ROW EXECUTE FUNCTION log_salary_change();
+```
+
+Exact syntax and transaction rules vary by engine, so keep business logic in application code unless the database must enforce it for every writer, and document any side effects clearly rather than memorizing vendor-specific procedural syntax.
 
 Sources: [Joins](https://www.postgresql.org/docs/15/queries-table-expressions.html), [SELECT](https://www.postgresql.org/docs/15/sql-select.html), [Aggregates](https://www.postgresql.org/docs/15/functions-aggregate.html), [Window functions](https://www.postgresql.org/docs/15/tutorial-window.html), [CTEs](https://www.postgresql.org/docs/15/queries-with.html), [Views](https://www.postgresql.org/docs/15/rules-materializedviews.html).

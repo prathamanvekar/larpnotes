@@ -140,6 +140,46 @@ test("search finds body concepts, handles empty results, and moves to the select
   await expect(page.getByRole("dialog")).not.toBeVisible();
 });
 
+test("Ctrl+F opens custom search, ignores modified combos, and yields on second press", async ({
+  page,
+}) => {
+  await page.goto("/operating-systems/");
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+
+  // Ctrl+Shift+F and Ctrl+Alt+F (AltGr) are not hijacked.
+  for (const init of [
+    { key: "F", ctrlKey: true, shiftKey: true },
+    { key: "f", ctrlKey: true, altKey: true },
+  ]) {
+    const prevented = await page.evaluate((opts) => {
+      const ev = new KeyboardEvent("keydown", { ...opts, cancelable: true, bubbles: true });
+      window.dispatchEvent(ev);
+      return ev.defaultPrevented;
+    }, init);
+    expect(prevented).toBe(false);
+    await expect(page.getByRole("dialog")).not.toBeVisible();
+  }
+
+  // First Ctrl+F prevents native find and opens our search dialog with focus.
+  const firstPrevented = await page.evaluate(() => {
+    const ev = new KeyboardEvent("keydown", { key: "f", ctrlKey: true, cancelable: true, bubbles: true });
+    window.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  });
+  expect(firstPrevented).toBe(true);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByRole("searchbox")).toBeFocused();
+
+  // Pressing Ctrl+F again while the input is focused closes custom search and lets native find run.
+  const secondPrevented = await page.evaluate(() => {
+    const ev = new KeyboardEvent("keydown", { key: "f", ctrlKey: true, cancelable: true, bubbles: true });
+    window.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  });
+  expect(secondPrevented).toBe(false);
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+});
+
 test("Focus exit keeps the sidebar clear of the moving notes", async ({page}) => {
   await page.emulateMedia({reducedMotion:"no-preference"});
   await page.setViewportSize({width:1440,height:850});
